@@ -49,6 +49,9 @@ let
         && (c.services.greetd.settings.initial_session.user or "") == c.standard.owner))
     (ex "greetd: uwsm's start chatter goes to the journal, not the console"
       (lib.hasInfix "systemd-cat -t uwsm uwsm start" c.services.greetd.settings.initial_session.command))
+    (ex "greetd: uwsm waits 90 s (not 30) for the compositor's environment before it gives the session up"
+      (lib.hasInfix "UWSM_WAIT_VARNAMES_TIMEOUT=90 " c.services.greetd.settings.initial_session.command
+        && lib.hasInfix "UWSM_WAIT_VARNAMES_TIMEOUT=90 " c.services.greetd.settings.default_session.command))
     (ex "greetd shows a real login after a logout (tuigreet), the same session behind it"
       (lib.hasInfix "tuigreet" c.services.greetd.settings.default_session.command
         && lib.hasInfix "uwsm start -g -1 hyprland" c.services.greetd.settings.default_session.command

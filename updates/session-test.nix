@@ -50,7 +50,10 @@ pkgs.testers.runNixOSTest {
 
       machine.wait_for_unit("greetd.service")
       machine.wait_until_succeeds(hyprland, timeout=300)
-      machine.wait_until_succeeds(socket, timeout=120)
+      machine.wait_until_succeeds(socket, timeout=300)
+
+      with subtest("uwsm gives the compositor 90 s to come up, not its own 30"):
+          machine.succeed(asowner % "systemctl --user cat wayland-session-waitenv.service | grep -q 'TimeoutStartSec=90'")
 
       with subtest("the login: the lock screen is the first screen, the password opens it"):
           machine.wait_until_succeeds(lock, timeout=120)
