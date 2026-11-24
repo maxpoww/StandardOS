@@ -53,5 +53,13 @@ in
     systemd.tmpfiles.rules = [
       "d /var/lib/golem-diary 0750 root ${group} -"
     ];
+
+    # THE WORDS of every line, for a reader that is not golem-say (the dock's
+    # Golem page): the same catalogues, at a place that does not move.
+    environment.etc."golem/say".source = builtins.path {
+      name = "golem-say-catalogues";
+      path = ../../i18n;
+      filter = path: type: type == "regular" && lib.hasSuffix ".json" path;
+    };
   };
 }

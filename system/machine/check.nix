@@ -162,6 +162,7 @@ let
         && lib.any (lib.hasInfix "/var/lib/golem-diary 0750 root golem-diary") c.systemd.tmpfiles.rules
         && lib.any (p: (p.name or "") == "diary") c.environment.systemPackages
         && lib.hasInfix "golem-diary" c.systemd.services.golem-autoupdate.script
+        && c.environment.etc ? "golem/say"
         && lib.elem q.standard.owner q.users.groups.golem-diary.members))
     (ex "the commands of this layout are there: rebuild, update, recover, status, golem-machine-checkout"
       (lib.all (n: lib.any (p: (p.name or "") == n) c.environment.systemPackages)
