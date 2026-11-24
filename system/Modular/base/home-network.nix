@@ -42,6 +42,34 @@ let
       pre-up | up | down | reapply) ${sync}/bin/standard-home-sync || true ;;
     esac
   '';
+  hasDesktop = config.services.greetd.enable or false;
+  golemSay = pkgs.callPackage ../../i18n/golem-say.nix { };
+  # SAID ONCE, in the owner's session: these ports used to open everywhere.
+  # A computer that had KDE Connect or LocalSend working at home stops
+  # being found there until its network is marked — so the owner is told,
+  # one time, where the switch is. Not said where a network is marked
+  # already (the owner knows the switch), nor again.
+  notice = pkgs.writeShellApplication {
+    name = "standard-home-network-notice";
+    runtimeInputs = [ pkgs.coreutils pkgs.libnotify pkgs.networkmanager golemSay ];
+    text = ''
+      state="''${XDG_STATE_HOME:-$HOME/.local/state}/golem"
+      [ -e "$state/home-network-told" ] && exit 0
+      # (No answer from NetworkManager: asked again at the next start.)
+      uuids=$(nmcli -t -f UUID connection show 2> /dev/null) || exit 0
+      mkdir -p "$state"
+      while IFS= read -r uuid; do
+        [ -n "$uuid" ] || continue
+        if [ "$(nmcli -g connection.zone connection show uuid "$uuid" 2> /dev/null)" = home ]; then
+          touch "$state/home-network-told"
+          exit 0
+        fi
+      done <<< "$uuids"
+      notify-send -a Golem "$(golem-say "Sharing works on home networks only")" \
+        "$(golem-say "The phone link, shared files and game streaming reach this computer only on a network you mark as home: Controls, Wi-Fi, Home network.")" \
+        && touch "$state/home-network-told"
+    '';
+  };
   portRange = lib.types.submodule {
     options = {
       from = lib.mkOption { type = lib.types.port; description = "The first port."; };
@@ -106,6 +134,16 @@ in
       ip46tables -F standard-home-if 2> /dev/null || true
       ip46tables -F standard-home 2> /dev/null || true
     '';
+
+    systemd.user.services.standard-home-network-notice = lib.mkIf hasDesktop {
+      description = "Standard: say once that the sharing ports open only on a home network";
+      serviceConfig = { Type = "oneshot"; ExecStart = "${notice}/bin/standard-home-network-notice"; };
+    };
+    systemd.user.timers.standard-home-network-notice = lib.mkIf hasDesktop {
+      description = "Standard: the word about home networks, a few minutes into the session";
+      wantedBy = [ "timers.target" ];
+      timerConfig.OnStartupSec = "3min";
+    };
 
     networking.networkmanager.dispatcherScripts = [
       { source = hook; type = "basic"; }

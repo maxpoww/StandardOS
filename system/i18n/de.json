@@ -44,5 +44,7 @@
  "It is in {0}.": "Es liegt in {0}.",
  "The screenshot is on the clipboard": "Das Bildschirmfoto ist in der Zwischenablage",
  "It could not be saved in {0}.": "Es konnte nicht in {0} gespeichert werden.",
- "Open": "Öffnen"
+ "Open": "Öffnen",
+ "Sharing works on home networks only": "Teilen funktioniert nur in Heimnetzen",
+ "The phone link, shared files and game streaming reach this computer only on a network you mark as home: Controls, Wi-Fi, Home network.": "Die Telefonverbindung, geteilte Dateien und Spiele-Streaming erreichen diesen Computer nur in einem Netz, das du als Heimnetz markierst: Controls, WLAN, Heimnetz."
 }
