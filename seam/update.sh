@@ -60,6 +60,17 @@ fi
 
 [ "$(id -u)" = 0 ] || { log "must run as root (sudo seam-update, or: systemctl start seam-update)"; exit 1; }
 
+# WHEN THE LANE WAITS (system/Modular/base/update-wait.nix), as Standard's own nightly
+# update does: the owner holds the updates (`update hold`, two weeks at most), or a game
+# or a film fills their screen right now — this lane switches the running system, the
+# one job that could be felt in the middle of either. `--force` is the owner's own word.
+if [ "$mode" != "--force" ]; then
+  if command -v golem-update-held >/dev/null 2>&1 && until=$(golem-update-held); then
+    log "updates are held until $(date -d "@$until" '+%F %H:%M') ('update hold off' ends it) — not updating"
+    exit 0
+  fi
+fi
+
 # want = the version to pin: Mozilla's latest, or — when the browser is current but its
 # language packs are not pinned — the same version again, with its packs
 want="$latest"; packsonly=no
@@ -69,6 +80,9 @@ if [ "$mode" != "--force" ] && { [ "$pinned" = "$latest" ] || [ "$newest" = "$pi
   want="$pinned"; packsonly=yes
   log "language packs missing for $pinned (have: ${packs_pinned:-none}) — pinning them"
 fi
+
+# There is something to build. A game or a film on the whole screen: wait for it to end.
+if [ "$mode" != "--force" ] && command -v golem-wait-busy >/dev/null 2>&1; then golem-wait-busy; fi
 
 # Everything from Mozilla's SHA256SUMS of that version: the tarball AND each language pack.
 # Read before anything is written: a missing hash changes nothing.

@@ -27,7 +27,7 @@ let
   };
   inherit (s) pkgs;
   desktop = (machine ../fixtures/thinkpad).system;
-  names = [ "rebuild" "update" "recover" "status" "golem-machine-checkout" ];
+  names = [ "rebuild" "update" "recover" "status" "golem-machine-checkout" "golem-update-hold" "golem-update-held" ];
 in
 pkgs.buildEnv {
   name = "golem-layout-commands";

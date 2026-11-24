@@ -35,7 +35,11 @@ let
     ${pkgs.systemd}/bin/journalctl --vacuum-time=7d || true
   '';
 
-  startable = [ "fstrim.service" "golem-clean-system.service" "golem-autoupdate.service" "golem-update-now.service" ];
+  startable = [
+    "fstrim.service" "golem-clean-system.service" "golem-autoupdate.service" "golem-update-now.service"
+    # Updates: hold · stop holding (base/update-wait.nix)
+    "golem-update-hold.service" "golem-update-release.service"
+  ];
 in
 {
   systemd.services.golem-clean-system = {

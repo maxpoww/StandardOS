@@ -165,6 +165,38 @@ echo $(( $(date +%s) - 3 * 86400 )) > /var/lib/golem/update-behind-since
 out=$(update --nightly 2>&1); rc=$?
 is "S6: behind for longer than its wave: it updates" "$rc $(cat $G/.golem-rev)" "0 $c6"
 
+# ── S6b: `update hold`: the nightly run waits two weeks, or until told ─────
+out=$(update hold 2>&1); rc=$?
+has "S6b: update hold says until when" "$out" "Updates are held until"
+until=$(golem-update-held); rc=$?
+is "S6b: …and it is two weeks from now (to the minute)" "$rc $(( (until - $(date +%s) + 30) / 60 ))" "0 $(( 14 * 24 * 60 ))"
+is "S6b: the desktop may read it" "$(stat -c %a /var/lib/golem-notices/update-hold-until)" 644
+echo held > "$UW/a.txt"; cH1=$(publish cH1)
+echo $(( $(date +%s) - 3 * 86400 )) > /var/lib/golem/update-behind-since
+: > /var/lib/golem-test/calls; before=$(tree)
+out=$(update --nightly 2>&1); rc=$?
+has "S6b: held: the nightly run says so" "$out" "updates are held until"
+is "S6b: …nothing built, nothing changed" "$rc $(wc -l < /var/lib/golem-test/calls) $(tree)" "0 0 $before"
+has "S6b: status says it" "$(status 2>&1)" "Updates are held until"
+touch /run/golem-update-now
+out=$(update --nightly 2>&1); rc=$?
+is "S6b: held, but asked now: it updates" "$rc $(cat $G/.golem-rev)" "0 $cH1"
+echo ok > "$UW/a.txt"; cH2=$(publish cH2)
+echo $(( $(date +%s) - 3 * 86400 )) > /var/lib/golem/update-behind-since
+echo $(( $(date +%s) + 30 * 86400 )) > /var/lib/golem-notices/update-hold-until
+golem-update-held > /dev/null; rc=$?
+is "S6b: a hold further away than two weeks is no hold (a clock that was wrong)" "$rc" 1
+update hold > /dev/null 2>&1
+out=$(update hold off 2>&1); rc=$?
+has "S6b: update hold off says so" "$out" "Updates are not held"
+golem-update-held > /dev/null; rc=$?
+is "S6b: …and nothing is held" "$rc $([ -e /var/lib/golem-notices/update-hold-until ] && echo there || echo gone)" "1 gone"
+out=$(update --nightly 2>&1); rc=$?
+is "S6b: no longer held: the nightly run updates" "$rc $(cat $G/.golem-rev)" "0 $cH2"
+out=$(update hold maybe 2>&1); rc=$?
+is "S6b: any other word is refused" "$rc" 2
+c6=$cH2   # (what the sections below call the newest version)
+
 # ── S7: going back: Standard's files as a system was built from them ──────────
 out=$(recover "$W/sys-S2" 2>&1); rc=$?
 is "S7: recover succeeds" "$rc" 0

@@ -151,6 +151,12 @@ let
         && !(lib.hasInfix "golem-seal" c.systemd.services.golem-autoupdate.script)
         && !(lib.hasInfix "git -C" c.systemd.services.golem-autoupdate.script)
         && q.systemd.timers ? golem-autoupdate))
+    (ex "the updates wait when the owner says so: the two hold jobs are theirs to start, and the nightly run waits while a game or a film fills the screen — never one that was asked for"
+      (c.systemd.services ? golem-update-hold && c.systemd.services ? golem-update-release
+        && lib.hasInfix ''"golem-update-hold.service","golem-update-release.service"'' c.security.polkit.extraConfig
+        && lib.any (lib.hasInfix "golem-wait-busy --unless /run/golem-update-now") c.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre
+        && q.systemd.services ? golem-update-hold
+        && lib.any (lib.hasInfix "golem-wait-busy") q.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre))
     (ex "the commands of this layout are there: rebuild, update, recover, status, golem-machine-checkout"
       (lib.all (n: lib.any (p: (p.name or "") == n) c.environment.systemPackages)
         [ "rebuild" "update" "recover" "status" "golem-machine-checkout" ]))

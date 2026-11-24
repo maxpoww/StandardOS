@@ -586,6 +586,13 @@
           inherit pkgs;
         };
 
+        # When the updates wait (base/update-wait.nix): what "the owner is
+        # busy" is taken from, and that it delays a job and never prevents it.
+        update-wait = import ./system/Modular/base/update-wait-test.nix {
+          lib = nixpkgs.lib;
+          inherit pkgs;
+        };
+
         # The layout's UPDATE, run for real on a made-up upstream: Standard
         # checked out as root's own copy, updated with this machine's edits
         # kept and the conflicting ones set aside, a build that fails, a

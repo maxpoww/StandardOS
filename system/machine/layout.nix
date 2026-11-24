@@ -138,11 +138,14 @@ let
   # `status`: what this machine changed in Standard's files.
   status = pkgs.writeShellApplication {
     name = "status";
-    runtimeInputs = [ pkgs.git pkgs.coreutils pkgs.gnused ];
+    runtimeInputs = [ config.standard.update.heldCommand pkgs.git pkgs.coreutils pkgs.gnused ];
     text = ''
       if [ "$(id -u)" != 0 ]; then exec sudo "$0" "$@"; fi
       ${gitFn}
       need_checkout status
+      if until=$(golem-update-held); then
+        echo "Updates are held until $(date -d "@$until" '+%A %-d %B, %H:%M') ('update hold off' ends it)."
+      fi
       base=$(base_rev)
       if [ -z "$base" ] || ! g rev-parse -q --verify HEAD >/dev/null 2>&1; then
         said=$(said_rev)
@@ -193,12 +196,17 @@ let
   #   update --nightly  the nightly run: this machine's wave, the held
   #                           versions, and never a build without the
   #                           version's published pieces (update.nix)
+  #   update hold       updates that run by themselves wait two weeks
+  #   update hold off   …or stop waiting (base/update-wait.nix)
   update = pkgs.writeShellApplication {
     name = "update";
     runtimeInputs = [
       config.standard.rebuild
       config.standard.update.waveCommand
       config.standard.update.publishedCommand
+      config.standard.update.holdCommand
+      config.standard.update.heldCommand
+      pkgs.systemd
       pkgs.git
       pkgs.rsync
       pkgs.gnutar
@@ -208,6 +216,26 @@ let
       pkgs.util-linux
     ];
     text = ''
+      # `update hold` · `update hold off`: the updates that run by themselves
+      # wait two weeks, or stop waiting. No password where there is a
+      # desktop: the two jobs are the owner's to start (desktop/care.nix).
+      if [ "''${1:-}" = hold ]; then
+        word="''${2:-on}"
+        case "$word" in on | off) ;; *) echo "update: hold, or hold off" >&2; exit 2 ;; esac
+        if [ "$(id -u)" = 0 ]; then
+          golem-update-hold "$word"
+        elif [ "$word" = on ]; then
+          systemctl start golem-update-hold.service
+        else
+          systemctl start golem-update-release.service
+        fi
+        if until=$(golem-update-held); then
+          echo "Updates are held until $(date -d "@$until" '+%A %-d %B, %H:%M'). 'update hold off' ends it sooner; 'update' still updates when you ask."
+        else
+          echo "Updates are not held."
+        fi
+        exit 0
+      fi
       if [ "$(id -u)" != 0 ]; then exec sudo "$0" "$@"; fi
       action=boot; nightly=0; converge=0
       for a in "$@"; do
@@ -218,6 +246,12 @@ let
           *) echo "update: unknown argument: $a" >&2; exit 2 ;;
         esac
       done
+      # HELD (`update hold`): the nightly run does nothing until the hold
+      # ends. A run the owner asked for (Update now) goes ahead.
+      if [ "$nightly" = 1 ] && [ ! -e /run/golem-update-now ] && until=$(golem-update-held); then
+        echo "update: updates are held until $(date -d "@$until" '+%F %H:%M') — 'update hold off' ends it."
+        exit 0
+      fi
       ${gitFn}
       need_checkout update
       state=/var/lib/golem

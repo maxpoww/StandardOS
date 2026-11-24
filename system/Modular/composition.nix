@@ -43,6 +43,7 @@
     # beside selfrebuild/loop — they share standard.flakeDir and the seal.
     ./base/first-boot.nix
     ./base/quiet-login.nix
+    ./base/update-wait.nix  # when the updates wait: `update hold`, and a game or a film on the whole screen
     ./base/recover.nix      # recover: the source back to what built a working system
     ./base/freeze.nix       # a frozen machine reboots itself (kernel.panic, softlockup_panic)
     ./base/autoupdate.nix

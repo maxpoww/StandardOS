@@ -18,6 +18,9 @@
 #   `boot`, never `switch`            the new version starts at the next
 #                                     restart; a running session is not
 #                                     touched
+#   update hold                       held, the run does nothing; a game or a
+#                                     film on the whole screen, it waits for
+#                                     it to end (base/update-wait.nix)
 #
 # The update itself is `update --nightly` (./layout.nix): this
 # machine's wave, the versions held after a crash loop, the merge of the new
@@ -45,7 +48,11 @@ in
     serviceConfig.Nice = 19;
     serviceConfig.IOSchedulingClass = "idle";
     serviceConfig.CPUWeight = 20;
-    serviceConfig.ExecStartPre = lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login";
+    serviceConfig.ExecStartPre =
+      lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login"
+      # A game or a film on the whole screen: the run waits for it to end
+      # (base/update-wait.nix; three days at most). Not one the owner asked for.
+      ++ [ "${config.standard.update.waitBusyCommand}/bin/golem-wait-busy --unless /run/golem-update-now" ];
     serviceConfig.RestartForceExitStatus = "75";
     serviceConfig.RestartSec = "1h";
     restartIfChanged = false;   # a switch never waits on it
