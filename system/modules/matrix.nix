@@ -198,7 +198,15 @@ let
     (ex "the list: a line that names nothing is skipped with a warning, each one"
       (lib.any (lib.hasInfix "'gaming.no-such-game' is not a program") (mine listed)
         && lib.any (lib.hasInfix "'not-a-module' is not a module") (mine listed)
-        && builtins.length (lib.filter (lib.hasInfix "is not `<module>` or `<module>.<tool>`") (mine listed)) == 2))
+        && builtins.length (lib.filter (lib.hasInfix "is not `<module>`, `<module>:<install>` or `<module>.<tool>`") (mine listed)) == 3))
+    (ex "the list: `<module>:chosen` (the dock's line) switches the module on, its plumbing with it, and brings no program by itself"
+      (lib.elem "music-production" listed.standard.modules.active
+        && listed.services.pipewire.extraConfig.pipewire ? "92-golem-low-latency"
+        && !(lib.any (n: lib.elem n (names listed)) [ "ardour" "lmms" "hydrogen" ])))
+    (ex "the list: a module on two lines takes the most any of them asks (chosen, then recommended: its recommended programs)"
+      (lib.elem "windows-apps" listed.standard.modules.active && lib.elem "bottles" (names listed)))
+    (ex "the list: a word that is not one of `install`'s three is not a name"
+      (lib.any (lib.hasInfix "'gaming:everything' is not") (mine listed)))
     (ex "the list: a line with code in it is never evaluated"
       (!(lib.elem "planted" listed.boot.kernelParams) && listed.users.users.root.password == null
         && failing listed == [ ]))

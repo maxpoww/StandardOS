@@ -11,7 +11,7 @@ you can edit them by hand too.
 | `install.json` | The shape chosen at install: `{"profile": "desktop"}`, the name the computer was installed with. | the installer |
 | `apps.list` | The programs installed from the dock: one nixpkgs name per line. | the dock |
 | `answers.list` | The answers given to Golem's questions after the install (`"question" = "answer";`). | the post-install questions |
-| `modules.list` | The app modules switched on in the dock's Modules page: one `<module>` or `<module>.<program>` per line. | the dock |
+| `modules.list` | The app modules that are on. By hand, at the top: one `<module>` or `<module>.<program>` per line. Under them, the dock's own block: `<module>:chosen` for each module switched on in its Modules page (the module's plumbing; its programs are in `apps.list`). | you, and the dock |
 
 Which hardware modules the facts lead to, and why each one, is in
 `/etc/golem/layout.json` on the running system.

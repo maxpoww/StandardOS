@@ -16,10 +16,15 @@
 > scoping pass, kept as history). What differs from this text: the tools are
 > not hand-declared options but the catalog's entries, checked at evaluation;
 > no group that is root is ever given (§4.2's `libvirtd`/`docker` groups
-> became the owner's own libvirt session and rootless Docker). NOT built:
-> §6's apply pipeline for a selection file (`standard.modules.listPath` reads
-> one; nothing writes it yet — the dock's Apply installs the programs through
-> the app list, and their setup follows from that).
+> became the owner's own libvirt session and rootless Docker).
+>
+> Status (2026-11-24): the selection file has its writer. Not §6's separate
+> pipeline: the ONE door that installs apps (`system/machine/apps.nix`) also
+> reads `~/.config/waverunner/modules.list` (the names of the modules the
+> owner switched on in the dock), compares every line with the modules the
+> system has (`system/machine/modules-lines.nix`, `checks.machine-modules-lines`)
+> and writes `<module>:chosen` under the dock's block of
+> `machine/modules.list`. The programs still travel through the app list.
 
 ## 1. The idea
 

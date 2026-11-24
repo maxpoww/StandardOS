@@ -13,7 +13,7 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 | `/etc/nixos/machine/facts.json` | The hardware facts the chooser reads (data) |
 | `/etc/nixos/machine/install.json` | Profile and hostname from the installation |
 | `/etc/nixos/machine/apps.list` | Apps installed from the dock (data) |
-| `/etc/nixos/machine/modules.list` | App modules switched on by hand: `module` or `module.program` (data) |
+| `/etc/nixos/machine/modules.list` | App modules that are on (data). Yours, by hand, at the top: `module` or `module.program`. Under them, the block the dock's Modules page writes: `module:chosen` |
 | `/etc/nixos/machine/questions.json`, `answers.list` | Post-install questions and their answers |
 | `/etc/nixos/standard/` | Standard's files: root's editable checkout (`.golem-rev` = its commit) |
 

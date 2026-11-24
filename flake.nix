@@ -579,6 +579,13 @@
           inherit pkgs machine;
         };
 
+        # The dock's Modules → machine/modules.list: the owner's file, good
+        # lines and hostile ones, through the helper's own checker.
+        machine-modules-lines = import ./system/machine/test/modules-lines.nix {
+          lib = nixpkgs.lib;
+          inherit pkgs;
+        };
+
         # The layout's UPDATE, run for real on a made-up upstream: Standard
         # checked out as root's own copy, updated with this machine's edits
         # kept and the conflicting ones set aside, a build that fails, a

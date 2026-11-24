@@ -28,9 +28,9 @@ ones that are.
 
 | Way in | What happens |
 |---|---|
-| The dock: Modules → Apply, or a drag into the grid | The programs land in the owner's installed apps (`hosts/target/apps.nix`). Each file's **program setup** is keyed on the *installed program's name*, so the system side comes with it. |
+| The dock: Modules → Apply, or a drag into the grid | The programs land in the owner's installed apps (`machine/apps.list`; `hosts/target/apps.nix` on the old layout). Each file's **program setup** is keyed on the *installed program's name*, so the system side comes with it. Apply also says the module is **on**: the dock writes its name to `~/.config/waverunner/modules.list`, and the root helper that installs apps (`system/machine/apps.nix`) turns it into the line `<module>:chosen` of the selection file. So the module's plumbing and its own Hyprland rules come too. |
 | By hand, in the machine's configuration | The options above. The programs go to the same place the dock's go (the owner's home packages, low priority). |
-| The machine's selection file: `standard.modules.listPath` — `/etc/nixos/machine/modules.list` on a machine of the new layout (`system/machine`) | One `<module>` or `<module>.<tool>` per line, `#` for comments. Read as **data**: a line is a name that is looked up, never evaluated. A line that names nothing is skipped with a warning. |
+| The machine's selection file: `standard.modules.listPath` — `/etc/nixos/machine/modules.list` on a machine of the new layout (`system/machine`) | One `<module>`, `<module>:<install>` or `<module>.<tool>` per line, `#` for comments. `<module>:chosen` is the dock's own line: the module on, bringing no program by itself. Read as **data**: a line is a name that is looked up, never evaluated. A line that names nothing is skipped with a warning. |
 
 ## The two rules
 

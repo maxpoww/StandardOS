@@ -98,23 +98,46 @@ rec {
       raw;
 
   # The machine's selection file (standard.modules.listPath), READ AS DATA: one
-  # `<module>` or `<module>.<tool>` per line, `#` starts a comment. Never
-  # imported: the file is written without a password, so a line is only ever
-  # a name that is looked up. → { modules = [ id ]; tools = { id = [ tool ]; };
+  # `<module>`, `<module>:<install>` or `<module>.<tool>` per line, `#` starts
+  # a comment. Never imported: the file is written without a password, so a
+  # line is only ever a name that is looked up.
+  #   gaming            the module is on, with what its `install` takes
+  #   gaming:chosen     the module is on and brings no program by itself: the
+  #                     line the dock's Modules page writes (its programs come
+  #                     through the app list, one switch each). The word is
+  #                     one of `install`'s three: recommended, all, chosen.
+  #   gaming.steam      one program of the module
+  # → { modules = [ id ]; install = { id = word; }; tools = { id = [ tool ]; };
   # bad = [ line ] } (bad: not that shape; whether a name EXISTS is asked
   # where the catalog is at hand).
   parseList = text:
     let
       lines = lib.filter (l: l != "")
         (map (l: lib.trim (builtins.head (lib.splitString "#" l))) (lib.splitString "\n" text));
-      shape = l: builtins.match "([a-z0-9][a-z0-9-]*)(\\.([A-Za-z0-9_][A-Za-z0-9_+-]*))?" l;
+      # 0 the module · 2 its tool · 4 its install word
+      shape = l: builtins.match
+        "([a-z0-9][a-z0-9-]*)(\\.([A-Za-z0-9_][A-Za-z0-9_+-]*)|(:(recommended|all|chosen)))?" l;
       parsed = map (l: { line = l; m = shape l; }) lines;
       good = lib.filter (p: p.m != null) parsed;
       whole = lib.filter (p: builtins.elemAt p.m 2 == null) good;
       single = lib.filter (p: builtins.elemAt p.m 2 != null) good;
+      worded = lib.filter (p: builtins.elemAt p.m 4 != null) whole;
+      # A module on several lines takes the most any of them asks: a bare
+      # `gaming` (the configuration's `install`) over any word, and among
+      # words all over recommended over chosen. So a line written by hand is
+      # never undone by the dock's `gaming:chosen` under it.
+      bare = map (p: builtins.head p.m) (lib.filter (p: builtins.elemAt p.m 4 == null) whole);
+      rank = { chosen = 0; recommended = 1; all = 2; };
     in
     {
       modules = lib.unique (map (p: builtins.head p.m) whole);
+      install = lib.foldl'
+        (acc: p:
+          let c = builtins.head p.m; w = builtins.elemAt p.m 4; in
+          if builtins.elem c bare || (acc ? ${c} && rank.${acc.${c}} >= rank.${w}) then acc
+          else acc // { ${c} = w; })
+        { }
+        worded;
       tools = lib.foldl'
         (acc: p: let c = builtins.head p.m; in acc // { ${c} = (acc.${c} or [ ]) ++ [ (builtins.elemAt p.m 2) ]; })
         { }
@@ -149,9 +172,14 @@ rec {
       named = builtins.removeAttrs cfg reserved;
       listedTools = listed.tools.${id} or [ ];
       enabled = cfg.enable || builtins.elem id listed.modules;
+      # What being on takes. Switched on in the configuration: its `install`.
+      # Switched on by the list alone: the list's own word where it gave one
+      # (`gaming:chosen`), else `install` again.
+      listedInstall = (listed.install or { }).${id} or null;
+      install = if !cfg.enable && listedInstall != null then listedInstall else cfg.install;
       defaults =
-        if cfg.install == "all" then ids
-        else if cfg.install == "recommended" then map (t: t.id) (lib.filter (t: t.recommended) tools)
+        if install == "all" then ids
+        else if install == "recommended" then map (t: t.id) (lib.filter (t: t.recommended) tools)
         else [ ];
       # A tool said outright wins; else the list's word; else the module's.
       isOn = t:

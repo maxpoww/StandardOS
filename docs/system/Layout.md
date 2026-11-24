@@ -205,7 +205,7 @@ its `~/Golem` checkout).
 |---|---|
 | change something by hand | `sudo nano /etc/nixos/configuration.nix`, then `sudo nixos-rebuild switch` (or `rebuild`: the same, behind Standard's rebuild lock) |
 | add something of your own that deserves a file | drop `/etc/nixos/modules/printer.nix`, rebuild |
-| switch a whole module on by hand | `standard.modules.gaming.enable = true;` in `configuration.nix`, or the line `gaming` in `machine/modules.list` (what the dock's Modules page will write) |
+| switch a whole module on by hand | `standard.modules.gaming.enable = true;` in `configuration.nix`, or the line `gaming` in `machine/modules.list`, above the dock's block (the dock's Modules page writes `gaming:chosen` under it: the module on, its programs being the app list's) |
 | take one program of a module, or refuse one | `standard.modules.gaming.lutris.enable = true;` · `standard.modules.gaming.steam.enable = false;` |
 | add a key or a window rule of your own to Hyprland | `~/.config/hypr/user.lua` (yours, loaded after Standard's; `hyprctl reload` the first time, from then on saving it reloads) — or `standard.home.hyprlandExtra` in `configuration.nix` for the whole machine |
 | see what Standard does for this hardware, and why | `cat /etc/golem/layout.json`; the modules themselves are in `/etc/nixos/standard/system/` |

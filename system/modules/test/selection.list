@@ -3,11 +3,15 @@ gaming                      # the module, with its recommended programs
 development.docker
 development.direnv
 privacy-security.1password-gui
+music-production:chosen     # the dock's own line: the module is on, and brings no program by itself
+windows-apps:chosen         # one module on two lines: the most any of them asks
+windows-apps:recommended
 
 # Lines that name nothing, or are not names at all: each is skipped with a
 # warning, and none of them is ever evaluated.
 gaming.no-such-game
 not-a-module
 not-a-module.thing
+gaming:everything
 gaming.steam; boot.kernelParams = [ "planted" ];
 { users.users.root.password = "planted"; }

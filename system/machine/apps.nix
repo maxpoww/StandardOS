@@ -10,9 +10,18 @@
 #     /etc/nixos/machine/apps.list
 #   which the build reads as text and looks up (./lists.nix): never Nix.
 #
+#   THE MODULES TOO. The dock's Modules page says which modules are on in
+#     ~<owner>/.config/waverunner/modules.list    (one module name a line)
+#   Read the same way; a line is only ever COMPARED with the names of the
+#   modules Standard has, and what reaches /etc/nixos/machine/modules.list is
+#   that module's id with `:chosen` (the module is on; its programs are the
+#   app list's). What an owner wrote there by hand, above the dock's block,
+#   stays as written.
+#
 #   NEVER A BROKEN FOLDER. The new list is built first in a root-only copy
-#   of /etc/nixos; machine/apps.list changes only when that system built and
-#   switched. So the list in the folder is always the last one that worked,
+#   of /etc/nixos; machine/apps.list and machine/modules.list change only
+#   when that system built and switched. So what is in the folder is always
+#   the last that worked,
 #   and a failed install leaves nothing to put back.
 #
 #   THE SAME NAMES. waverunner-apply.service / .path, the status file the
@@ -27,6 +36,11 @@ let
   listFile = "${userHome}/.config/waverunner/packages.list";
   statusFile = "${userHome}/.config/waverunner/apply-status.json";
   appsList = "${cfg.dir}/machine/apps.list";
+  modsFile = "${userHome}/.config/waverunner/modules.list";
+  modulesList = "${cfg.dir}/machine/modules.list";
+  # The owner's modules file → the folder's list (./modules-lines.nix: every
+  # line compared with the names of the modules Standard has, nothing else).
+  modulesLines = import ./modules-lines.nix { inherit pkgs lib; };
   golemSay = pkgs.callPackage ../i18n/golem-say.nix { };
   ownerPut = import ../owner-put.nix pkgs;
 
@@ -53,6 +67,8 @@ let
       status=${lib.escapeShellArg statusFile}
       dir=${lib.escapeShellArg cfg.dir}
       apps=${lib.escapeShellArg appsList}
+      mods=${lib.escapeShellArg modsFile}
+      modlist=${lib.escapeShellArg modulesList}
       work=$(mktemp -d)
       try=""
       trap 'rm -rf "$work" ''${try:+"$try"}' EXIT
@@ -95,6 +111,11 @@ let
         exit 1
       fi
 
+      # The Modules page writes its modules, and its programs reach the app
+      # list a moment later: both are read after that moment, so one click is
+      # one rebuild (a later one is caught below, by again_if_list_changed).
+      sleep 1
+
       # THE LIST, read as the owner. One cut off by a full disk (no header, or
       # no final newline) would uninstall every app not on it: the last list
       # that applied is put back instead, and nothing changes.
@@ -128,8 +149,10 @@ let
         local pass="''${GOLEM_APPLY_PASS:-1}"
         local now=none
         if take "$list" "$work/list.now"; then now=$(sha256sum < "$work/list.now"); fi
-        if [[ "$now" != "$listsum" && "$pass" -lt 5 ]]; then
-          echo "waverunner-apply: the list changed during the rebuild — applying again (pass $((pass + 1)))" >&2
+        local modnow=none
+        if take "$mods" "$work/mods.now"; then modnow=$(sha256sum < "$work/mods.now"); fi
+        if [[ ( "$now" != "$listsum" || "$modnow" != "$modsum" ) && "$pass" -lt 5 ]]; then
+          echo "waverunner-apply: the lists changed during the rebuild — applying again (pass $((pass + 1)))" >&2
           rm -rf "$work" ''${try:+"$try"}   # the exec skips the trap
           GOLEM_APPLY_PASS=$((pass + 1)) exec "$0"
         fi
@@ -156,12 +179,29 @@ let
       } > "$new"
       chmod 644 "$new"
 
-      # A ROOT-ONLY COPY OF THE FOLDER with the new list, and the build.
+      # THE MODULES SWITCHED ON in the dock, read as the owner: one of the
+      # catalog's module names a line (./modules-lines.nix checks each). No
+      # such file (a dock that never wrote one), or one cut off (no header,
+      # no final newline): the folder's modules stay as they are.
+      newmods=""
+      modsum=none
+      if take "$mods" "$work/mods"; then
+        modsum=$(sha256sum < "$work/mods")
+        if ${modulesLines}/bin/standard-modules-lines "$work/mods" "$modlist" > "$work/modules.list"; then
+          newmods="$work/modules.list"
+          chmod 644 "$newmods"
+        else
+          echo "waverunner-apply: the modules list is cut off — the modules stay as they were" >&2
+        fi
+      fi
+
+      # A ROOT-ONLY COPY OF THE FOLDER with the new lists, and the build.
       install -d -m 700 /var/lib/golem
       find /var/lib/golem -maxdepth 1 -name 'apply.*' -mmin +1440 -exec rm -rf {} + 2>/dev/null || true
       try=$(mktemp -d /var/lib/golem/apply.XXXXXX)
       rsync -a --exclude=/standard/.git "$dir/" "$try/"
       install -D -m 644 "$new" "$try/machine/apps.list"
+      if [ -n "$newmods" ]; then install -D -m 644 "$newmods" "$try/machine/modules.list"; fi
       flakeref="path:$try#default"
 
       systemctl reset-failed nixos-rebuild-switch-to-configuration.service 2>/dev/null || true
@@ -205,6 +245,7 @@ let
         # It built and switched: the list goes in the folder (whole, or not).
         install -d -m 755 "$dir/machine"
         install -m 644 "$new" "$apps.new" && mv -f "$apps.new" "$apps"
+        if [ -n "$newmods" ]; then install -m 644 "$newmods" "$modlist.new" && mv -f "$modlist.new" "$modlist"; fi
         if listok; then put "$work/list" "$listgood" || true; fi
         again_if_list_changed
         write_status "done" true null
@@ -268,11 +309,11 @@ in
   };
 
   config.systemd.paths.waverunner-apply = {
-    description = "Watch the dock's packages.list for changes";
+    description = "Watch the dock's packages.list and modules.list for changes";
     wantedBy = [ "multi-user.target" ];
     unitConfig.StartLimitIntervalSec = 0;
     pathConfig = {
-      PathChanged = listFile;
+      PathChanged = [ listFile modsFile ];
       Unit = "waverunner-apply.service";
     };
   };

@@ -5,3 +5,5 @@ development.docker     # one program of a module
 not-a-module
 gaming.not-a-program
 { evil = import /etc/passwd; }
+# --- Modules switched on in the dock (written by waverunner-apply: the lines below are replaced) ---
+music-production:chosen

@@ -78,9 +78,10 @@ in
       default = null;
       description = ''
         The machine's selection, as a text file: one `<module>` (the module
-        with its `install` default) or `<module>.<tool>` per line; `#` starts
-        a comment. Read as data and checked against the catalog; a line that
-        names nothing is skipped with a warning.
+        with its `install` default), `<module>:chosen` (the module on, its
+        programs chosen elsewhere: what the dock writes) or `<module>.<tool>`
+        per line; `#` starts a comment. Read as data and checked against the
+        catalog; a line that names nothing is skipped with a warning.
       '';
     };
 
@@ -97,7 +98,7 @@ in
       readOnly = true;
       type = lib.types.raw;
       default =
-        if cfg.listPath == null then { modules = [ ]; tools = { }; bad = [ ]; }
+        if cfg.listPath == null then { modules = [ ]; install = { }; tools = { }; bad = [ ]; }
         else m.parseList (builtins.readFile cfg.listPath);
       description = "The selection file, parsed once.";
     };
@@ -132,7 +133,7 @@ in
 
   config = {
     warnings =
-      map (l: "standard.modules list: '${l}' is not `<module>` or `<module>.<tool>` — skipped") cfg.listData.bad
+      map (l: "standard.modules list: '${l}' is not `<module>`, `<module>:<install>` or `<module>.<tool>` — skipped") cfg.listData.bad
       ++ map (c: "standard.modules list: '${c}' is not a module — skipped")
         (lib.filter (c: !(m.categories ? ${c}))
           (lib.unique (cfg.listData.modules ++ builtins.attrNames cfg.listData.tools)));

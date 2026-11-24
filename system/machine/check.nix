@@ -99,9 +99,13 @@ let
       (lib.elem "docker" homeNames
         && c.virtualisation.docker.rootless.enable
         && !(lib.elem "docker" c.users.users.${owner}.extraGroups)))
+    (ex "modules.list: a module the dock switched on (`<module>:chosen`) is on, its plumbing with it, and brings no program by itself (Music Production: the low-latency clock, no studio)"
+      (lib.elem "music-production" c.standard.modules.active
+        && c.services.pipewire.extraConfig.pipewire ? "92-golem-low-latency"
+        && !(lib.any (n: lib.elem n homeNames) [ "ardour" "lmms" "hydrogen" ])))
     (ex "modules.list: what is on is told to Hyprland (the modules' own Lua)"
-      (lib.hasInfix ''modules = { "gaming", "development" }'' home.standard.home.hyprFacts
-        || lib.hasInfix ''modules = { "development", "gaming" }'' home.standard.home.hyprFacts))
+      (let line = lib.findFirst (lib.hasInfix "modules = {") "" (lib.splitString "\n" home.standard.home.hyprFacts); in
+        lib.all (m: lib.hasInfix ''"${m}"'' line) [ "gaming" "development" "music-production" ]))
     (ex "modules.list: a name that is no module or no program, and a line that is not a name, are warnings"
       (lib.any (w: lib.hasInfix "'not-a-module' is not a module" w) c.warnings
         && lib.any (w: lib.hasInfix "'gaming.not-a-program' is not a program" w) c.warnings
@@ -136,8 +140,9 @@ let
         && lib.hasInfix "update --converge" c.systemd.services.golem-first-boot.script
         && !(lib.hasInfix "golem-seal" c.systemd.services.golem-first-boot.script)
         && q.systemd.services ? golem-first-boot))
-    (ex "the dock's installs are this layout's own: the owner's list is watched, and what it becomes is machine/apps.list (the base alone has no dock)"
-      (c.systemd.paths.waverunner-apply.pathConfig.PathChanged == "/home/ana/.config/waverunner/packages.list"
+    (ex "the dock's installs are this layout's own: the owner's two lists are watched (apps, modules), and what they become is machine/apps.list and machine/modules.list (the base alone has no dock)"
+      (c.systemd.paths.waverunner-apply.pathConfig.PathChanged
+        == [ "/home/ana/.config/waverunner/packages.list" "/home/ana/.config/waverunner/modules.list" ]
         && c.systemd.services.waverunner-apply.restartIfChanged == false
         && !(q.systemd.services ? waverunner-apply)))
     (ex "the nightly update is this layout's own, under the names the desktop knows: it runs update, and nothing of the seal"
