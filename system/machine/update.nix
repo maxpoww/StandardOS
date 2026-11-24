@@ -56,7 +56,7 @@ in
     serviceConfig.RestartForceExitStatus = "75";
     serviceConfig.RestartSec = "1h";
     restartIfChanged = false;   # a switch never waits on it
-    path = [ config.standard.machine.updateCommand pkgs.coreutils pkgs.gnugrep pkgs.util-linux ];
+    path = [ config.standard.machine.updateCommand config.standard.diary.command pkgs.coreutils pkgs.gnugrep pkgs.util-linux ];
     script = ''
       set -euo pipefail   # a failed update marks the service failed (visible), not silent
 
@@ -104,13 +104,27 @@ in
       asked_now=0; [ -e /run/golem-update-now ] && asked_now=1
       before=""; [ -f /var/lib/golem/local-edits/latest ] && before=$(cat /var/lib/golem/local-edits/latest)
       rc=0
+      had=$(readlink -f /nix/var/nix/profiles/system 2>/dev/null || true)
       update --nightly || rc=$?
       if [ "$rc" = 75 ]; then
         # "Update now" stays asked for the hour's retry (not its wave).
         if [ "$asked_now" = 1 ]; then touch /run/golem-update-now; fi
         exit 75
       fi
-      [ "$rc" = 0 ] || exit "$rc"
+      # THE DIARY (base/diary.nix): a version made ready, or one that could
+      # not be made. (A night with nothing new, or no network, is no line.)
+      if [ "$rc" != 0 ]; then
+        golem-diary "The update could not be made" -- job=update ok=no why="It tries again every day"
+        exit "$rc"
+      fi
+      has=$(readlink -f /nix/var/nix/profiles/system 2>/dev/null || true)
+      if [ -n "$has" ] && [ "$has" != "$had" ]; then
+        if [ "$asked_now" = 1 ]; then
+          golem-diary "A new version of Standard is ready. It starts at the next restart." -- job=update who=you why="You asked for an update"
+        else
+          golem-diary "A new version of Standard is ready. It starts at the next restart." -- job=update why="The nightly update"
+        fi
+      fi
 
       # Files of Standard's that root had changed AND the new version changed
       # too were set aside: the owner is told where, in their language.

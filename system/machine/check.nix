@@ -157,6 +157,12 @@ let
         && lib.any (lib.hasInfix "golem-wait-busy --unless /run/golem-update-now") c.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre
         && q.systemd.services ? golem-update-hold
         && lib.any (lib.hasInfix "golem-wait-busy") q.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre))
+    (ex "Golem keeps a diary: the owner alone may read it, `diary` reads it in plain words, and the jobs that were silent write in it (an install, the night's update)"
+      (lib.elem owner c.users.groups.golem-diary.members
+        && lib.any (lib.hasInfix "/var/lib/golem-diary 0750 root golem-diary") c.systemd.tmpfiles.rules
+        && lib.any (p: (p.name or "") == "diary") c.environment.systemPackages
+        && lib.hasInfix "golem-diary" c.systemd.services.golem-autoupdate.script
+        && lib.elem q.standard.owner q.users.groups.golem-diary.members))
     (ex "the commands of this layout are there: rebuild, update, recover, status, golem-machine-checkout"
       (lib.all (n: lib.any (p: (p.name or "") == n) c.environment.systemPackages)
         [ "rebuild" "update" "recover" "status" "golem-machine-checkout" ]))

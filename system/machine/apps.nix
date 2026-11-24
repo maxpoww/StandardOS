@@ -59,6 +59,7 @@ let
       pkgs.jq
       pkgs.libnotify
       golemSay
+      config.standard.diary.command
       pkgs.coreutils
       pkgs.systemd
     ];
@@ -244,8 +245,28 @@ let
       if [[ "$ok" == yes ]]; then
         # It built and switched: the list goes in the folder (whole, or not).
         install -d -m 755 "$dir/machine"
+        # THE DIARY (base/diary.nix): what this run changed, a line for each
+        # app that came or went and each module switched, from the lists as
+        # they were and as they are now. The owner asked for all of it.
+        names() { grep -vE '^[[:space:]]*(#|$)' "$1" 2> /dev/null | sort -u || true; }
+        switched() { grep -oE '^[a-z0-9-]+:chosen$' "$1" 2> /dev/null | cut -d: -f1 | sort -u || true; }
+        names "$apps" > "$work/apps.before"; names "$new" > "$work/apps.after"
+        switched "$modlist" > "$work/mods.before"
+        if [ -n "$newmods" ]; then switched "$newmods" > "$work/mods.after"; else cp "$work/mods.before" "$work/mods.after"; fi
         install -m 644 "$new" "$apps.new" && mv -f "$apps.new" "$apps"
         if [ -n "$newmods" ]; then install -m 644 "$newmods" "$modlist.new" && mv -f "$modlist.new" "$modlist"; fi
+        while IFS= read -r a; do
+          golem-diary "Installed {0}" "$a" -- job=apps who=you undo=app-remove:"$a"
+        done < <(comm -13 "$work/apps.before" "$work/apps.after")
+        while IFS= read -r a; do
+          golem-diary "Removed {0}" "$a" -- job=apps who=you undo=app-install:"$a"
+        done < <(comm -23 "$work/apps.before" "$work/apps.after")
+        while IFS= read -r m; do
+          golem-diary "Switched on the {0} module" "$m" -- job=modules who=you
+        done < <(comm -13 "$work/mods.before" "$work/mods.after")
+        while IFS= read -r m; do
+          golem-diary "Switched off the {0} module" "$m" -- job=modules who=you
+        done < <(comm -23 "$work/mods.before" "$work/mods.after")
         if listok; then put "$work/list" "$listgood" || true; fi
         again_if_list_changed
         write_status "done" true null
@@ -259,6 +280,7 @@ let
       else
         errjson=$(printf '%s' "$err" | tail -c 4000 | jq -Rs .)
         write_status "done" false "$errjson"
+        golem-diary "Could not change your apps" -- job=apps who=you ok=no
         echo "$err" >&2
         # Tell the owner WHY, in plain words: the dock only takes the app
         # back off.

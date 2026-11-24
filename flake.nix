@@ -586,6 +586,13 @@
           inherit pkgs;
         };
 
+        # Golem's diary (base/diary.nix): what a line is made of, that
+        # nothing said in one is ever run, and how it reads back.
+        diary = import ./system/Modular/base/diary-test.nix {
+          lib = nixpkgs.lib;
+          inherit pkgs;
+        };
+
         # Ports that open only at home (base/home-network.nix): which
         # interfaces get them, against a made-up NetworkManager and iptables.
         home-network = import ./system/Modular/base/home-network-test.nix {

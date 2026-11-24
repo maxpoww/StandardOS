@@ -171,6 +171,7 @@ has "S6b: update hold says until when" "$out" "Updates are held until"
 until=$(golem-update-held); rc=$?
 is "S6b: …and it is two weeks from now (to the minute)" "$rc $(( (until - $(date +%s) + 30) / 60 ))" "0 $(( 14 * 24 * 60 ))"
 is "S6b: the desktop may read it" "$(stat -c %a /var/lib/golem-notices/update-hold-until)" 644
+has "S6b: the hold is a line in Golem's diary: you asked, and it can be undone" "$(tail -n 1 /var/lib/golem-diary/diary.jsonl)" '"job":"hold","who":"you","ok":true,"what":"Updates are held for two weeks","values":[],"undo":{"kind":"hold-off"}'
 echo held > "$UW/a.txt"; cH1=$(publish cH1)
 echo $(( $(date +%s) - 3 * 86400 )) > /var/lib/golem/update-behind-since
 : > /var/lib/golem-test/calls; before=$(tree)
@@ -189,6 +190,9 @@ is "S6b: a hold further away than two weeks is no hold (a clock that was wrong)"
 update hold > /dev/null 2>&1
 out=$(update hold off 2>&1); rc=$?
 has "S6b: update hold off says so" "$out" "Updates are not held"
+has "S6b: …and the diary has it" "$(tail -n 1 /var/lib/golem-diary/diary.jsonl)" '"what":"Updates are no longer held"'
+n=$(wc -l < /var/lib/golem-diary/diary.jsonl); update hold off > /dev/null 2>&1
+is "S6b: stopping a hold that is not there is no line" "$(wc -l < /var/lib/golem-diary/diary.jsonl)" "$n"
 golem-update-held > /dev/null; rc=$?
 is "S6b: …and nothing is held" "$rc $([ -e /var/lib/golem-notices/update-hold-until ] && echo there || echo gone)" "1 gone"
 out=$(update --nightly 2>&1); rc=$?

@@ -6,7 +6,9 @@
 #   bash system/i18n/check.sh
 #
 # 1. The messages: every `golem-say "…"` / `say "…"` literal in a file that
-#    speaks through golem-say (system/, seam/). Each catalogue must hold
+#    speaks through golem-say (system/, seam/), and what is written in
+#    Golem's diary (`golem-diary "…"`, and its `why="…"`), which the reader
+#    translates from the same catalogues. Each catalogue must hold
 #    exactly those keys — a key no script says is stale, a message a
 #    catalogue lacks shows in English — and each translation the same holes
 #    ({0} {1} …) as its English.
@@ -27,8 +29,8 @@ bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
-mapfile -t files < <(grep -rlE --include='*.nix' --include='*.sh' 'golem-say|golemSay' \
-  "$root/system" "$root/seam" | grep -vF "$here/" | sort)
+mapfile -t files < <(grep -rlE --include='*.nix' --include='*.sh' 'golem-say|golemSay|golem-diary' \
+  "$root/system" "$root/seam" | grep -vF "$here/" | grep -v -- '-test\.nix$' | sort)
 
 : > "$scratch/sites"
 for f in "${files[@]}"; do
@@ -40,7 +42,7 @@ for f in "${files[@]}"; do
   # Each message: the quoted literal right after golem-say / say, one a line
   # (comment lines blanked first, their numbers kept).
   sed 's/^[[:space:]]*#.*$//' "$f" \
-    | grep -noP '(?:golem-say|(?<![\w-])say)\s+\K(["'\''])(?:(?!\1).)*\1' \
+    | grep -noP '(?:(?:golem-say|golem-diary|(?<![\w-])say)\s+|\s--\s(?:\S+\s+)*?why=)\K(["'\''])(?:(?!\1).)*\1' \
     | while IFS= read -r hit; do
         line=${hit%%:*}
         lit=${hit#*:}

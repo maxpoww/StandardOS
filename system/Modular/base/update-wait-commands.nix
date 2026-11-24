@@ -1,7 +1,7 @@
 # base/update-wait-commands — the programs of ./update-wait.nix (its header
 # says what they are for), in a file of their own so that the check builds
 # them alone (checks.update-wait: ./update-wait-test.nix).
-{ pkgs, lib, owner, hasDesktop, holdDays, busyMostDays }:
+{ pkgs, lib, owner, hasDesktop, holdDays, busyMostDays, diary ? null }:
 
 let
   # Where the desktop may read it (the folder is 0755, its files 0644; only
@@ -43,8 +43,14 @@ rec {
           echo $(( $(date +%s) + ${toString holdDays} * 86400 )) > ${holdFile}.new
           chmod 644 ${holdFile}.new
           mv -f ${holdFile}.new ${holdFile}
+          ${lib.optionalString (diary != null) ''${diary}/bin/golem-diary "Updates are held for two weeks" -- job=hold who=you undo=hold-off''}
           ;;
-        off) rm -f ${holdFile} ;;
+        off)
+          if [ -e ${holdFile} ]; then
+            rm -f ${holdFile}
+            ${lib.optionalString (diary != null) ''${diary}/bin/golem-diary "Updates are no longer held" -- job=hold who=you''}
+          fi
+          ;;
         *) echo "golem-update-hold: on, or off" >&2; exit 2 ;;
       esac
     '';

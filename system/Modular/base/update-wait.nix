@@ -32,7 +32,10 @@ let
   owner = config.standard.owner;
   holdDays = 14;
   busyMostDays = 3;
-  inherit (import ./update-wait-commands.nix { inherit pkgs lib owner hasDesktop holdDays busyMostDays; })
+  inherit (import ./update-wait-commands.nix {
+    inherit pkgs lib owner hasDesktop holdDays busyMostDays;
+    diary = config.standard.diary.command;
+  })
     hold held busy waitBusy;
 in
 {

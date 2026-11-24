@@ -33,6 +33,7 @@ let
       /nix/var/nix/profiles/system/bin/switch-to-configuration boot || true
     fi
     ${pkgs.systemd}/bin/journalctl --vacuum-time=7d || true
+    ${config.standard.diary.command}/bin/golem-diary "Removed old system versions and old logs" -- job=clean who=you
   '';
 
   startable = [
