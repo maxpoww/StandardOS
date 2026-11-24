@@ -586,6 +586,13 @@
           inherit pkgs;
         };
 
+        # Ports that open only at home (base/home-network.nix): which
+        # interfaces get them, against a made-up NetworkManager and iptables.
+        home-network = import ./system/Modular/base/home-network-test.nix {
+          lib = nixpkgs.lib;
+          inherit pkgs;
+        };
+
         # When the updates wait (base/update-wait.nix): what "the owner is
         # busy" is taken from, and that it delays a job and never prevents it.
         update-wait = import ./system/Modular/base/update-wait-test.nix {

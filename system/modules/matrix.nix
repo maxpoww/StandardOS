@@ -92,9 +92,11 @@ let
         && !clean.virtualisation.docker.enable && !clean.virtualisation.docker.rootless.enable
         && !clean.virtualisation.libvirtd.enable && !clean.services.ollama.enable && !clean.services.sunshine.enable
         && !clean.programs._1password-gui.enable && !clean.programs.direnv.enable))
-    (ex "clean: no port opened, no group given"
+    (ex "clean: no port opened, at home or anywhere, no group given"
       (!(lib.elem 53317 clean.networking.firewall.allowedTCPPorts)
         && clean.networking.firewall.allowedTCPPortRanges == [ ]
+        && clean.standard.homePorts.tcp == [ ] && clean.standard.homePorts.udpRanges == [ ]
+        && !(lib.hasInfix "standard-home" clean.networking.firewall.extraCommands)
         && !(lib.any (g: lib.elem g (groups clean)) ([ "kvm" "dialout" ] ++ rootGroups))))
     (ex "clean: the one loopback camera is the phone's, as before; no low-latency clock"
       (clean.boot.extraModprobeConfig
@@ -111,9 +113,21 @@ let
       (lib.all (n: lib.elem n (names gaming)) [ "steam" "heroic" "prismlauncher" "gamemode" ]
         && !(lib.elem "lutris" (names gaming)) && !(lib.elem "sunshine" (names gaming))))
     (ex "Gaming on: Steam's system side, 32-bit graphics, GameMode, the controllers' rules"
-      (gaming.programs.steam.enable && gaming.programs.steam.remotePlay.openFirewall
+      (gaming.programs.steam.enable
         && gaming.hardware.graphics.enable32Bit && gaming.programs.gamemode.enable
         && gaming.hardware.steam-hardware.enable && gaming.standard.modules.active == [ "gaming" ]))
+    (ex "Gaming on: Steam's ports open ONLY AT HOME — none of them on every network, all of them in the home chain"
+      (!gaming.programs.steam.remotePlay.openFirewall && !gaming.programs.steam.localNetworkGameTransfers.openFirewall
+        && !(lib.any (p: lib.elem p gaming.networking.firewall.allowedTCPPorts) [ 27036 27037 27040 ])
+        && !(lib.any (p: lib.elem p gaming.networking.firewall.allowedUDPPorts) [ 27036 10400 10401 ])
+        && gaming.networking.firewall.allowedUDPPortRanges == [ ]
+        && lib.all (p: lib.elem p gaming.standard.homePorts.tcp) [ 27036 27037 27040 ]
+        && lib.all (p: lib.elem p gaming.standard.homePorts.udp) [ 27036 10400 10401 ]
+        && gaming.standard.homePorts.udpRanges == [ { from = 27031; to = 27035; } ]
+        && lib.hasInfix "ip46tables -A standard-home -p tcp --dport 27040 -j nixos-fw-accept" gaming.networking.firewall.extraCommands
+        && lib.hasInfix "ip46tables -A standard-home -p udp --dport 27031:27035 -j nixos-fw-accept" gaming.networking.firewall.extraCommands
+        && lib.hasInfix "ip46tables -A nixos-fw -j standard-home-if" gaming.networking.firewall.extraCommands
+        && builtins.length gaming.networking.networkmanager.dispatcherScripts >= 2))
     (ex "Gaming on: nothing of another module comes with it"
       (!gaming.virtualisation.docker.rootless.enable && !gaming.services.ollama.enable
         && !(gaming.services.pipewire.extraConfig.pipewire ? "92-golem-low-latency")))

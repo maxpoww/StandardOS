@@ -174,14 +174,18 @@ let
         # root. Everything installed at once, and still none of them.
         (ex "app-setup: no installed app puts the owner in a root-equivalent group"
           (!(lib.any (g: lib.elem g (groups c)) [ "docker" "libvirtd" "lxd" "incus-admin" "disk" "shadow" ])))
-        (ex "app-setup: LocalSend and Syncthing installed → their ports are open"
-          (lib.elem 53317 c.networking.firewall.allowedTCPPorts && lib.elem 22000 c.networking.firewall.allowedTCPPorts
-           && lib.elem 21027 c.networking.firewall.allowedUDPPorts))
+        (ex "app-setup: LocalSend and Syncthing installed → their ports open only at home, never on every network"
+          (lib.elem 53317 c.standard.homePorts.tcp && lib.elem 22000 c.standard.homePorts.tcp
+           && lib.elem 21027 c.standard.homePorts.udp
+           && !(lib.elem 53317 c.networking.firewall.allowedTCPPorts) && !(lib.elem 22000 c.networking.firewall.allowedTCPPorts)
+           && !(lib.elem 21027 c.networking.firewall.allowedUDPPorts)))
         (ex "app-setup: Ollama installed → its service" c.services.ollama.enable)
-        (ex "app-setup: KDE Connect installed → 1714–1764 open, both ways; a clean machine keeps them shut"
-          (lib.elem { from = 1714; to = 1764; } c.networking.firewall.allowedTCPPortRanges
-           && lib.elem { from = 1714; to = 1764; } c.networking.firewall.allowedUDPPortRanges
-           && clean.networking.firewall.allowedTCPPortRanges == [ ]))
+        (ex "app-setup: KDE Connect installed → 1714–1764 open at home only, both ways; a clean machine has no home port at all"
+          (lib.elem { from = 1714; to = 1764; } c.standard.homePorts.tcpRanges
+           && lib.elem { from = 1714; to = 1764; } c.standard.homePorts.udpRanges
+           && c.networking.firewall.allowedTCPPortRanges == [ ]
+           && lib.hasInfix "ip46tables -A standard-home -p tcp --dport 1714:1764 -j nixos-fw-accept" c.networking.firewall.extraCommands
+           && clean.networking.firewall.allowedTCPPortRanges == [ ] && clean.standard.homePorts.tcpRanges == [ ]))
         (ex "app-setup: TeamViewer → its daemon; NoiseTorch → its capability wrapper; an emulator → the controllers' rules"
           (c.services.teamviewer.enable && c.programs.noisetorch.enable && c.hardware.steam-hardware.enable
            && !clean.services.teamviewer.enable && !clean.programs.noisetorch.enable))

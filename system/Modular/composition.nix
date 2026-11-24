@@ -44,6 +44,7 @@
     ./base/first-boot.nix
     ./base/quiet-login.nix
     ./base/update-wait.nix  # when the updates wait: `update hold`, and a game or a film on the whole screen
+    ./base/home-network.nix # ports that open only on a network the owner marked as home (standard.homePorts)
     ./base/recover.nix      # recover: the source back to what built a working system
     ./base/freeze.nix       # a frozen machine reboots itself (kernel.panic, softlockup_panic)
     ./base/autoupdate.nix

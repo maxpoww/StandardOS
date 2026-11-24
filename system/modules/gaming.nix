@@ -24,6 +24,7 @@ let
   # (Names as lib.getName gives them: RetroArch with its cores is its own,
   # PPSSPP is its SDL build.)
   stores = [ "steam" "lutris" "heroic" "bottles" ];
+  sunshinePort = config.services.sunshine.settings.port or 47989;
   emulators = [ "retroarch" "retroarch-with-cores" "dolphin-emu" "pcsx2" "rpcs3" "cemu" "ppsspp-sdl" ];
 in
 {
@@ -42,13 +43,10 @@ in
     })
 
     {
-      # Steam is a system program on NixOS: its 32-bit runtime, its udev rules
-      # and (for Remote Play / local transfers) its ports come with the module.
-      programs.steam = lib.mkIf (has "steam") {
-        enable = true;
-        remotePlay.openFirewall = true;
-        localNetworkGameTransfers.openFirewall = true;
-      };
+      # Steam is a system program on NixOS: its 32-bit runtime and its udev
+      # rules come with the module. Its ports for Remote Play and for local
+      # transfers are below: open only at home.
+      programs.steam = lib.mkIf (has "steam") { enable = true; };
       # Controllers and VR headsets are let through to the session — for the
       # emulators too, which read the same pads (a DualSense through hidraw).
       hardware.steam-hardware.enable = lib.mkIf (any (stores ++ emulators)) true;
@@ -63,12 +61,26 @@ in
       # place most people run it.
       programs.gamescope.enable = lib.mkIf (has "gamescope") true;
       # Sunshine captures the screen and makes input devices: both privileged.
-      # (Moonlight, the other end, is only its program.)
+      # (Moonlight, the other end, is only its program.) Its ports are below.
       services.sunshine = lib.mkIf (has "sunshine") {
         enable = true;
         capSysAdmin = true;
-        openFirewall = true;
       };
+
+      # OPEN ONLY AT HOME (base/home-network.nix): a game streamed to the
+      # television, a library copied from the PC in the next room. On a
+      # network the owner did not mark as home these stay shut — the NixOS
+      # modules' own openFirewall would open them on every network.
+      # Steam's are Valve's (the lists of nixpkgs' programs.steam: Remote
+      # Play, peer discovery, local transfers); Sunshine's follow its port
+      # (nixpkgs' services.sunshine: −5, 0, +1, +21 · +9, +10, +11, +13, +21).
+      standard.homePorts.tcp =
+        lib.optionals (has "steam") [ 27036 27037 27040 ]
+        ++ lib.optionals (has "sunshine") (map (o: sunshinePort + o) [ (-5) 0 1 21 ]);
+      standard.homePorts.udp =
+        lib.optionals (has "steam") [ 27036 10400 10401 ]
+        ++ lib.optionals (has "sunshine") (map (o: sunshinePort + o) [ 9 10 11 13 21 ]);
+      standard.homePorts.udpRanges = lib.optional (has "steam") { from = 27031; to = 27035; };
       # Dolphin's own device rules (its package ships them): the GameCube
       # controller adapter and Wii remotes on USB, opened without root.
       services.udev.packages = lib.optional (has "dolphin-emu") pkgs.dolphin-emu;
