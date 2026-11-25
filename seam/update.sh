@@ -109,6 +109,10 @@ signer=$(
 )
 if [ "$signer" != "$MOZ_KEY_FPR" ]; then
   log "Mozilla's signature on SHA256SUMS for $want does not check out (signer: ${signer:-none}) — not updating"
+  # (Golem's diary, system/Modular/base/diary.nix, where the system keeps one.)
+  if command -v golem-diary >/dev/null 2>&1; then
+    golem-diary "Refused a browser update: its signature was wrong" -- job=browser ok=no why="It tries again in four hours"
+  fi
   rm -rf "$moz"; exit 1
 fi
 sums=$(cat "$moz/SHA256SUMS")
@@ -184,6 +188,9 @@ else
 fi
 if ! rebuild; then
   log "rebuild FAILED — restoring pin $pinned"
+  if command -v golem-diary >/dev/null 2>&1; then
+    golem-diary "The browser could not be updated" -- job=browser ok=no why="It tries again in four hours"
+  fi
   # As the owner, a fresh file renamed over the pin (golem-owner-put).
   asowner "$SEAM_OWNER_PUT" "$SRC" < "$prev" || log "could not put pin $pinned back"
   [ -n "${SEAM_FLAKE:-}" ] && asowner git -C "$SEAM_FLAKE" add seam/sources.json
@@ -194,6 +201,10 @@ fi
 [ -n "${SEAM_SEAL_COPY:-}" ] || reseal
 rm -f "$pincopy" "$prev"
 log "Seam is now $want"
+# (Not for the language packs alone: nothing of the browser changed.)
+if [ "$packsonly" != yes ] && command -v golem-diary >/dev/null 2>&1; then
+  golem-diary "Updated the browser to version {0}" "$want" -- job=browser
+fi
 # Built for the next start, not switched (golem-rebuild: the first session
 # after an install, before the owner's account has its name): nobody is
 # told to restart a browser that is still the old one.

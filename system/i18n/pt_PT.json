@@ -68,5 +68,14 @@
  "Changed your apps: {0} installed, {1} removed": "As suas apps mudaram: {0} instaladas, {1} removidas",
  "Updates are held again": "As atualizações estão suspensas de novo",
  "Updates could not be held again yet": "Ainda não é possível suspender de novo as atualizações",
- "An update comes first": "Primeiro vem uma atualização"
+ "An update comes first": "Primeiro vem uma atualização",
+ "Updated the browser to version {0}": "O navegador foi atualizado para a versão {0}",
+ "The browser could not be updated": "Não foi possível atualizar o navegador",
+ "Refused a browser update: its signature was wrong": "Recusou uma atualização do navegador: assinatura errada",
+ "It tries again in four hours": "Volta a tentar dentro de quatro horas",
+ "Went back to the version before": "Voltou à versão anterior",
+ "The desktop crashed several times in a row": "O ambiente de trabalho falhou várias vezes seguidas",
+ "You asked": "Pediu-o",
+ "Finished setting up this computer": "Terminou de preparar este computador",
+ "It starts at the next restart": "Começa no próximo reinício"
 }

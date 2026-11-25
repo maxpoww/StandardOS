@@ -140,6 +140,9 @@ let
         && lib.hasInfix "update --converge" c.systemd.services.golem-first-boot.script
         && !(lib.hasInfix "golem-seal" c.systemd.services.golem-first-boot.script)
         && q.systemd.services ? golem-first-boot))
+    (ex "the diary hears of the first start, and the first start is background work (golem.slice)"
+      (lib.hasInfix ''golem-diary "Finished setting up this computer"'' c.systemd.services.golem-first-boot.script
+        && c.systemd.services.golem-first-boot.serviceConfig.Slice == "golem.slice"))
     (ex "the dock's installs are this layout's own: the owner's two lists are watched (apps, modules), and what they become is machine/apps.list and machine/modules.list (the base alone has no dock)"
       (c.systemd.paths.waverunner-apply.pathConfig.PathChanged
         == [ "/home/ana/.config/waverunner/packages.list" "/home/ana/.config/waverunner/modules.list" ]

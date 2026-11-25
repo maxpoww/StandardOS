@@ -68,6 +68,8 @@ lib.mkIf (config.standard.flakeDir != null) {
       # The owner is using the machine meanwhile: stay out of the way.
       Nice = 19;
       IOSchedulingClass = "idle";
+      # …and the processor time nobody else wants (./update-wait.nix).
+      Slice = "golem.slice";
       # ...and do not start until the desktop is up (base/quiet-login): on a
       # spinning disk this rebuild's seeks made the first login a ~50 s black
       # screen even at idle IO priority (ThinkPad, 2026-10-01).
@@ -101,6 +103,7 @@ lib.mkIf (config.standard.flakeDir != null) {
       mkdir -p "$(dirname ${lib.escapeShellArg stamp})"
       chmod 700 "$(dirname ${lib.escapeShellArg stamp})"
       : > ${lib.escapeShellArg stamp}
+      ${lib.optionalString (config.standard ? diary) ''${config.standard.diary.command}/bin/golem-diary "Finished setting up this computer" -- job=setup why="It starts at the next restart"''}
       echo "first-boot: converged; the trimmed, personalized generation goes live on the next reboot."
     '';
   };
