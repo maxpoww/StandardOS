@@ -129,8 +129,8 @@ let
         && lib.all (p: lib.elem p gaming.standard.homePorts.tcp) [ 27036 27037 27040 ]
         && lib.all (p: lib.elem p gaming.standard.homePorts.udp) [ 27036 10400 10401 ]
         && gaming.standard.homePorts.udpRanges == [ { from = 27031; to = 27035; } ]
-        && lib.hasInfix "ip46tables -A standard-home -p tcp --dport 27040 -j nixos-fw-accept" gaming.networking.firewall.extraCommands
-        && lib.hasInfix "ip46tables -A standard-home -p udp --dport 27031:27035 -j nixos-fw-accept" gaming.networking.firewall.extraCommands
+        && lib.hasInfix "ip46tables -A standard-home -p tcp --dport 27040 -j ACCEPT" gaming.networking.firewall.extraCommands
+        && lib.hasInfix "ip46tables -A standard-home -p udp --dport 27031:27035 -j ACCEPT" gaming.networking.firewall.extraCommands
         && lib.hasInfix "ip46tables -A nixos-fw -j standard-home-if" gaming.networking.firewall.extraCommands
         && builtins.length gaming.networking.networkmanager.dispatcherScripts >= 2))
     (ex "Gaming on: nothing of another module comes with it"
