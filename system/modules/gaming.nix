@@ -35,6 +35,25 @@ in
     })
   ];
 
+  # A LIST NEVER HANDS OUT A CAPABILITY (review, 2026-11-25). Sunshine's KMS
+  # capture wants CAP_SYS_ADMIN, which NixOS gives through a wrapper anyone
+  # may run. Sunshine comes from the owner's app list — a line any program
+  # running as the owner can write — and runs the commands its own, owner-
+  # written, configuration names: with the wrapper, that line was a road to
+  # acting as root with no password. So the capability is the MACHINE's to
+  # give (root's configuration), never a list's: without it Sunshine
+  # captures through the compositor, as any screen recorder does.
+  options.standard.gaming.sunshineKmsCapture = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = ''
+      Give Sunshine CAP_SYS_ADMIN for KMS screen capture. Off by default and
+      settable only in the machine's own configuration: the app list that
+      brings Sunshine is the owner's to write, and must not be able to hand
+      out a capability.
+    '';
+  };
+
   config = lib.mkMerge [
     (lib.mkIf (on "gaming") {
       hardware.graphics.enable32Bit = true;
@@ -60,11 +79,13 @@ in
       # with capabilities cannot start inside Steam's own sandbox — the one
       # place most people run it.
       programs.gamescope.enable = lib.mkIf (has "gamescope") true;
-      # Sunshine captures the screen and makes input devices: both privileged.
+      # Sunshine makes input devices (its udev rules and uinput come with
+      # the service) and captures the screen — through the compositor, unless
+      # the machine's configuration gives it KMS capture (the option above).
       # (Moonlight, the other end, is only its program.) Its ports are below.
       services.sunshine = lib.mkIf (has "sunshine") {
         enable = true;
-        capSysAdmin = true;
+        capSysAdmin = config.standard.gaming.sunshineKmsCapture;
       };
 
       # OPEN ONLY AT HOME (base/home-network.nix): a game streamed to the

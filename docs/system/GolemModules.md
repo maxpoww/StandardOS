@@ -99,6 +99,13 @@ module that wires firewall ports and the FHS wrapper correctly, so the
 just be a Steam sub-toggle rather than its own checkbox), Lutris, Heroic
 (Epic/GOG), MangoHud (perf overlay), a controller-config note (`hardware.
 uinput.enable` already on for golem-connectd — confirm no conflict).
+**Game streaming (Sunshine) and its capability:** Sunshine comes with its
+service, its input-device rules and its ports (open at home only), and
+WITHOUT `CAP_SYS_ADMIN` (KMS capture): the app list that brings it is the
+owner's to write, and a list never hands out a capability. It captures
+through the compositor. A machine whose streaming needs KMS capture sets
+`standard.gaming.sunshineKmsCapture = true;` in its own (root's)
+configuration. Not yet tried: Sunshine on Hyprland without KMS capture.
 **Hardware gate:** old-hardware honesty — a machine `standard.hardware.gpu`
 reports as pre-Turing nouveau-floor or ancient Intel should see this
 category with a visible caveat, not a silent invitation to install Steam

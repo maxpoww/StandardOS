@@ -67,6 +67,9 @@ let
     })
   ];
 
+  # Game streaming with the capability the machine's own configuration may give.
+  kms = conf amd [ { standard.modules.gaming = { enable = true; install = "all"; }; standard.gaming.sunshineKmsCapture = true; } ];
+
   # Local AI on a machine with an NVIDIA card, and on one without.
   aiNvidiaSys = system nvidia [ { standard.modules.ai.ollama.enable = true; } ];
   aiNvidia = aiNvidiaSys.config;
@@ -199,6 +202,10 @@ let
     # without a password, so nothing in it may make the owner root.
     (ex "every module with every program: the owner is in no group that is root"
       (!(lib.any (g: lib.elem g (groups all)) rootGroups)))
+    (ex "every module with every program: nothing a list or a switch can ask for is handed CAP_SYS_ADMIN — Sunshine comes without its KMS capability (the machine's own configuration can give it; a list cannot)"
+      (all.services.sunshine.enable && !all.services.sunshine.capSysAdmin
+        && !(lib.any (w: lib.hasInfix "cap_sys_admin" (w.capabilities or "")) (lib.attrValues all.security.wrappers))
+        && kms.services.sunshine.capSysAdmin && kms.security.wrappers ? sunshine))
     (ex "every module with every program: the groups given are the base's, kvm and dialout — nothing else"
       (lib.all (g: lib.elem g (groups clean ++ [ "kvm" "dialout" ])) (groups all)))
     (ex "every module with every program: Docker stays rootless, nobody may talk to the system's libvirtd"
