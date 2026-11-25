@@ -50,7 +50,7 @@ Most daily switches do not need Controls at all. The gear's box has:
 
 | Setting | What you choose |
 |---|---|
-| **Wi-Fi** | Networks, passwords, hidden networks, a fixed address, sharing the network with a QR code, sharing your connection as a hotspot. |
+| **Wi-Fi** | Networks, passwords, hidden networks, a fixed address, sharing the network with a QR code, sharing your connection as a hotspot, and whether a network is **home** (see [Privacy and security](#guide-privacy)). |
 | **Bluetooth** | Pairing, connecting, sending and receiving files, being visible to others. |
 | **VPN** | Add a VPN from the file your provider gives you (WireGuard or OpenVPN), connect, disconnect, forget. |
 | **Printers** | Printers and scanners: options, prints waiting, test page, adding one by its address. See [Printers and scanners](#guide-printing). |
@@ -64,6 +64,7 @@ Most daily switches do not need Controls at all. The gear's box has:
 | **Power mode** | Saver, Balanced or Performance. By default: Performance on the charger, Balanced on battery. |
 | **Battery** | Its state and health, *Save battery when low*, *Stop charging at 80 %* (on computers that allow it), what uses the most power. |
 | **Sleep** | When the screen turns off and when the computer sleeps if left alone; whether closing the lid does nothing. |
+| **Games** | The boost: when a game fills the screen, Performance, notifications held (urgent ones still show) and the desktop's effects paused, all back when it ends. Off until you choose it. Also whether Golem's updates wait while a game or a film fills the screen. |
 
 ### You and your security
 
@@ -72,7 +73,8 @@ Most daily switches do not need Controls at all. The gear's box has:
 | **Lock screen** | When the screen locks when left alone; **Lock now**. |
 | **Your account** | Your name, your picture, your password, your fingerprints (on computers with a reader). |
 | **Privacy** | What is using the microphone or the camera right now; mute the microphone. |
-| **Updates** | Whether you are up to date, **Update now**, **Go back** to the version before, the versions kept and what each one changed. See [Updates](#guide-updates). |
+| **Updates** | Whether you are up to date, **Update now**, **Hold updates** for two weeks, **Go back** to the version before, the versions kept and what each one changed. See [Updates](#guide-updates). |
+| **Golem** | What Golem needs from you, what it is doing, its diary (what it did, when and why, with an undo), its jobs and its laws. See [Golem](#guide-golem). |
 
 ### Keys and the system
 
