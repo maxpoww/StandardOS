@@ -9,6 +9,13 @@ let
     inherit pkgs lib;
     owner = "nobody"; hasDesktop = true; holdDays = 14; busyMostDays = 3;
   };
+  # (systemctl played by one that writes down what it is asked.)
+  systemctl = pkgs.writeShellScript "systemctl" ''echo "$*" >> "$GOLEM_TEST_CALLS"'';
+  yielding = (import ./update-wait-commands.nix {
+    inherit pkgs lib;
+    owner = "nobody"; hasDesktop = true; holdDays = 14; busyMostDays = 3;
+    systemctl = "${systemctl}";
+  }).yield;
   bare = import ./update-wait-commands.nix {
     inherit pkgs lib;
     owner = "nobody"; hasDesktop = false; holdDays = 14; busyMostDays = 3;
@@ -68,6 +75,26 @@ pkgs.runCommand "golem-update-wait"
       wait
       is "a count that is [$junk]: it waits (from now), and ends with the game" "$rc $(grep -c 'going ahead' <<< "$got")" "0 0"
     done
+
+    # ── a job already under way gives way to the game, and takes its share back
+    export GOLEM_TEST_CALLS=$PWD/calls; : > calls
+    said() { grep -c -- "$1" calls || true; }
+    rm -f run/standard/busy
+    ${yielding}/bin/golem-yield update.service 20 > yield.log 2>&1 &
+    y=$!
+    sleep 2.5
+    is "nobody busy: the job keeps its share (nothing is asked of systemd)" "$(wc -l < calls)" 0
+    touch run/standard/busy; sleep 2.5
+    is "a game starts: the job is put on idle processor time, once" "$(said 'set-property --runtime update.service CPUWeight=idle') $(wc -l < calls)" "1 1"
+    touch run/standard/busy; sleep 2.5
+    is "…and it is not asked again while the game lasts" "$(wc -l < calls)" 1
+    rm run/standard/busy; sleep 2.5
+    is "the game ends: the job has its own weight again" "$(said 'set-property --runtime update.service CPUWeight=20') $(wc -l < calls)" "1 2"
+    touch run/standard/busy; sleep 2.5
+    is "a second game: idle time again" "$(said 'CPUWeight=idle')" 2
+    kill $y; wait $y 2> /dev/null || true
+    is "the job ends in the middle of a game: its weight is put back all the same" "$(said 'CPUWeight=20') $(tail -n 1 calls)" "2 set-property --runtime update.service CPUWeight=20"
+    rm -f run/standard/busy
 
     echo "update-wait: $pass passed, $fail failed" >&2
     [ "$fail" = 0 ] || exit 1

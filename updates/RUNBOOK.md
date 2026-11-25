@@ -145,3 +145,27 @@ versions keep using GitHub until they update.
 The gate's gc root (`~/.local/state/golem-lane/gcroots/gate`) keeps the last
 published version's closure, so the next build reuses it. Logs go after 30
 days. `export/` holds the last upload and is replaced each run.
+
+## An update under way while the owner plays (measured 2026-11-25)
+
+A running update is never frozen; it gives way (`golem-yield`,
+`system/Modular/base/update-wait.nix`). What was measured, in a NixOS VM
+with a real `nix-build` run by root inside a one-shot unit, as the nightly
+update runs:
+
+- `systemctl freeze` on it is refused: "Unit has a pending job". A one-shot
+  has its start job pending for as long as it runs.
+- The kernel's own freezer (`cgroup.freeze`, behind systemd's back) does stop
+  it, and thawed it finishes. While it was frozen, another build, a store
+  add, a build through the daemon and a garbage collection all ran at once.
+  But a frozen build keeps what it holds — the rebuild lock (a dock install
+  would wait for the end of the game), a download's connection — and
+  systemd does not know it is stopped. Not used.
+- `systemctl set-property --runtime <unit> CPUWeight=idle` is accepted on
+  the running one-shot (`cpu.idle` = 1), and the build still ends well. That
+  is what `golem-yield` does while the owner's screen is taken by a game or
+  a film, and it gives the weight back after. In a first, noisy run (the
+  host was busy) a two-thread "game" kept 30 % of its speed beside a build
+  at normal weight and 64 % beside one on idle time: to be measured again
+  on a quiet machine and on the lab's small ones before any number is said
+  to anyone.

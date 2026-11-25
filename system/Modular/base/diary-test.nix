@@ -7,7 +7,7 @@
 
 let
   golemSay = pkgs.callPackage ../../i18n/golem-say.nix { };
-  d = import ./diary-commands.nix { inherit pkgs lib golemSay; group = "nogroup"; };
+  d = import ./diary-commands.nix { inherit pkgs lib golemSay; };
 in
 pkgs.runCommand "golem-diary-check" { nativeBuildInputs = [ d.write d.read pkgs.jq pkgs.coreutils pkgs.gnugrep ]; }
   ''

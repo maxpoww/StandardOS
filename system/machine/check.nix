@@ -157,13 +157,14 @@ let
         && lib.any (lib.hasInfix "golem-wait-busy --unless /run/golem-update-now") c.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre
         && q.systemd.services ? golem-update-hold
         && lib.any (lib.hasInfix "golem-wait-busy") q.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre))
-    (ex "Golem keeps a diary: the owner alone may read it, `diary` reads it in plain words, and the jobs that were silent write in it (an install, the night's update)"
-      (lib.elem owner c.users.groups.golem-diary.members
-        && lib.any (lib.hasInfix "/var/lib/golem-diary 0750 root golem-diary") c.systemd.tmpfiles.rules
+    (ex "Golem keeps a diary: root's folder, the owner let in by name to read (and every file made in it), `diary` reads it in plain words, and the jobs that were silent write in it (an install, the night's update)"
+      (lib.any (lib.hasInfix "d /var/lib/golem-diary 0750 root root") c.systemd.tmpfiles.rules
+        && lib.any (lib.hasInfix "a+ /var/lib/golem-diary - - - - u:${owner}:r-x,d:u:${owner}:r--") c.systemd.tmpfiles.rules
+        && !(c.users.groups ? golem-diary)
         && lib.any (p: (p.name or "") == "diary") c.environment.systemPackages
         && lib.hasInfix "golem-diary" c.systemd.services.golem-autoupdate.script
         && c.environment.etc ? "golem/say"
-        && lib.elem q.standard.owner q.users.groups.golem-diary.members))
+        && lib.any (lib.hasInfix "u:${q.standard.owner}:r-x") q.systemd.tmpfiles.rules))
     (ex "the commands of this layout are there: rebuild, update, recover, status, golem-machine-checkout"
       (lib.all (n: lib.any (p: (p.name or "") == n) c.environment.systemPackages)
         [ "rebuild" "update" "recover" "status" "golem-machine-checkout" ]))

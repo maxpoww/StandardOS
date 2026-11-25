@@ -23,8 +23,11 @@
 # touched in the last two minutes. Nothing in it is read, no link is
 # followed, and the worst a program can do with it is the three days.
 #
-# NOT here: stopping a build that is already under way when a game starts
-# (to be measured first: freeze the job, or slow it to a crawl).
+#   AND A JOB ALREADY UNDER WAY when the game starts gives way to it:
+#   `golem-yield`, started by the job beside itself, puts it on idle
+#   processor time for as long as the owner is busy. Never frozen: systemd
+#   will not freeze a running one-shot, and a frozen build would keep its
+#   locks for the whole game.
 { config, pkgs, lib, ... }:
 
 let
@@ -37,7 +40,7 @@ let
     # (A machine that imports this without the diary keeps none.)
     diary = if config.standard ? diary then config.standard.diary.command else null;
   })
-    hold held busy waitBusy;
+    hold held busy waitBusy yield;
 in
 {
   options.standard.update = {
@@ -62,6 +65,13 @@ in
       default = waitBusy;
       description = "golem-wait-busy: waits while a game or a film fills the owner's screen (three days at most).";
     };
+    yieldCommand = lib.mkOption {
+      type = lib.types.package;
+      internal = true;
+      readOnly = true;
+      default = yield;
+      description = "golem-yield UNIT [WEIGHT]: while it runs, UNIT works on idle processor time whenever the owner is busy.";
+    };
     holdDays = lib.mkOption {
       type = lib.types.int;
       internal = true;
@@ -73,7 +83,7 @@ in
 
   config = {
     # On the system PATH: the browser's lane and `update` call them by name.
-    environment.systemPackages = [ hold held busy waitBusy ];
+    environment.systemPackages = [ hold held busy waitBusy yield ];
 
     # `update hold` / `update hold off`. Two jobs with nothing to say but
     # their name, so the owner may start them without a password where

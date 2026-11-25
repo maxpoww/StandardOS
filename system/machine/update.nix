@@ -56,7 +56,7 @@ in
     serviceConfig.RestartForceExitStatus = "75";
     serviceConfig.RestartSec = "1h";
     restartIfChanged = false;   # a switch never waits on it
-    path = [ config.standard.machine.updateCommand config.standard.diary.command pkgs.coreutils pkgs.gnugrep pkgs.util-linux ];
+    path = [ config.standard.machine.updateCommand config.standard.diary.command config.standard.update.yieldCommand pkgs.coreutils pkgs.gnugrep pkgs.util-linux ];
     script = ''
       set -euo pipefail   # a failed update marks the service failed (visible), not silent
 
@@ -65,8 +65,13 @@ in
       # last failed. These files never leave the machine. Waiting for the
       # wave is a run that worked.
       notes=/var/lib/golem-notices
+      # A game or a film started while this runs: the run goes on, on idle
+      # processor time only, for as long as it lasts (base/update-wait.nix).
+      golem-yield golem-autoupdate.service 20 &
+      yielding=$!
       finish() {
         local rc=$?
+        kill "$yielding" 2>/dev/null || true
         install -d -m 755 "$notes"
         if [ "$rc" = 0 ]; then
           date +%s > "$notes/update-ok"; rm -f "$notes/update-failed"

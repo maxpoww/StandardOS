@@ -22,17 +22,20 @@
 #             its own way for each kind, the one the owner already has.
 #
 # IT ONLY ADDS. Root's jobs write through `golem-diary`, which has no word to
-# change a line or to remove one. The owner READS it (the group below; the
-# `diary` command, the dock's Golem page) and no other account does: the
-# lines will one day hold what the owner asked an AI to do.
+# change a line or to remove one. The owner READS it (the `diary` command,
+# the dock's Golem page) and no other account does: the lines will one day
+# hold what the owner asked an AI to do. The owner is let in BY NAME (an
+# access list on the folder, handed down to every file made in it): it holds
+# from the moment the system is switched, where a group would have waited
+# for the next login.
 #
 # NO TELEMETRY: this file is the owner's own, and nothing sends it anywhere.
 { config, pkgs, lib, ... }:
 
 let
   golemSay = pkgs.callPackage ../../i18n/golem-say.nix { };
-  group = "golem-diary";
-  inherit (import ./diary-commands.nix { inherit pkgs lib golemSay group; }) write read;
+  owner = config.standard.owner;
+  inherit (import ./diary-commands.nix { inherit pkgs lib golemSay; }) write read;
 in
 {
   options.standard.diary.command = lib.mkOption {
@@ -46,12 +49,12 @@ in
   config = {
     environment.systemPackages = [ write read ];
 
-    # Who may read it: the owner. (A new group reaches a session at its next
-    # start, as every update does.)
-    users.groups.${group}.members = [ config.standard.owner ];
-
+    # Root's folder; the owner may look in and read, by name. The second
+    # line is for the files made from now on, the third for those there.
     systemd.tmpfiles.rules = [
-      "d /var/lib/golem-diary 0750 root ${group} -"
+      "d /var/lib/golem-diary 0750 root root -"
+      "a+ /var/lib/golem-diary - - - - u:${owner}:r-x,d:u:${owner}:r--"
+      "a+ /var/lib/golem-diary/diary*.jsonl - - - - u:${owner}:r--"
     ];
 
     # THE WORDS of every line, for a reader that is not golem-say (the dock's

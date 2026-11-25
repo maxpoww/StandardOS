@@ -1,7 +1,7 @@
 # base/diary-commands — the two programs of Golem's diary (./diary.nix says
 # what it is), in a file of their own so that the check builds them alone
 # (checks.diary: ./diary-test.nix).
-{ pkgs, lib, golemSay, group ? "golem-diary" }:
+{ pkgs, lib, golemSay }:
 
 rec {
   # THE WRITER. Root's jobs call it where they used to be silent:
@@ -90,25 +90,22 @@ rec {
           + (if $undo == "none" then {} else { undo: ({ kind: $undo } + (if $name == "" then {} else { name: $name } end)) } end)
         ') || exit 0
 
-      # One writer at a time; the file is the owner's to READ (its group) and
-      # nobody's but root's to write. Past 4 MB it becomes the one older
-      # file kept beside it.
+      # One writer at a time. The folder is root's; who may READ is said on
+      # the folder (./diary.nix: the owner, by name, for every file made in
+      # it) and is not this program's to decide. Past 4 MB the file becomes
+      # the one older file kept beside it.
       cannot() { echo "golem-diary: $dir cannot be written here (only root's jobs keep the diary)" >&2; exit 0; }
-      mkdir -p "$dir" 2> /dev/null || cannot
+      if [ ! -d "$dir" ]; then
+        mkdir -p "$dir" 2> /dev/null || cannot
+        chmod 750 "$dir" 2> /dev/null || true
+      fi
       exec 9>> "$dir/.lock" 2> /dev/null || cannot
       flock 9 || exit 0
-      chgrp ${group} "$dir" 2> /dev/null || true
-      chmod 750 "$dir" 2> /dev/null || true
       if [ -f "$file" ] && [ "$(stat -c %s "$file" 2> /dev/null || echo 0)" -gt $(( 4 * 1024 * 1024 )) ]; then
         mv -f "$file" "$dir/diary.1.jsonl" || true
       fi
       printf '%s\n' "$line" >> "$file" || echo "golem-diary: could not write $file" >&2
-      chgrp ${group} "$file" 2> /dev/null || true
       chmod 640 "$file" 2> /dev/null || true
-      if [ -f "$dir/diary.1.jsonl" ]; then
-        chgrp ${group} "$dir/diary.1.jsonl" 2> /dev/null || true
-        chmod 640 "$dir/diary.1.jsonl" 2> /dev/null || true
-      fi
       exit 0
     '';
   };

@@ -30,10 +30,11 @@ in
 pkgs.testers.runNixOSTest {
   name = "golem-apply";
 
-  nodes.machine = { pkgs, ... }: {
+  nodes.machine = { pkgs, lib, ... }: {
     # The fixture's owner, for real: the helper reads and writes AS them.
     users.users.ana = { isNormalUser = true; uid = 1000; home = "/home/ana"; };
-    users.groups.golem-diary.members = [ "ana" ];
+    # The diary's folder as an installed machine has it (base/diary.nix).
+    systemd.tmpfiles.rules = builtins.filter (lib.hasInfix "golem-diary") desktop.config.systemd.tmpfiles.rules;
     environment.systemPackages = [ apply pkgs.jq ];
     # The watch, as apps.nix has it: either list changing starts a run.
     systemd.services.waverunner-apply = {
