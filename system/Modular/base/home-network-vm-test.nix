@@ -9,11 +9,12 @@
 { pkgs }:
 
 let
-  # /run/test-nm: one line a connection, `<uuid>:<interface> <zone>`.
+  # /run/test-nm: one line a connection, `<uuid>:<interface> <zone>` (each is
+  # told as a cable).
   nmcli = pkgs.writeShellScript "nmcli" ''
     [ -e /run/nm-down ] && exit 8
     case "$*" in
-      "-t -f UUID,DEVICE connection show --active") cut -d' ' -f1 /run/test-nm 2> /dev/null ;;
+      "-t -f UUID,DEVICE,TYPE connection show --active") cut -d' ' -f1 /run/test-nm 2> /dev/null | sed 's/$/:802-3-ethernet/' ;;
       "-g connection.zone connection show uuid "*)
         while read -r who zone; do
           case "$who" in "$6":*) echo "$zone" ;; esac
@@ -30,11 +31,18 @@ in
 pkgs.testers.runNixOSTest {
   name = "golem-home-network";
 
-  nodes.home = { ... }: {
+  nodes.home = { lib, ... }: {
     imports = [ ./home-network.nix ];
     standard.homePorts.tcp = [ 53317 ];
     standard.homePorts.tcpRanges = [ { from = 1714; to = 1764; } ];
     standard.homePorts.nmcli = "${nmcli}";
+    # The same computer once its last sharing program is taken out (an
+    # uninstall in the dock): no port opens only at home any more.
+    system.switch.enable = true;
+    specialisation.no-home-ports.configuration = {
+      standard.homePorts.tcp = lib.mkForce [ ];
+      standard.homePorts.tcpRanges = lib.mkForce [ ];
+    };
     # What listens: a home port, one in a home range, and one nobody opened.
     systemd.services.listen-share = listen 53317;
     systemd.services.listen-range = listen 1720;
@@ -104,5 +112,25 @@ pkgs.testers.runNixOSTest {
         assert rules == ["-N standard-home-if", "-A standard-home-if -i eth1 -j standard-home"], rules
         jumps = home.succeed("iptables -S nixos-fw | grep -c standard-home-if").strip()
         assert jumps == "1", jumps
+
+    # (Found by review, 2026-11-25: our chain pointed at NixOS's own accept
+    # chain, which the next system's firewall then could not delete and make
+    # again; its start failed, and a failed start leaves EVERYTHING open.)
+    with subtest("the last sharing program is taken out: the firewall stays up, and nothing of ours is left in it"):
+        mark("${uuid}:eth1 home")
+        assert reach(53317) and not reach(9999)
+        home.succeed("/run/current-system/specialisation/no-home-ports/bin/switch-to-configuration test 2>&1 || true")
+        print(home.succeed("iptables -S INPUT; systemctl status firewall --no-pager -n 20 || true"))
+        assert "-A INPUT -j nixos-fw" in home.succeed("iptables -S INPUT"), "the firewall's own jump is gone: every port is open"
+        assert not reach(9999), "a port nobody opened can be reached: the firewall is off"
+        assert not reach(53317), "the sharing port is open with no program asking for it"
+        home.fail("iptables -S standard-home")
+        home.fail("iptables -S standard-home-if")
+        home.fail("ip6tables -S standard-home")
+
+    with subtest("…and put back: its port opens at home again"):
+        home.succeed("/run/booted-system/bin/switch-to-configuration test 2>&1")
+        home.succeed("standard-home-sync")
+        assert reach(53317) and reach(1720) and not reach(9999)
   '';
 }

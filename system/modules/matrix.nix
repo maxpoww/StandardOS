@@ -96,7 +96,12 @@ let
       (!(lib.elem 53317 clean.networking.firewall.allowedTCPPorts)
         && clean.networking.firewall.allowedTCPPortRanges == [ ]
         && clean.standard.homePorts.tcp == [ ] && clean.standard.homePorts.udpRanges == [ ]
-        && !(lib.hasInfix "standard-home" clean.networking.firewall.extraCommands)
+        # nothing is let in at home either: all a clean system's firewall
+        # does with those chains is take away what an earlier one left
+        && !(lib.hasInfix "-A standard-home" clean.networking.firewall.extraCommands)
+        && !(lib.hasInfix "-A nixos-fw -j standard-home" clean.networking.firewall.extraCommands)
+        && lib.hasInfix ''ip46tables -X "$chain"'' clean.networking.firewall.extraCommands
+        && lib.hasInfix "ip46tables -F standard-home " clean.networking.firewall.extraStopCommands
         && !(lib.any (g: lib.elem g (groups clean)) ([ "kvm" "dialout" ] ++ rootGroups))))
     (ex "clean: the one loopback camera is the phone's, as before; no low-latency clock"
       (clean.boot.extraModprobeConfig

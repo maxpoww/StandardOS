@@ -184,7 +184,12 @@ let
           (lib.elem { from = 1714; to = 1764; } c.standard.homePorts.tcpRanges
            && lib.elem { from = 1714; to = 1764; } c.standard.homePorts.udpRanges
            && c.networking.firewall.allowedTCPPortRanges == [ ]
-           && lib.hasInfix "ip46tables -A standard-home -p tcp --dport 1714:1764 -j nixos-fw-accept" c.networking.firewall.extraCommands
+           && lib.hasInfix "ip46tables -A standard-home -p tcp --dport 1714:1764 -j ACCEPT" c.networking.firewall.extraCommands
+           # never through a chain of NixOS's own: a chain of ours pointing at
+           # one of theirs once kept the firewall from starting again, and a
+           # firewall that fails to start is taken down whole (2026-11-25)
+           && !(lib.hasInfix "nixos-fw-accept" c.networking.firewall.extraCommands)
+           && lib.hasInfix "ip46tables -F standard-home " clean.networking.firewall.extraStopCommands
            && clean.networking.firewall.allowedTCPPortRanges == [ ] && clean.standard.homePorts.tcpRanges == [ ]))
         (ex "app-setup: TeamViewer → its daemon; NoiseTorch → its capability wrapper; an emulator → the controllers' rules"
           (c.services.teamviewer.enable && c.programs.noisetorch.enable && c.hardware.steam-hardware.enable
