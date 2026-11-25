@@ -38,6 +38,9 @@ in
   systemd.services.nix-gc.serviceConfig.Nice = 19;
   systemd.services.nix-gc.serviceConfig.IOSchedulingClass = "idle";
   systemd.services.nix-gc.serviceConfig.CPUWeight = 20;
+  # …and on the processor time nobody else wants (./update-wait.nix: only a
+  # slice of its own keeps a system job out of the way of the owner's session).
+  systemd.services.nix-gc.serviceConfig.Slice = "golem.slice";
   # A switch never restarts a long background oneshot: switch-to-configuration
   # waits for a restarted oneshot to FINISH, so a dock install (which
   # switches) sat behind a store check running on the Acer's spinning disk

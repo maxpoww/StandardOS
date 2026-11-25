@@ -148,24 +148,47 @@ days. `export/` holds the last upload and is replaced each run.
 
 ## An update under way while the owner plays (measured 2026-11-25)
 
-A running update is never frozen; it gives way (`golem-yield`,
-`system/Modular/base/update-wait.nix`). What was measured, in a NixOS VM
-with a real `nix-build` run by root inside a one-shot unit, as the nightly
-update runs:
+A running update is never frozen. It runs, with Golem's other background
+jobs, in a slice of its own at the top of the tree (`golem.slice`,
+`system/Modular/base/update-wait.nix`) whose share of the processor is idle
+time only: alone it runs at full speed, beside a game it gets what the game
+leaves. What was measured, in NixOS VMs with a real `nix-build` run by root
+inside a one-shot unit, as the nightly update runs:
 
-- `systemctl freeze` on it is refused: "Unit has a pending job". A one-shot
-  has its start job pending for as long as it runs.
-- The kernel's own freezer (`cgroup.freeze`, behind systemd's back) does stop
-  it, and thawed it finishes. While it was frozen, another build, a store
-  add, a build through the daemon and a garbage collection all ran at once.
-  But a frozen build keeps what it holds — the rebuild lock (a dock install
-  would wait for the end of the game), a download's connection — and
-  systemd does not know it is stopped. Not used.
-- `systemctl set-property --runtime <unit> CPUWeight=idle` is accepted on
-  the running one-shot (`cpu.idle` = 1), and the build still ends well. That
-  is what `golem-yield` does while the owner's screen is taken by a game or
-  a film, and it gives the weight back after. In a first, noisy run (the
-  host was busy) a two-thread "game" kept 30 % of its speed beside a build
-  at normal weight and 64 % beside one on idle time: to be measured again
-  on a quiet machine and on the lab's small ones before any number is said
-  to anyone.
+**Freezing.** `systemctl freeze` on the unit is refused: "Unit has a pending
+job" (a one-shot has its start job pending for as long as it runs). The
+kernel's own freezer (`cgroup.freeze`, behind systemd's back) does stop it,
+and thawed it finishes; meanwhile another build, a store add, a build
+through the daemon and a garbage collection all ran. But a frozen build
+keeps what it holds — the rebuild lock (a dock install would wait for the end
+of the game), a download's connection — and systemd does not know it is
+stopped. Not used.
+
+**Giving way.** A "game" (one counting thread a core) in `user.slice`, where
+the owner's session lives, beside a build that burns every core
+(`updates/experiments/yield-topology.nix`; four cores, each figure the
+median of three 8-second rounds):
+
+| The build runs… | The game keeps | The build keeps |
+|---|---|---|
+| in a unit with nothing set | 48 % | 52 % |
+| as the update ran until now: `Nice=19`, `CPUWeight=20` | 48 % | 51 % |
+| …with `CPUWeight=idle` set on the unit | 52 % | 46 % |
+| in a slice of its own at the top, weights on the unit only | 48–49 % | 48–50 % |
+| in that slice, `CPUWeight=idle` on the SLICE | **97 %** | **4 %** |
+
+After the game the build was back at 100 % of its own speed, with the slice
+still on idle time. Why the unit's weights did nothing: `user.slice` and
+`system.slice` share the processor between them by their own weights (100
+each), so whatever ranks a job among system services is not seen by the
+owner's session. A first helper that set `CPUWeight=idle` on the running unit
+while the dock said "busy" (`golem-yield`, one night old) was measured at the
+third row and taken out. Not measured yet: the lab's small computers, and
+memory and disk (the build's I/O is in the idle class already; the run that
+has not started still waits for the game to end, `golem-wait-busy`).
+
+Run it again: `nix build --impure -L --expr 'let f = builtins.getFlake
+(toString ./.); pkgs = import f.inputs.nixpkgs { system = "x86_64-linux"; };
+in import ./updates/experiments/yield-topology.nix { inherit pkgs; }'` and
+read the lines that begin with YIELD. It is an experiment, not a check: its
+numbers move with the machine it runs on.

@@ -83,13 +83,8 @@ fi
 
 # There is something to build. A game or a film on the whole screen: wait for it to end.
 if [ "$mode" != "--force" ] && command -v golem-wait-busy >/dev/null 2>&1; then golem-wait-busy; fi
-# …and one that starts while this builds: the lane goes on, on idle processor time only.
-if [ "$mode" != "--force" ] && command -v golem-yield >/dev/null 2>&1 && [ -n "${INVOCATION_ID:-}" ]; then
-  golem-yield seam-update.service 100 &
-  yielding=$!
-  # shellcheck disable=SC2064
-  trap "kill $yielding 2>/dev/null || true" EXIT
-fi
+# (One that starts while this builds loses nothing to it: the lane's unit runs in golem.slice,
+# on the processor time nobody else wants — seam/lane.nix, system/Modular/base/update-wait.nix.)
 
 # Everything from Mozilla's SHA256SUMS of that version: the tarball AND each language pack.
 # Read before anything is written: a missing hash changes nothing.

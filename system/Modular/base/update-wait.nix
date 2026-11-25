@@ -23,9 +23,21 @@
 # touched in the last two minutes. Nothing in it is read, no link is
 # followed, and the worst a program can do with it is the three days.
 #
-#   AND A JOB ALREADY UNDER WAY when the game starts gives way to it:
-#   `golem-yield`, started by the job beside itself, puts it on idle
-#   processor time for as long as the owner is busy. Never frozen: systemd
+#   AND A JOB ALREADY UNDER WAY when the game starts gives way to it, with
+#   nobody telling it to: Golem's background jobs (the nightly update, the
+#   browser's lane, the store's collection and its check) run in a slice of
+#   their own at the top of the tree, `golem.slice`, whose share of the
+#   processor is IDLE TIME ONLY, always. Alone on the machine such a job
+#   runs at full speed; beside a game it gets what the game leaves.
+#
+#   WHY A SLICE, AND AT THE TOP (measured on 2026-11-25; updates/RUNBOOK.md
+#   has the numbers and the experiment): the owner's session lives in
+#   user.slice and a system job in system.slice, and those two share the
+#   processor by THEIR OWN weights. Nice=19 and CPUWeight=20 on the job's
+#   unit — even CPUWeight=idle on it — only rank it among system services:
+#   a game still lost half its speed to a running update. With the job in a
+#   slice of its own beside those two, and that slice on idle time, the game
+#   kept 97 % and the update went on at 4 %. Never frozen instead: systemd
 #   will not freeze a running one-shot, and a frozen build would keep its
 #   locks for the whole game.
 { config, pkgs, lib, ... }:
@@ -40,7 +52,7 @@ let
     # (A machine that imports this without the diary keeps none.)
     diary = if config.standard ? diary then config.standard.diary.command else null;
   })
-    hold held busy waitBusy yield;
+    hold held busy waitBusy;
 in
 {
   options.standard.update = {
@@ -65,13 +77,6 @@ in
       default = waitBusy;
       description = "golem-wait-busy: waits while a game or a film fills the owner's screen (three days at most).";
     };
-    yieldCommand = lib.mkOption {
-      type = lib.types.package;
-      internal = true;
-      readOnly = true;
-      default = yield;
-      description = "golem-yield UNIT [WEIGHT]: while it runs, UNIT works on idle processor time whenever the owner is busy.";
-    };
     holdDays = lib.mkOption {
       type = lib.types.int;
       internal = true;
@@ -82,8 +87,19 @@ in
   };
 
   config = {
+    # WHERE GOLEM'S BACKGROUND JOBS RUN (the header says why it is a slice,
+    # and why at the top). A job joins it with `Slice = "golem.slice"`:
+    # machine/update.nix and base/autoupdate.nix (the nightly update),
+    # seam/lane.nix (the browser's lane), base/store-gc.nix and
+    # base/store-check.nix. What the owner asked for and waits for (an
+    # install from the dock, Clean up now) stays out of it.
+    systemd.slices.golem = {
+      description = "Golem's background work: the processor time nobody else wants";
+      sliceConfig.CPUWeight = "idle";
+    };
+
     # On the system PATH: the browser's lane and `update` call them by name.
-    environment.systemPackages = [ hold held busy waitBusy yield ];
+    environment.systemPackages = [ hold held busy waitBusy ];
 
     # `update hold` / `update hold off`. Two jobs with nothing to say but
     # their name, so the owner may start them without a password where

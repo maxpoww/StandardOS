@@ -23,6 +23,7 @@
       Type = "oneshot";
       Nice = 19;
       IOSchedulingClass = "idle";
+      Slice = "golem.slice";   # the processor time nobody else wants (./update-wait.nix)
       ExecStartPre = [ "${config.standard.quietLogin}/bin/golem-quiet-login" ];
       TimeoutStartSec = "infinity";
     };

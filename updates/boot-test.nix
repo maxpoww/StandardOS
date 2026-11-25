@@ -46,5 +46,17 @@ pkgs.testers.runNixOSTest {
       machine.succeed(socket)
       machine.fail("test -e /run/golem/rollback-pending")
       print(machine.succeed("systemctl --failed --no-legend --plain || true"))
+
+      # GOLEM'S BACKGROUND JOBS GIVE WAY (base/update-wait.nix), on the system
+      # as built: the jobs are in their slice, and whatever runs in that slice
+      # has only the processor time nobody else wants — asked of the kernel,
+      # not of the configuration.
+      for unit in ["golem-autoupdate", "nix-gc", "golem-store-check", "seam-update"]:
+          if machine.execute(f"systemctl cat {unit}.service >/dev/null 2>&1")[0] == 0:
+              where = machine.succeed(f"systemctl show -p Slice --value {unit}.service").strip()
+              assert where == "golem.slice", f"{unit} runs in {where}"
+      machine.succeed("systemd-run --quiet --unit=golem-slice-probe --slice=golem.slice sleep 30")
+      assert machine.succeed("cat /sys/fs/cgroup/golem.slice/cpu.idle").strip() == "1", "golem.slice is not on idle time"
+      machine.succeed("systemctl stop golem-slice-probe.service")
     '';
 }

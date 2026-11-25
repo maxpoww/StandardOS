@@ -127,6 +127,10 @@ in
   systemd.services.seam-update = {
     description = "Seam (Firefox) security update lane";
     serviceConfig.Type = "oneshot";
+    # Golem's background work: on the processor time nobody else wants
+    # (system/Modular/base/update-wait.nix; a game loses nothing to a build
+    # of the browser that started before it).
+    serviceConfig.Slice = "golem.slice";
     # never restart ourselves mid-switch (the switch is run BY this unit)
     restartIfChanged = false;
     environment = config.nix.envVars // {

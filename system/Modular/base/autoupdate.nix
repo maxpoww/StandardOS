@@ -72,6 +72,10 @@ lib.mkIf (config.standard.flakeDir != null) {
     serviceConfig.Nice = 19;
     serviceConfig.IOSchedulingClass = "idle";
     serviceConfig.CPUWeight = 20;
+    # …and all of it on the processor time nobody else wants (./update-wait.nix:
+    # the weights above only rank it among system services; the slice is what
+    # keeps it out of the way of the owner's session).
+    serviceConfig.Slice = "golem.slice";
     serviceConfig.ExecStartPre = lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login";
     # Exit 75 = THE NETWORK, not the version: no connection after 15 min, or
     # GitHub could not be asked for the version's published pieces. Nothing

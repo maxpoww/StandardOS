@@ -1,9 +1,7 @@
 # base/update-wait-commands — the programs of ./update-wait.nix (its header
 # says what they are for), in a file of their own so that the check builds
 # them alone (checks.update-wait: ./update-wait-test.nix).
-{ pkgs, lib, owner, hasDesktop, holdDays, busyMostDays, diary ? null
-, systemctl ? "${pkgs.systemd}/bin/systemctl"
-}:
+{ pkgs, lib, owner, hasDesktop, holdDays, busyMostDays, diary ? null }:
 
 let
   # Where the desktop may read it (the folder is 0755, its files 0644; only
@@ -115,49 +113,6 @@ rec {
       done
       rm -f "$since"
       exit 0
-    '';
-  };
-
-  # golem-yield UNIT [WEIGHT] — a job that is ALREADY UNDER WAY when the owner
-  # starts a game or a film gives way to it: for as long as this runs (the
-  # job starts it beside itself and ends it with itself), UNIT gets only the
-  # processor time nobody else wants while the owner is busy, and its own
-  # WEIGHT again when they are not. The job goes on, slowly; it is never
-  # stopped. (A job cannot be frozen instead: systemd refuses a one-shot
-  # that is running — "Unit has a pending job" — and a frozen build would
-  # keep the rebuild lock, and whatever else it held, for the whole game.
-  # Measured on 2026-11-25, updates/RUNBOOK.md.)
-  yield = pkgs.writeShellApplication {
-    name = "golem-yield";
-    bashOptions = [ "nounset" "pipefail" ];
-    runtimeInputs = [ busy pkgs.coreutils ];
-    text = ''
-      unit=''${1:?golem-yield: which unit}
-      weight=''${2:-100}
-      # (GOLEM_BUSY_STEP: the check's, as golem-wait-busy's.)
-      step="''${GOLEM_BUSY_STEP:-15}"
-      state=own
-      own_again() {
-        if [ "$state" = idle ]; then
-          ${systemctl} set-property --runtime "$unit" CPUWeight="$weight" 2> /dev/null || true
-          state=own
-          echo "golem-yield: $unit has its own share of the processor again"
-        fi
-      }
-      trap 'own_again; exit 0' TERM INT
-      trap 'own_again' EXIT
-      while :; do
-        if golem-busy; then
-          if [ "$state" = own ] && ${systemctl} set-property --runtime "$unit" CPUWeight=idle 2> /dev/null; then
-            state=idle
-            echo "golem-yield: a game or a film fills the screen — $unit works on idle time only"
-          fi
-        else
-          own_again
-        fi
-        sleep "$step" &
-        wait $! || true
-      done
     '';
   };
 }

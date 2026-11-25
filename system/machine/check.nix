@@ -157,6 +157,13 @@ let
         && lib.any (lib.hasInfix "golem-wait-busy --unless /run/golem-update-now") c.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre
         && q.systemd.services ? golem-update-hold
         && lib.any (lib.hasInfix "golem-wait-busy") q.systemd.services.golem-autoupdate.serviceConfig.ExecStartPre))
+    (ex "Golem's background jobs run on the processor time nobody else wants: a slice of their own at the top of the tree, on idle time, with the nightly update, the browser's lane, the store's collection and its check in it (a unit's own weights are not seen by the owner's session: updates/RUNBOOK.md)"
+      (c.systemd.slices.golem.sliceConfig.CPUWeight == "idle"
+        && lib.all (u: c.systemd.services.${u}.serviceConfig.Slice == "golem.slice") [ "golem-autoupdate" "seam-update" "nix-gc" "golem-store-check" ]
+        && q.systemd.slices.golem.sliceConfig.CPUWeight == "idle"
+        && q.systemd.services.golem-autoupdate.serviceConfig.Slice == "golem.slice"
+        # what the owner asked for and waits for stays out of it
+        && !(c.systemd.services.waverunner-apply.serviceConfig ? Slice)))
     (ex "Golem keeps a diary: root's folder, the owner let in by name to read (and every file made in it), `diary` reads it in plain words, and the jobs that were silent write in it (an install, the night's update)"
       (lib.any (lib.hasInfix "d /var/lib/golem-diary 0750 root root") c.systemd.tmpfiles.rules
         && lib.any (lib.hasInfix "a+ /var/lib/golem-diary - - - - u:${owner}:r-x,d:u:${owner}:r--") c.systemd.tmpfiles.rules
