@@ -166,6 +166,41 @@ pkgs.testers.runNixOSTest {
         assert lines(f"{M}/apps.list") == ["htop", "vlc"]
         machine.succeed(f"runuser -u ana -- rm {L}/packages.list")
 
+    # (Review, 2026-11-25: the read had no end. A pipe held the helper, and
+    # the rebuild lock with it, for ever.)
+    with subtest("a pipe put where a list should be does not hold root: twenty seconds, then nothing changes"):
+        machine.succeed(f"runuser -u ana -- mkfifo {L}/packages.list")
+        code, out = machine.execute("timeout 150 waverunner-apply 2>&1")
+        assert code == 0 and "cannot be read as its owner" in out, (code, out)
+        assert lines(f"{M}/apps.list") == ["htop", "vlc"]
+        machine.succeed(f"runuser -u ana -- rm {L}/packages.list")
+        put("packages.list", "# waverunner declarative packages — one nixpkgs attr per line.\nhtop\nvlc\n")
+        machine.succeed(f"runuser -u ana -- mkfifo {L}/modules.list")
+        code, out = machine.execute("timeout 150 waverunner-apply 2>&1")
+        assert code == 0, (code, out)
+        assert lines(f"{M}/modules.list") == ["development.docker", "gaming:chosen", "office:chosen"], "the modules stay"
+        assert lines(f"{M}/apps.list") == ["htop", "vlc"]
+        machine.succeed(f"runuser -u ana -- rm {L}/modules.list")
+
+    with subtest("a list of megabytes is not read: nothing changes"):
+        machine.succeed(f"runuser -u ana -- sh -c '( echo \"# waverunner declarative packages\"; yes htop | head -c 2000000 ) > {L}/packages.list'")
+        out = apply()
+        assert "cannot be read as its owner" in out, out
+        assert lines(f"{M}/apps.list") == ["htop", "vlc"]
+
+    with subtest("a list rewritten whole is one line in the diary, not a flood"):
+        before = len(diary())
+        many = "".join(f"made-up-program-{i}\n" for i in range(30))
+        put("packages.list", "# waverunner declarative packages — one nixpkgs attr per line.\nhtop\nvlc\n" + many)
+        apply()
+        d = diary()
+        assert len(d) == before + 1, f"{len(d) - before} lines for one run"
+        assert (d[-1]["what"], d[-1]["values"], d[-1].get("undo")) == ("Changed your apps: {0} installed, {1} removed", ["30", "0"], None), d[-1]
+        put("packages.list", "# waverunner declarative packages — one nixpkgs attr per line.\nhtop\nvlc\n")
+        apply()
+        assert diary()[-1]["values"] == ["0", "30"], diary()[-1]
+        assert lines(f"{M}/apps.list") == ["htop", "vlc"]
+
     with subtest("a click while it builds is not lost: it applies once more"):
         put("packages.list", "# waverunner declarative packages — one nixpkgs attr per line.\nhtop\n")
         put("modules.list", "# waverunner modules — the modules switched on, one name per line.\nGaming\n")

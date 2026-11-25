@@ -64,5 +64,6 @@
  "It tries again every day": "Il réessaie chaque jour",
  "Updates are held for two weeks": "Les mises à jour sont suspendues pour deux semaines",
  "Updates are no longer held": "Les mises à jour ne sont plus suspendues",
- "Removed old system versions and old logs": "Anciennes versions et anciens journaux supprimés"
+ "Removed old system versions and old logs": "Anciennes versions et anciens journaux supprimés",
+ "Changed your apps: {0} installed, {1} removed": "Applications modifiées : {0} installées, {1} retirées"
 }

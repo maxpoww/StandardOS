@@ -41,16 +41,18 @@ pkgs.writeShellApplication {
     fi
 
     # What was written by hand stays: everything above the dock's block.
+    # (A line that cannot be written — a full disk — ends it there, loudly:
+    # a list that lost what was written by hand must never look whole.)
     if [ -n "$ours" ] && [ -f "$ours" ]; then
       while IFS= read -r kept || [[ -n "$kept" ]]; do
         [[ "$kept" == "$mark" ]] && break
-        printf '%s\n' "$kept"
+        printf '%s\n' "$kept" || exit 4
       done < "$ours"
     else
-      echo "# The app modules that are on: <module> or <module>.<program> a line."
-      echo "# By hand: above the dock's block. Data, never code."
+      echo "# The app modules that are on: <module> or <module>.<program> a line." || exit 4
+      echo "# By hand: above the dock's block. Data, never code." || exit 4
     fi
-    echo "$mark"
+    echo "$mark" || exit 4
 
     # EVERY LINE IS THE NAME OF A MODULE STANDARD HAS, or it is not written.
     while IFS= read -r line || [[ -n "$line" ]]; do

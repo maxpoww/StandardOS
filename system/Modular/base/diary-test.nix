@@ -9,13 +9,13 @@ let
   golemSay = pkgs.callPackage ../../i18n/golem-say.nix { };
   d = import ./diary-commands.nix { inherit pkgs lib golemSay; };
 in
-pkgs.runCommand "golem-diary-check" { nativeBuildInputs = [ d.write d.read pkgs.jq pkgs.coreutils pkgs.gnugrep ]; }
+pkgs.runCommand "golem-diary-check" { nativeBuildInputs = [ d.write d.read pkgs.jq pkgs.coreutils pkgs.gnugrep pkgs.util-linux ]; }
   ''
     pass=0; fail=0
     ok()  { echo "ok   $*"; pass=$((pass + 1)); }
     bad() { echo "FAIL $*"; fail=$((fail + 1)); }
     is()  { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 — got [$2], wanted [$3]"; fi; }
-    export GOLEM_DIARY_DIR=$PWD/diary HOME=$PWD LANG=C
+    export GOLEM_DIARY_DIR=$PWD/diary GOLEM_DIARY_LOCK=$PWD/diary.lock HOME=$PWD LANG=C
     f=diary/diary.jsonl
     last() { tail -n 1 $f | jq -c "$1"; }
 
@@ -74,6 +74,22 @@ pkgs.runCommand "golem-diary-check" { nativeBuildInputs = [ d.write d.read pkgs.
     golem-diary "After the turn"
     is "past 4 MB the file becomes the older one, and a new one starts" \
       "$([ -s diary/diary.1.jsonl ] && echo kept) $(wc -l < $f) $(last '.what')" 'kept 1 "After the turn"'
+
+    # ── a lock somebody holds does not stop the job that writes ────────────
+    # (Review, 2026-11-25: the lock sat in the folder, where the owner may
+    # open every file; held, it stopped root's jobs for ever.)
+    ( flock 9; sleep 60 ) 9>> "$GOLEM_DIARY_LOCK" &
+    holder=$!
+    sleep 1
+    start=$(date +%s)
+    timeout 40 golem-diary "Written past a held lock" && rc=0 || rc=$?
+    took=$(( $(date +%s) - start ))
+    kill $holder 2> /dev/null || true
+    is "the lock held by another: ten seconds, not for ever, and the line is written all the same" \
+      "$rc $(last '.what') $( [ "$took" -ge 9 ] && [ "$took" -le 25 ] && echo in-time || echo "took $took s")" '0 "Written past a held lock" in-time'
+    is "nothing of the lock is in the folder the owner may read" "$(ls -A diary | grep -c lock || true)" 0
+    golem-diary "And its errors are still said" bogus -- nonsense=1 2> err && rc=0 || rc=$?
+    is "a word it does not know is said aloud, after the lock as before it" "$rc $(grep -c 'not a word it knows' err)" "0 1"
 
     # ── somebody who may not write ─────────────────────────────────────────
     mkdir locked; chmod 555 locked

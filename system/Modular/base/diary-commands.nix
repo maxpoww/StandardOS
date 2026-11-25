@@ -99,9 +99,21 @@ rec {
         mkdir -p "$dir" 2> /dev/null || cannot
         chmod 750 "$dir" 2> /dev/null || true
       fi
-      exec 9>> "$dir/.lock" 2> /dev/null || cannot
-      flock 9 || exit 0
-      if [ -f "$file" ] && [ "$(stat -c %s "$file" 2> /dev/null || echo 0)" -gt $(( 4 * 1024 * 1024 )) ]; then
+      # THE LOCK IS ROOT'S ALONE, outside the folder, and is never waited for
+      # without end (review, 2026-11-25). In the folder the owner could open
+      # it — the folder hands every file in it to the owner to read — and a
+      # lock held on it stopped every job of root's that writes a line, with
+      # the rebuild lock in its hand. Ten seconds; then the line is added
+      # without it (one short line added to a file's end is whole by itself)
+      # and only the turning over of a full file is left for the next writer.
+      # (GOLEM_DIARY_LOCK: the check's own. The redirection is in braces so
+      # that only ITS error is thrown away, not every later one.)
+      lock="''${GOLEM_DIARY_LOCK:-/run/golem-diary.lock}"
+      [ -w "$dir" ] || cannot
+      ( umask 077; : >> "$lock" ) 2> /dev/null || true
+      locked=0
+      if { exec 9>> "$lock"; } 2> /dev/null && flock -w 10 9; then locked=1; fi
+      if [ "$locked" = 1 ] && [ -f "$file" ] && [ "$(stat -c %s "$file" 2> /dev/null || echo 0)" -gt $(( 4 * 1024 * 1024 )) ]; then
         mv -f "$file" "$dir/diary.1.jsonl" || true
       fi
       printf '%s\n' "$line" >> "$file" || echo "golem-diary: could not write $file" >&2

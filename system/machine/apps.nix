@@ -81,8 +81,13 @@ let
       put() {   # put SRC DEST: root's file SRC into DEST in the owner's folders
         runuser -u ${user} -- ${ownerPut} "$2" < "$1"
       }
+      # …and never without end (review, 2026-11-25): a pipe put where a list
+      # should be would hold this run, and the rebuild lock with it, for ever;
+      # a file of gigabytes, for hours. Twenty seconds and one megabyte: a
+      # list is a few hundred short lines.
       take() {  # take SRC DEST: SRC in the owner's folders, into root's DEST
-        if runuser -u ${user} -- cat -- "$1" > "$2" 2>/dev/null; then return 0; fi
+        if runuser -u ${user} -- timeout 20 head -c 1048577 -- "$1" > "$2" 2>/dev/null \
+           && [ "$(stat -c %s "$2" 2>/dev/null || echo 9999999)" -le 1048576 ]; then return 0; fi
         rm -f "$2"; return 1
       }
       started=$(date +%s.%N)
@@ -125,7 +130,7 @@ let
       if take "$list" "$work/list"; then
         haslist=true
       elif [ -e "$list" ] || [ -L "$list" ]; then
-        echo "waverunner-apply: the app list cannot be read as its owner — changing nothing" >&2
+        echo "waverunner-apply: the app list cannot be read as its owner (in twenty seconds, under a megabyte) — changing nothing" >&2
         write_status "done" false "\"the app list could not be read; nothing changed\""
         exit 0
       fi
@@ -133,7 +138,7 @@ let
       if [ "$haslist" = true ] && ! listok; then
         if runuser -u ${user} -- test -f "$listgood"; then
           echo "waverunner-apply: the app list is cut off (a full disk?) — restoring the last one applied" >&2
-          runuser -u ${user} -- cp -- "$listgood" "$list" || true
+          runuser -u ${user} -- timeout 20 cp -- "$listgood" "$list" || true
           notify "$(say "Golem couldn't save the change to your apps")" \
             "$(say "The disk may be full. Nothing was removed; free some space and try again.")"
         else
@@ -255,18 +260,31 @@ let
         if [ -n "$newmods" ]; then switched "$newmods" > "$work/mods.after"; else cp "$work/mods.before" "$work/mods.after"; fi
         install -m 644 "$new" "$apps.new" && mv -f "$apps.new" "$apps"
         if [ -n "$newmods" ]; then install -m 644 "$newmods" "$modlist.new" && mv -f "$modlist.new" "$modlist"; fi
-        while IFS= read -r a; do
-          golem-diary "Installed {0}" "$a" -- job=apps who=you undo=app-remove:"$a"
-        done < <(comm -13 "$work/apps.before" "$work/apps.after")
-        while IFS= read -r a; do
-          golem-diary "Removed {0}" "$a" -- job=apps who=you undo=app-install:"$a"
-        done < <(comm -23 "$work/apps.before" "$work/apps.after")
-        while IFS= read -r m; do
-          golem-diary "Switched on the {0} module" "$m" -- job=modules who=you
-        done < <(comm -13 "$work/mods.before" "$work/mods.after")
-        while IFS= read -r m; do
-          golem-diary "Switched off the {0} module" "$m" -- job=modules who=you
-        done < <(comm -23 "$work/mods.before" "$work/mods.after")
+        comm -13 "$work/apps.before" "$work/apps.after" > "$work/apps.in"
+        comm -23 "$work/apps.before" "$work/apps.after" > "$work/apps.out"
+        comm -13 "$work/mods.before" "$work/mods.after" > "$work/mods.in"
+        comm -23 "$work/mods.before" "$work/mods.after" > "$work/mods.out"
+        # A LINE A CHANGE, up to twenty in one run; past that, one line says
+        # how many. A list rewritten whole — or written to drown the diary —
+        # must not push what Golem really did out of it (review, 2026-11-25).
+        changes=$(cat "$work/apps.in" "$work/apps.out" "$work/mods.in" "$work/mods.out" | wc -l)
+        if [ "$changes" -le 20 ]; then
+          while IFS= read -r a; do
+            golem-diary "Installed {0}" "$a" -- job=apps who=you undo=app-remove:"$a"
+          done < "$work/apps.in"
+          while IFS= read -r a; do
+            golem-diary "Removed {0}" "$a" -- job=apps who=you undo=app-install:"$a"
+          done < "$work/apps.out"
+          while IFS= read -r m; do
+            golem-diary "Switched on the {0} module" "$m" -- job=modules who=you
+          done < "$work/mods.in"
+          while IFS= read -r m; do
+            golem-diary "Switched off the {0} module" "$m" -- job=modules who=you
+          done < "$work/mods.out"
+        else
+          golem-diary "Changed your apps: {0} installed, {1} removed" \
+            "$(wc -l < "$work/apps.in")" "$(wc -l < "$work/apps.out")" -- job=apps who=you
+        fi
         if listok; then put "$work/list" "$listgood" || true; fi
         again_if_list_changed
         write_status "done" true null
