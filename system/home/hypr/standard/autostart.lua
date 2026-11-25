@@ -2,8 +2,17 @@ local M = require("standard.lib").machine
 
 ---- AUTOSTART ----
 hl.on("hyprland.start", function()
--- The lock screen first: it is the login (home/idle.nix, lock).
+-- The lock screen first: it is the login (home/idle.nix, lock). Until it has
+-- locked, the login's keymap (binds/shell.lua): no key of the desktop works.
+-- `lock --login` gives the keys back; and if it never could (killed), they
+-- come back after a minute here — a locked session ignores them anyway.
+hl.dispatch(hl.dsp.submap("login"))
 hl.exec_cmd("lock --login")
+hl.timer(function()
+    if hl.get_current_submap() == "login" then
+        hl.dispatch(hl.dsp.submap("reset"))
+    end
+end, { timeout = 60000, type = "oneshot" })
 -- The overview plugin: an install loads the one this system was built with,
 -- the dev box its live build (machine.plugin).
 if M.plugin then

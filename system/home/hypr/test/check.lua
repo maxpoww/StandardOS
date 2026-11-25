@@ -65,13 +65,17 @@ for _, want in ipairs({
     " | XF86AudioRaiseVolume | press", " | XF86PowerOff | release", " | SUPER + mouse:272 | press",
     -- the stage's keymap always carries its own way out (compositor only)
     "stage | SUPER + RETURN | press", "stage | SUPER + SHIFT + ESCAPE | press",
+    -- the login's keymap holds Super+L and nothing else (binds/shell.lua)
+    "login | SUPER + L | press",
 }) do
     check("bound: " .. want, seen[want])
 end
 
 local start = index_of(lines, "-- hyprland.start")
+check("the login's keymap comes before anything else at the start (no key works before the lock)",
+    start and lines[start + 1] == 'dispatch(dsp.submap("login"))', start and lines[start + 1])
 check("the lock screen is the first thing the session starts (it is the login)",
-    start and lines[start + 1] == 'exec_cmd("lock --login")', start and lines[start + 1])
+    start and lines[start + 2] == 'exec_cmd("lock --login")', start and lines[start + 2])
 if not facts.dev then
     local leaked
     for _, line in ipairs(lines) do

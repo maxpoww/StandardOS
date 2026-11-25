@@ -110,7 +110,7 @@ Opens this documentation in your browser, from the copy on your computer. `manua
 
 | Form | What it does |
 |---|---|
-| `caffeine on` | No lock, no screen-off, no idle sleep, and closing the lid does not sleep. A nearly empty battery still sleeps. |
+| `caffeine on` | No lock, no screen-off, no idle sleep, and closing the lid does not sleep. A nearly empty battery still sleeps, and any sleep still locks the screen first. |
 | `caffeine off` | Lock, screen-off and sleep are back |
 | `caffeine` or `caffeine status` | Prints `on` or `off` |
 
@@ -118,7 +118,9 @@ The state is a file (`~/.config/golem/caffeine`), so it survives a restart. The 
 
 ## lock
 
-`lock` locks the screen now (<kbd>Super</kbd> + <kbd>L</kbd> runs it). After the unlock, the keyring opens with the same password. The desktop runs `lock --login` as its first step, which is why the lock screen is the login screen.
+`lock` locks the screen now (<kbd>Super</kbd> + <kbd>L</kbd> runs it). After the unlock, the keyring opens with the same password. The desktop runs `lock --login` as its first step, which is why the lock screen is the login screen; it follows **Controls → Lock screen → Ask the password when the computer starts**, and a desktop that restarts by itself is locked whatever that says.
+
+If the lock screen stops (a crash, or the system ran out of memory), `lock` starts a new one at once: the screen never opens without your password. After two quick failures in a row the new one is the plain lock screen, without your colours. What the last one that stopped said is in `$XDG_RUNTIME_DIR/golem/lock.died.log`. When the system is switched to a newer version while the screen is locked, the lock screen is replaced by the new version's, so your password keeps working.
 
 ## screenshot
 

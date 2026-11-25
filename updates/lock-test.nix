@@ -1,0 +1,420 @@
+# updates/lock-test — THE LOCK SCREEN, made to fail in every way we know of, in
+# the session test's VM (2026-11-25, Max: "make it as reliable and secure as
+# possible").
+#
+# What must hold, each a subtest:
+#   1. the login: the lock screen is the first screen, and how long the
+#      desktop stood open before it (printed: the window a hand at the
+#      keyboard had);
+#   2. killed (KILL, as the out-of-memory killer does) or crashed (SEGV),
+#      a lock screen is started again at once, the session never unlocked in
+#      between, and the password opens the new one;
+#   3. its config gone, it comes up plain; a broken palette file does not
+#      keep it down;
+#   4. a switch to a newer system while locked (golem-lock-refresh) gives a
+#      new lock screen, still locked;
+#   5. the owner's "ask the password at the start" (Controls) is followed,
+#      and a desktop coming back after a crash asks whatever it says;
+#   6. every sleep locks first, under caffeine too, and the machine goes to
+#      sleep only once the session is locked;
+#   7. a desktop that crashes WHILE locked comes back locked, the lock
+#      screen of the dead desktop leaves nothing running behind, and
+#      hypridle (the idle lock, the lock before sleep) works again: 0.1.7
+#      hangs in its exit when its compositor dies.
+#   8. hypridle started again as the dock starts it (Controls → Lock screen)
+#      still locks when left alone.
+# "Locked" is the compositor's word, as the lock screen heard it (its log);
+# hypridle's journal ("Wayland session got locked"/"unlocked") is the witness
+# where it was not restarted (one started again misses the first word).
+#
+# Run by hand before a merge that touches the lock screen:
+#   nix build .#lock-test -L
+{ pkgs, modules, specialArgs }:
+
+pkgs.testers.runNixOSTest {
+  name = "golem-lock";
+  node.pkgsReadOnly = false;
+  # A hang costs 30 minutes, not the default hour.
+  globalTimeout = 1800;
+  node.specialArgs = specialArgs;
+
+  nodes.machine = { config, lib, pkgs, ... }: {
+    imports = modules;
+    # Hyprland's own log, with times (off by default): the login's open
+    # window is read from it.
+    # The lockout, short enough to wait out here (the real one: ten minutes).
+    standard.lockout.seconds = 45;
+    home-manager.users.${config.standard.owner} = {
+      standard.home.hyprlandExtra = "hl.config({ debug = { disable_logs = false } })";
+    };
+    virtualisation.graphics = false;
+    virtualisation.qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
+    virtualisation.forwardPorts = lib.mkForce [ ];
+    networking.hostName = lib.mkForce "machine";
+    boot.consoleLogLevel = lib.mkForce 7;
+  };
+
+  testScript = { nodes, ... }:
+    let
+      owner = nodes.machine.standard.owner;
+      password = nodes.machine.users.users.${owner}.initialPassword;
+      home = nodes.machine.home-manager.users.${owner};
+      refresh = home.standard.home.lockRefresh;
+    in ''
+      import time
+
+      hyprland = "pgrep -u ${owner} -f '/bin/Hyprland( |$)'"
+      socket = "ls /run/user/$(id -u ${owner})/hypr/*/.socket.sock"
+      lock = "pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'"
+      asowner = "su - ${owner} -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus; %s'"
+      # The live desktop's instance (after a crash the dead one's folder stays).
+      # (Hyprland writes its lock file a moment after its first frame.)
+      live_sig = "for d in /run/user/$(id -u ${owner})/hypr/*/; do p=$(head -1 $d/hyprland.lock 2>/dev/null) && kill -0 $p 2>/dev/null && basename $d; done | tail -1 | grep ."
+      run = "/run/user/$(id -u ${owner})/golem"
+
+      def in_desktop(cmd):
+          """A command started BY the compositor (as Super+L does)."""
+          sig = machine.succeed(live_sig).strip()
+          machine.succeed("runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) HYPRLAND_INSTANCE_SIGNATURE=" + sig
+                          + " hyprctl dispatch 'hl.dsp.exec_cmd(\"" + cmd + "\")'")
+
+      def hyprctl(args):
+          """hyprctl as the owner on the live desktop, as a shell command."""
+          return ("runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) HYPRLAND_INSTANCE_SIGNATURE=$("
+                  + live_sig + ") hyprctl " + args)
+
+      def hypr(args):
+          """hyprctl as the owner, on the live desktop."""
+          sig = machine.succeed(live_sig).strip()
+          return machine.succeed("runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) HYPRLAND_INSTANCE_SIGNATURE=" + sig
+                                 + " hyprctl " + args).strip()
+
+      def owner_file(path, text):
+          machine.succeed("cat > " + path + " <<'EOF'\n" + text + "\nEOF")
+          machine.succeed("chown ${owner}: " + path)
+
+      def count(word):
+          return machine.succeed("journalctl -o cat _SYSTEMD_USER_UNIT=hypridle.service | grep -c 'Wayland session got " + word + "$' || true").strip()
+
+      # "Locked" is the compositor's word, as the lock screen heard it (its
+      # log: "onLockLocked called"). hypridle hears it too, but one started
+      # again mid-session with its timed steps misses the first word it is
+      # sent (hypridle 0.1.7; measured here, 2026-11-25), so it is the
+      # witness only where it has not been restarted.
+      def wait_locked():
+          machine.wait_until_succeeds(lock, timeout=60)
+          try:
+              machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx true", timeout=60)
+          except Exception:
+              sig = machine.succeed(live_sig).strip()
+              print(machine.execute("for p in $(pgrep -u ${owner} -x hypridle); do echo == hypridle $p; ls -l /proc/$p/fd; grep . /proc/$p/task/*/wchan; gdb -batch -p $p -ex 'thread apply all bt' 2>&1 | grep -E '^#|^Thread' | head -60; done")[1])
+              print(machine.execute("pgrep -u ${owner} -a 'hyprlock|hypridle|lock'; echo --- lock.log; cat " + run + "/lock.log; echo --- hyprland; grep -i -E 'session ?lock|lock notif|locked' /run/user/$(id -u ${owner})/hypr/" + sig + "/hyprland.log | tail -20; echo --- hypridle; journalctl -o short-monotonic _SYSTEMD_USER_UNIT=hypridle.service | grep -v -E 'iface|Bound to|rule|on-timeout|on-resume|ignore_inhibit' | tail -60")[1])
+              raise
+
+      def pid_of_lock():
+          return machine.succeed(lock).split()[0]
+
+      def unlock():
+          # The lock screen takes a moment to listen (its fade in).
+          machine.sleep(8)
+          machine.send_chars("${password}\n")
+          machine.wait_until_fails(lock, timeout=60)
+          machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
+
+      def super_l():
+          machine.send_key("meta_l-l")
+          wait_locked()
+
+      def replaced_while_locked(signal):
+          old = pid_of_lock()
+          unlocked_before = count("unlocked")
+          machine.succeed("kill -" + signal + " " + old)
+          machine.wait_until_succeeds(lock + " | grep -v -x " + old, timeout=30)
+          new = pid_of_lock()
+          assert new != old, (old, new)
+          # The session never opened in between.
+          assert count("unlocked") == unlocked_before, "the session unlocked when its lock screen died"
+          print(machine.succeed("cat " + run + "/lock.died.log | tail -5"))
+          # The new one came to a locked session: the desktop stayed hidden
+          # (hyprland-session-relock-hidden.patch).
+          sig = machine.succeed(live_sig).strip()
+          machine.wait_until_succeeds("grep -q 'a relock: the desktop stays hidden' /run/user/$(id -u ${owner})/hypr/" + sig + "/hyprland.log", timeout=30)
+          unlock()
+
+      machine.wait_for_unit("greetd.service")
+      machine.wait_until_succeeds(hyprland, timeout=300)
+      machine.wait_until_succeeds(socket, timeout=120)
+
+      with subtest("the login: the lock screen is the first screen"):
+          machine.wait_until_succeeds(lock, timeout=120)
+          machine.wait_until_succeeds(live_sig, timeout=60)
+          sig = machine.succeed(live_sig).strip()
+          hlog = "/run/user/$(id -u ${owner})/hypr/" + sig + "/hyprland.log"
+          # (Measured, not judged: printed for the record.)
+          if machine.execute("timeout 30 sh -c \"until grep -q 'Session got locked by' " + hlog + "; do sleep 1; done\"")[0] == 0:
+              def at(pattern):
+                  t = machine.succeed("grep -m1 '" + pattern + "' " + hlog + " | grep -o '@ [0-9:.]*' | head -1").strip()
+                  h, m, sec = t[2:].split(":")
+                  return t, int(h) * 3600 + int(m) * 60 + float(sec)
+              ready = at("Hyprland is ready")
+              locked_at = at("Session got locked by")
+              print("THE LOGIN'S OPEN WINDOW: the compositor ready at " + ready[0] + ", the session locked at " + locked_at[0]
+                    + " = " + str(round(locked_at[1] - ready[1], 2)) + " s")
+          else:
+              print(machine.succeed("head -5 " + hlog + "; grep -c . " + hlog))
+              print("THE LOGIN'S OPEN WINDOW: not in Hyprland's log")
+          # No key of the desktop works until the lock is up: the login's keymap.
+          assert hypr("submap") == "login", hypr("submap")
+          unlock()
+          machine.wait_until_succeeds("test \"$(runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) HYPRLAND_INSTANCE_SIGNATURE=$(" + live_sig + ") hyprctl submap)\" = default", timeout=10)
+
+      with subtest("unlocked, hypridle holds the sleep until a lock is on the screen"):
+          print(machine.succeed("systemd-inhibit --list --no-legend --no-pager"))
+          machine.succeed("systemd-inhibit --list --no-legend --no-pager | grep hypridle | grep sleep | grep -q delay")
+
+      with subtest("a lock screen killed as the out-of-memory killer does is started again, still locked"):
+          super_l()
+          replaced_while_locked("KILL")
+
+      with subtest("a lock screen that crashes is started again, still locked"):
+          super_l()
+          replaced_while_locked("SEGV")
+
+      with subtest("Super+L on a lock that is up starts no second one"):
+          super_l()
+          one = pid_of_lock()
+          machine.send_key("meta_l-l")
+          machine.sleep(3)
+          assert machine.succeed(lock).split() == [one], machine.succeed(lock)
+          unlock()
+
+      with subtest("two locks at one moment are one lock screen, and the next lock still locks"):
+          # (Hyprland lets a second lock client take over from a live one; the
+          # first then waits for ever and counted as "a lock is up".)
+          in_desktop("lock")
+          in_desktop("lock")
+          machine.send_key("meta_l-l")
+          wait_locked()
+          machine.sleep(5)
+          assert len(machine.succeed(lock).split()) == 1, machine.succeed(lock)
+          unlock()
+          machine.fail(lock)
+          # And while one is being started again after it died: Super+L mashed.
+          super_l()
+          machine.succeed("kill -KILL " + pid_of_lock())
+          for _ in range(4):
+              machine.send_key("meta_l-l")
+          machine.sleep(5)
+          assert len(machine.succeed(lock).split()) == 1, machine.succeed(lock)
+          unlock()
+          machine.fail(lock)
+          super_l()
+          unlock()
+
+      with subtest("its config gone, the screen still locks"):
+          conf = "/home/${owner}/.config/hypr/hyprlock.conf"
+          machine.succeed("mv " + conf + " " + conf + ".away")
+          super_l()
+          unlock()
+          machine.succeed("mv -f " + conf + ".away " + conf)
+
+      with subtest("a lock screen that keeps dying at once comes back plain, still locked"):
+          super_l()
+          unlocked_before = count("unlocked")
+          for _ in range(2):
+              old = pid_of_lock()
+              machine.succeed("kill -KILL " + old)
+              machine.wait_until_succeeds(lock + " | grep -v -x " + old, timeout=30)
+          machine.wait_until_succeeds("pgrep -u ${owner} -f 'hyprlock.*-c .*hyprlock-plain.conf'", timeout=30)
+          assert count("unlocked") == unlocked_before, "the session unlocked while its lock screen kept dying"
+          unlock()
+
+      with subtest("a broken palette file does not keep it down"):
+          theme = "/home/${owner}/.local/state/golem/theme/hyprlock.conf"
+          machine.succeed("cp " + theme + " /tmp/theme.keep")
+          machine.succeed("printf '%s\\n' '$golem_bg = )))(((' 'source = /nowhere/at/all.conf' 'input-field {' '  rounding = banana' 'label {{{' > " + theme)
+          super_l()
+          # The owner's config, not the plain one: hyprlock passes over what it cannot read.
+          machine.fail("pgrep -u ${owner} -f 'hyprlock.*hyprlock-plain.conf'")
+          unlock()
+          machine.succeed("cp /tmp/theme.keep " + theme)
+
+      with subtest("a switch to a newer system while locked: a new lock screen, still locked"):
+          super_l()
+          old = pid_of_lock()
+          unlocked_before = count("unlocked")
+          # This system's hyprlock is "an older system's" for a refresh told another is current.
+          print(machine.succeed(asowner % "${refresh} /nix/store/0000000000000000000000000000000-hyprlock-newer"))
+          machine.wait_until_succeeds(lock + " | grep -v -x " + old, timeout=30)
+          assert count("unlocked") == unlocked_before, "the session unlocked during the refresh"
+          # And one that IS current is left alone.
+          now = pid_of_lock()
+          machine.succeed(asowner % "${refresh}")
+          machine.sleep(2)
+          assert pid_of_lock() == now
+          unlock()
+
+      countdown = "golem-lock-countdown"
+      field_up = "pgrep -u ${owner} -f 'hyprlock --immediate-render$|hyprlock --immediate-render -c .*hyprlock-plain.conf'"
+      countdown_up = "pgrep -u ${owner} -f 'hyprlock --immediate-render -c .*hyprlock-countdown.conf'"
+
+      def wrong(n):
+          for _ in range(n):
+              machine.send_chars("not-the-password\n")
+              machine.sleep(4)
+
+      with subtest("ten wrong passwords: the password is not asked for, a countdown stands in the field's place"):
+          super_l()
+          machine.sleep(8)
+          wrong(9)
+          # Nine: still the field.
+          machine.succeed(field_up)
+          machine.fail(countdown_up)
+          assert machine.succeed(asowner % (countdown + " --left")).strip() == "0"
+          wrong(1)
+          machine.wait_until_succeeds(countdown_up, timeout=30)
+          machine.wait_until_fails(field_up, timeout=30)
+          left = int(machine.succeed(asowner % (countdown + " --left")).strip())
+          assert 0 < left <= 45, left
+          print("the countdown says: " + machine.succeed(asowner % countdown).strip())
+          # Never open on the way.
+          assert hypr("locked") == "true"
+          sig = machine.succeed(live_sig).strip()
+          machine.succeed("grep -q 'a relock: the desktop stays hidden' /run/user/$(id -u ${owner})/hypr/" + sig + "/hyprland.log")
+
+      with subtest("during the lockout the right password opens nothing — not the lock screen, not a text login"):
+          machine.send_chars("${password}\n")
+          machine.sleep(6)
+          assert hypr("locked") == "true"
+          machine.succeed(countdown_up)
+          # Another console: the same count (desktop/lockout.nix).
+          machine.succeed("chvt 2")
+          machine.wait_until_tty_matches("2", "login: ")
+          machine.send_chars("${owner}\n")
+          machine.wait_until_tty_matches("2", "Password: ")
+          machine.send_chars("${password}\n")
+          machine.wait_until_tty_matches("2", "(Login incorrect|locked)", timeout=30)
+          machine.fail("pgrep -u ${owner} -t tty2 bash")
+          print(machine.succeed("journalctl -b -o cat | grep -i -E 'faillock|account is locked|Consecutive login failures' | tail -5 || true"))
+          machine.succeed("chvt 1")
+
+      with subtest("the lockout over, the field is back and the password opens it; the count starts again"):
+          machine.wait_until_succeeds(field_up, timeout=90)
+          machine.wait_until_fails(countdown_up, timeout=30)
+          assert hypr("locked") == "true"
+          assert machine.succeed(asowner % (countdown + " --left")).strip() == "0"
+          unlock()
+          # The right password cleared the count: one wrong one now locks nothing.
+          super_l()
+          machine.sleep(8)
+          wrong(1)
+          machine.sleep(3)
+          machine.fail(countdown_up)
+          unlock()
+
+      with subtest("the owner's choice for the start (Controls) is followed; a desktop coming back always asks"):
+          settings = "/home/${owner}/.config/golem/settings.json"
+          machine.succeed(asowner % "mkdir -p ~/.config/golem; test -e ~/.config/golem/settings.json || echo {} > ~/.config/golem/settings.json")
+          machine.succeed("cp " + settings + " /tmp/settings.keep")
+          # A first start (no marker) with the choice off: no lock, and the
+          # keys come back at once.
+          owner_file(settings, '{\n  "lock_at_start": false\n}')
+          machine.succeed("rm -f " + run + "/desktop-started")
+          hypr("dispatch 'hl.dsp.submap(\"login\")'")
+          assert hypr("submap") == "login"
+          in_desktop("lock --login")
+          machine.sleep(5)
+          machine.fail(lock)
+          assert hypr("submap") == "default", hypr("submap")
+          # A desktop coming back (the marker is there now) asks anyway.
+          in_desktop("lock --login")
+          wait_locked()
+          unlock()
+          # A first start with the choice on asks.
+          owner_file(settings, '{"lock_at_start":true}')
+          machine.succeed("rm -f " + run + "/desktop-started")
+          in_desktop("lock --login")
+          wait_locked()
+          unlock()
+          machine.succeed("cp /tmp/settings.keep " + settings + "; chown ${owner} " + settings)
+
+      with subtest("hypridle started again as the dock does (Controls → Lock screen) still locks when left alone"):
+          # The dock's way (launcher gear_pages.rs apply_idle): Golem's config
+          # copied with the owner's times, a drop-in running the unit's own
+          # command (golem-hypridle) on it, a restart. Here: the lock at 15 s.
+          owner_file("/tmp/dock-idle.sh", "\n".join([
+              "set -e",
+              "mkdir -p ~/.config/golem ~/.config/systemd/user/hypridle.service.d",
+              "sed 's/^\\( *\\)timeout=300$/\\1timeout=15/' ~/.config/hypr/hypridle.conf > ~/.config/golem/hypridle.conf",
+              "cmd=$(sed -n 's/^ExecStart=//p' \"$(systemctl --user show -p FragmentPath --value hypridle.service)\" | tail -1)",
+              "printf '[Service]\\nExecStart=\\nExecStart=%s -c %s\\n' \"$cmd\" ~/.config/golem/hypridle.conf > ~/.config/systemd/user/hypridle.service.d/50-golem-idle.conf",
+              "systemctl --user daemon-reload",
+              "systemctl --user restart hypridle.service",
+          ]))
+          machine.succeed(asowner % "bash /tmp/dock-idle.sh")
+          print(machine.succeed("cat /home/${owner}/.config/systemd/user/hypridle.service.d/50-golem-idle.conf; grep -n timeout /home/${owner}/.config/golem/hypridle.conf"))
+          machine.wait_until_succeeds("pgrep -u ${owner} -a hypridle | grep -q golem/hypridle.conf", timeout=30)
+          # Hands off: no key, no pointer, for longer than the 15 s.
+          machine.wait_until_succeeds(lock, timeout=60)
+          wait_locked()
+          unlock()
+          machine.succeed(asowner % "rm -rf ~/.config/systemd/user/hypridle.service.d ~/.config/golem/hypridle.conf && systemctl --user daemon-reload && systemctl --user restart hypridle.service")
+
+      with subtest("a desktop that crashes while locked comes back locked, and nothing of the dead one is left"):
+          super_l()
+          old = machine.succeed(hyprland).split()[0]
+          old_sig = machine.succeed(live_sig).strip()
+          old_idle = machine.succeed("pgrep -u ${owner} -x hypridle").strip()
+          machine.succeed("kill -SEGV " + old)
+          machine.wait_until_succeeds(hyprland + " | grep -v -x " + old, timeout=120)
+          machine.wait_until_succeeds("s=$(" + live_sig + ") && test \"$s\" != " + old_sig, timeout=120)
+          new_sig = machine.succeed(live_sig).strip()
+          machine.wait_until_succeeds(lock, timeout=120)
+          # The lock screen up is the NEW desktop's.
+          p = pid_of_lock()
+          machine.succeed("tr '\\0' '\\n' < /proc/" + p + "/environ | grep -qx HYPRLAND_INSTANCE_SIGNATURE=" + new_sig)
+          machine.sleep(10)
+          loops = machine.succeed("pgrep -u ${owner} -f '/bin/lock( |$)' | wc -l").strip()
+          assert loops == "1", "lock loops running: " + loops
+          assert hypr("submap") == "login", hypr("submap")
+          # The idle lock and the lock before sleep live on: hypridle is back.
+          machine.wait_until_succeeds(asowner % "systemctl --user is-active hypridle.service", timeout=60)
+          machine.wait_until_succeeds("test $(pgrep -u ${owner} -x hypridle) != " + old_idle, timeout=60)
+          wait_locked()
+          unlock()
+          machine.wait_until_succeeds("test \"$(runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) HYPRLAND_INSTANCE_SIGNATURE=$(" + live_sig + ") hyprctl submap)\" = default", timeout=10)
+          machine.fail("test -e /run/golem/rollback-pending")
+
+      print(machine.succeed("systemctl --failed --no-legend --plain || true"))
+
+      with subtest("caffeine: no timed steps, but hypridle still runs and still holds the sleep for the lock"):
+          print(machine.succeed(asowner % "caffeine on"))
+          machine.wait_until_succeeds(asowner % "systemctl --user is-active hypridle.service", timeout=30)
+          machine.succeed("pgrep -u ${owner} -a hypridle | grep -q hypridle-sleep-only.conf")
+          machine.wait_until_succeeds("systemd-inhibit --list --no-legend --no-pager | grep hypridle | grep sleep | grep -q delay", timeout=30)
+
+      # LAST: the test driver's line into the VM does not come back from a
+      # sleep (the VM does: "PM: suspend exit"), so what follows is read off
+      # the console, in order, and nothing is asked of the VM after it.
+      # Only a real S3 ("deep"): QEMU's system_wakeup brings that back.
+      if machine.execute("grep -qw mem /sys/power/state && grep -q deep /sys/power/mem_sleep")[0] == 0:
+          with subtest("a sleep under caffeine locks first, and the machine sleeps only once it is locked"):
+              machine.succeed("echo deep > /sys/power/mem_sleep")
+              machine.succeed("echo LOCK-TEST-SLEEPS-NOW > /dev/kmsg")
+              machine.wait_for_console_text("LOCK-TEST-SLEEPS-NOW")
+              machine.succeed("systemctl --no-block suspend")
+              # In this order, or a wait runs past the line it wants and fails:
+              machine.wait_for_console_text("Got PrepareForSleep from dbus with sleep true", timeout=60)
+              machine.wait_for_console_text("Wayland session got locked", timeout=60)
+              machine.wait_for_console_text("Releasing the sleep inhibitor", timeout=60)
+              machine.wait_for_console_text("PM: suspend entry", timeout=60)
+              time.sleep(5)
+              machine.send_monitor_command("system_wakeup")
+              machine.wait_for_console_text("PM: suspend exit", timeout=120)
+          # (The end: with no line into the VM, a clean shutdown would wait
+          # for ever. Pull the plug.)
+          machine.crash()
+      else:
+          print("this VM cannot sleep deep (S3): the sleep itself is not tried")
+    '';
+}

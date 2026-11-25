@@ -7,6 +7,8 @@
 #   6 min   screen off (the compositor's dpms through Hyprland's Lua dispatch,
 #           golem-dpms below; `hyprctl dispatch dpms off` does NOT exist here)
 #   15 min  suspend (the lid does suspend-then-hibernate on its own, base/power)
+#   any sleep  locks first, and waits for the lock to be on the screen (THE
+#              LOCK BEFORE SLEEP below) — under caffeine too, everywhere
 #
 # A video, a call or anything that takes a systemd idle inhibitor keeps all
 # three away (ignore_dbus_inhibit = false). Both daemons are user services tied
@@ -15,8 +17,10 @@
 #
 # CAFFEINE (Max, 2026-09-30: "configure a caffeine and toggle it on so they
 # stay awake"): `caffeine on|off|status`. On does two things:
-#   - hypridle does not run at all (no lock, no screen-off, no idle suspend):
-#     its unit only starts while ~/.config/golem/caffeine is absent;
+#   - hypridle runs without its timed steps (no lock, no screen-off, no idle
+#     suspend) while ~/.config/golem/caffeine is there; it still locks before
+#     any sleep (until 2026-11-25 it did not run at all, and a sleep under
+#     caffeine woke up unlocked);
 #   - a systemd inhibitor on the LID SWITCH only, so closing the lid does
 #     not sleep it either.
 # Never on "sleep": that also refused the low-battery suspend — the dock's
@@ -29,11 +33,12 @@
 # caffeine "on" (2026-10-01, ThinkPad: locks at 23:57, 00:17, 00:24).
 # Nothing is removed; off brings every step back. The choice is a file
 # (~/.config/golem/caffeine), so it survives a reboot, a relogin and a
-# home-manager switch (which restarts hypridle: the condition keeps it off).
+# home-manager switch (which restarts hypridle: golem-hypridle reads the file).
 #
 # standard.home.idle.enable = false (a machine's own layer) drops the timed
-# steps only; hyprlock and Super+L stay. The dev box sets it: builds and
-# agent sessions run there unattended, and a suspend would stop them.
+# steps only; hyprlock, Super+L and the lock before sleep stay. The dev box
+# sets it: builds and agent sessions run there unattended, and a suspend would
+# stop them.
 #
 # THE LOGIN (Max, 2026-10-28: "tenemos que poner una pantalla de login … ¿se
 # puede usar la misma que la pantalla de bloqueo?"): the same lock screen is
@@ -77,11 +82,123 @@ let
   # it; Hyprland keeps a session locked when its lock client dies, so both
   # laptops froze on the lock screen's last frame, clock and all, and no
   # input could unlock them (2026-09-30). Super+L launches it the same way.
+  # (No look for a running one here: `lock` knows which is this desktop's.
+  # `pidof hyprlock` missed a wrapped one, and counted one a crashed desktop
+  # had left behind.)
   golemLock = pkgs.writeShellScript "golem-lock" ''
-    pidof hyprlock >/dev/null && exit 0
     exec hyprctl dispatch 'hl.dsp.exec_cmd("${golemLockScreen}/bin/lock")'
   '';
   lock = "${golemLock}";
+  hyprlockPkg = config.programs.hyprlock.package;
+  # THE PLAIN LOCK SCREEN: the same screen without anything the owner's side
+  # writes (the palette file, the word in their language). `lock` falls back
+  # to it when the lock screen will not stay up with the owner's: a plain
+  # lock beats a session frozen locked.
+  plainLockConf = pkgs.writeText "hyprlock-plain.conf" (lib.hm.generators.toHyprconf {
+    attrs = removeAttrs lockSettings [ "source" ];
+    inherit (config.programs.hyprlock) importantPrefixes;
+  });
+  # THE COUNTDOWN LOCK SCREEN (desktop/lockout.nix): the same screen, and in
+  # the field's place why there is none and how long is left. (Its look is
+  # for later; 2026-11-25.)
+  countdownConf = pkgs.writeText "hyprlock-countdown.conf" (lib.hm.generators.toHyprconf {
+    attrs = removeAttrs lockSettings [ "input-field" ] // {
+      label = lockSettings.label ++ [
+        {
+          monitor = "";
+          text = "cmd[update:60000] ${golemLockCountdown}/bin/golem-lock-countdown --why";
+          font_size = 14;
+          color = "$golem_ink";
+          position = "0, -20";
+          halign = "center";
+          valign = "center";
+        }
+        {
+          monitor = "";
+          text = "cmd[update:1000] ${golemLockCountdown}/bin/golem-lock-countdown";
+          font_size = 20;
+          color = "$golem_danger";
+          position = "0, -55";
+          halign = "center";
+          valign = "center";
+        }
+      ];
+    };
+    # (The palette file first, as the field's own config has it.)
+    importantPrefixes = config.programs.hyprlock.importantPrefixes ++ [ "source" ];
+  });
+  # How long the lockout has left, read the way pam_faillock decides it
+  # (Linux-PAM 1.7 check_tally): the owner's count file (/etc/golem/lockout
+  # says where and the numbers), 64-byte records — status at byte 54, time at
+  # 56 —; of the valid ones, those less than fail_interval older than the
+  # newest; `deny` of them or more and the newest + unlock_time still ahead:
+  # that many seconds. No file, no numbers: nothing is locked.
+  #   golem-lock-countdown          "Try again in 9:41", in the owner's language
+  #   golem-lock-countdown --why    "Too many wrong passwords"
+  #   golem-lock-countdown --left   the seconds (0: not locked out)
+  #   golem-lock-countdown --file   the count's file
+  # The words are asked of golem-say once a lockout (cached in the runtime
+  # dir; `lock` clears it as the countdown starts): the label asks every second.
+  golemSay = pkgs.callPackage ../i18n/golem-say.nix { };
+  golemLockCountdown = pkgs.writeShellScriptBin "golem-lock-countdown" ''
+    conf=/etc/golem/lockout
+    dir= deny= unlock_time= fail_interval=
+    if [ -r "$conf" ]; then
+      while IFS='=' read -r k v; do
+        case $k in
+          dir) dir=$v ;;
+          deny) deny=$v ;;
+          unlock_time) unlock_time=$v ;;
+          fail_interval) fail_interval=$v ;;
+        esac
+      done < "$conf"
+    fi
+    file=
+    [ -n "$dir" ] && file=$dir/$(${pkgs.coreutils}/bin/id -un)
+    left() {
+      local now latest=0 n=0 failures=0 w t
+      local -a times=()
+      [ -n "$file" ] && [ -n "$deny" ] && [ -r "$file" ] && [ -s "$file" ] || { echo 0; return; }
+      now=$(${pkgs.coreutils}/bin/date +%s)
+      while read -r -a w; do
+        [ "''${#w[@]}" -eq 8 ] || continue
+        (( (w[6] >> 48) & 1 )) || continue
+        t=''${w[7]}
+        times+=("$t")
+        (( t > latest )) && latest=$t
+      done < <(${pkgs.coreutils}/bin/od -An -v -t u8 -w64 "$file")
+      for t in "''${times[@]}"; do
+        (( latest - t < fail_interval )) && failures=$((failures + 1))
+      done
+      if (( failures >= deny && latest + unlock_time > now )); then
+        echo $((latest + unlock_time - now))
+      else
+        echo 0
+      fi
+    }
+    words() {
+      local run cache
+      run="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}/golem"
+      cache=$run/lockout-words
+      if [ ! -s "$cache" ]; then
+        ${pkgs.coreutils}/bin/mkdir -p "$run"
+        { ${golemSay}/bin/golem-say "Too many wrong passwords"
+          ${golemSay}/bin/golem-say "Try again in {0}"; } > "$cache.$$" && ${pkgs.coreutils}/bin/mv -f "$cache.$$" "$cache"
+      fi
+      { read -r why; read -r again; } < "$cache"
+    }
+    case "''${1:-}" in
+      --file) echo "$file" ;;
+      --left) left ;;
+      --why) words; echo "$why" ;;
+      *)
+        s=$(left)
+        if [ "$s" -gt 0 ]; then
+          words
+          printf '%s\n' "''${again//\{0\}/$(printf '%d:%02d' $((s / 60)) $((s % 60)))}"
+        fi ;;
+    esac
+  '';
   # THE LOCK SCREEN, as the compositor runs it (every lock: the idle one
   # above, Super+L, and the login at the desktop's start). After the unlock
   # it completes the keyring's start: hyprlock's PAM started GNOME Keyring
@@ -99,20 +216,251 @@ let
   # 2026-11-12; Max: "fix it"). The marker lives in the runtime dir, which
   # logind keeps for as long as the session (the keeper holds it) and empties
   # at every boot.
+  # Whether the first start asks is the OWNER's (Controls → Lock screen, "Ask
+  # the password when the computer starts": `lock_at_start` in
+  # settings.json), else this machine's (standard.home.loginLock). Read with
+  # the shell alone: nothing slow between the desktop's start and its lock.
+  #
+  # IT STAYS UP (2026-11-25, Max: "as reliable and secure as possible"). A
+  # lock screen that dies — killed, out of memory, a crash — leaves the
+  # session locked with nothing to type into (the 2026-09-30 freeze), so the
+  # lock screen is started again, at once, for as long as the session is
+  # locked: Hyprland lets a new one take over (misc.allow_session_lock_restore,
+  # standard/misc.lua). How it ended is in its own log (line by line, stdbuf:
+  # written whole at the end, a crash lost all of it):
+  #   exit 0                     unlocked (the password, or SIGUSR1), or
+  #                              another lock screen holds the session
+  #   "Unlocked, exiting!"       unlocked, then fell over on its way out
+  #   anything else              died locked, or never locked: start again
+  # After two quick deaths in a row the next one is the plain lock screen
+  # (the owner's look may be what kills it, or a missing config). Never
+  # given up while its desktop lives: a desktop that crashed takes the
+  # loop with it (the compositor's lock file names its pid).
+  # Which lock screen is THIS desktop's: the one Hyprland started for this
+  # instance (its environment's HYPRLAND_INSTANCE_SIGNATURE). One a crashed
+  # desktop left behind, still on its way out, must not keep the desktop that
+  # comes back open.
+  # The hyprlock on the PATH first (the newest system's, after a switch), then
+  # this generation's.
   golemLockScreen = pkgs.writeShellScriptBin "lock" ''
+    # golem-lock-relaunches (golem-lock-refresh looks for this word)
+    uid=$(${pkgs.coreutils}/bin/id -u)
+    run="''${XDG_RUNTIME_DIR:-/run/user/$uid}/golem"
+    ${pkgs.coreutils}/bin/mkdir -p "$run"
+    sig=''${HYPRLAND_INSTANCE_SIGNATURE:-}
+
     if [ "''${1:-}" = --login ]; then
-      run="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}/golem"
-      ${pkgs.coreutils}/bin/mkdir -p "$run"
+      # The desktop started in the login's keymap (no key works until the
+      # lock is up: standard/binds/shell.lua); whichever way this ends, the
+      # ordinary one comes back (once the session is locked, the compositor
+      # ignores the keys anyway).
+      keys_back() {
+        [ "$(hyprctl submap 2>/dev/null)" = login ] && hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null 2>&1
+        return 0
+      }
+      trap keys_back EXIT
       returning=
       [ -e "$run/desktop-started" ] && returning=1
       : > "$run/desktop-started"
-      ${lib.optionalString (!config.standard.home.loginLock.enable) ''[ -n "$returning" ] || exit 0''}
+      # A desktop coming back starts hypridle again (the idle lock, the lock
+      # before sleep): hypridle 0.1.7 outlives a compositor that crashed only
+      # in name — it hangs in its own exit after losing it ("Disconnected
+      # from pollfd"), systemd sees it running and never restarts it, and
+      # nothing locked on idle or before a sleep until the next login (found
+      # by updates/lock-test.nix, 2026-11-25).
+      [ -n "$returning" ] && systemctl --user restart --no-block hypridle.service 2>/dev/null
+      if [ -z "$returning" ]; then
+        asks=${if config.standard.home.loginLock.enable then "1" else ""}
+        settings=
+        [ -r "$HOME/.config/golem/settings.json" ] && settings=$(< "$HOME/.config/golem/settings.json")
+        re='"lock_at_start"[[:space:]]*:[[:space:]]*(true|false)'
+        if [[ $settings =~ $re ]]; then
+          [ "''${BASH_REMATCH[1]}" = true ] && asks=1 || asks=
+        fi
+        [ -n "$asks" ] || exit 0
+      fi
     fi
-    ${pkgs.procps}/bin/pgrep -u "$(${pkgs.coreutils}/bin/id -u)" -x 'hyprlock|\.hyprlock-wrapp' >/dev/null && exit 0
-    hyprlock
+
+    # A lock screen of this desktop is up.
+    ours() {
+      local p kv
+      for p in $(${pkgs.procps}/bin/pgrep -u "$uid" -x 'hyprlock|\.hyprlock-wrapp'); do
+        [ -n "$sig" ] || return 0
+        while IFS= read -r -d "" kv; do
+          [ "$kv" = "HYPRLAND_INSTANCE_SIGNATURE=$sig" ] && return 0
+        done 2>/dev/null < "/proc/$p/environ"
+      done
+      return 1
+    }
+    # This desktop is still there: the pid in its lock file lives. (Hyprland
+    # writes that file a moment AFTER its first frame, which is when it starts
+    # this: until then its socket stands for it.)
+    alive() {
+      local pid dir="''${XDG_RUNTIME_DIR:-/run/user/$uid}/hypr/$sig"
+      [ -n "$sig" ] || return 0
+      if read -r pid 2>/dev/null < "$dir/hyprland.lock"; then
+        kill -0 "$pid" 2>/dev/null
+        return
+      fi
+      [ -S "$dir/.socket.sock" ]
+    }
+
+    # ONE AT A TIME, per desktop. Hyprland lets a second lock client take the
+    # session over from a LIVE one (allow_session_lock_restore: it only
+    # refuses while the first has not locked yet), and the first then waits
+    # for ever, unseen, and still counts as "a lock screen is up" — nothing
+    # would lock again. Two `lock`s at one moment (the idle lock and the lid,
+    # Super+L pressed again and again on a dying one) are one: the second
+    # finds this held and leaves (it is held for as long as the loop below
+    # runs, and by its hyprlock).
+    exec 9>> "$run/lock-''${sig:-none}.flock"
+    ${pkgs.util-linux}/bin/flock -n 9 || exit 0
+    ours && exit 0
+
+    # THE LOCKOUT (desktop/lockout.nix: ten wrong passwords, ten minutes).
+    # While it lasts the lock screen is the COUNTDOWN one — no field, how long
+    # is left — and the one with the field comes back when it ends (Max,
+    # 2026-11-25). hyprlock cannot hide its field, so they are two lock
+    # screens: the new one takes the session over from the one up (Hyprland
+    # lets a lock screen replace a live one; the desktop stays hidden in
+    # between: hyprland-session-relock-hidden.patch), then the old one goes.
+    # What can change it is watched, never polled: the count's file (written at
+    # each wrong password) while the field is up, the lockout's end while the
+    # countdown is.
+    countdown=${golemLockCountdown}/bin/golem-lock-countdown
+    tally=$($countdown --file)
+    lockedout() { [ "$($countdown --left)" -gt 0 ]; }
+    log="$run/lock.log"            # the field's
+    cdlog="$run/lock-countdown.log"
+    quick=0 hl= wpid= mode=field
+    lockedout && mode=countdown
+
+    # Start the lock screen of a mode: $hl, its log in $hlog. Locking at once
+    # (--immediate-render): it no longer waits up to 2 s for a picture of the
+    # screen to fade in from (the start's open window, 3.4 → s in the test VM).
+    start() {
+      local bin conf=()
+      bin=$(command -v hyprlock) || bin=${hyprlockPkg}/bin/hyprlock
+      if [ "$1" = countdown ]; then
+        conf=(-c ${countdownConf}); hlog=$cdlog
+        ${pkgs.coreutils}/bin/rm -f "$run/lockout-words"
+      else
+        [ "$quick" -ge 2 ] && conf=(-c ${plainLockConf})
+        hlog=$log
+      fi
+      ${pkgs.coreutils}/bin/stdbuf -oL -eL "$bin" --immediate-render "''${conf[@]}" > "$hlog" 2>&1 &
+      hl=$!
+      started=$SECONDS
+    }
+    # (The watchers must not hold the one-at-a-time lock: 9>&-.)
+    watch() {
+      wpid=
+      if [ "$mode" = countdown ]; then
+        ${pkgs.coreutils}/bin/sleep "$(( $($countdown --left) + 1 ))" 9>&- &
+        wpid=$!
+      elif [ -n "$tally" ] && [ -e "$tally" ]; then
+        ${pkgs.inotify-tools}/bin/inotifywait -qq -e modify,close_write,attrib "$tally" 9>&- &
+        wpid=$!
+      fi
+    }
+    unwatch() {
+      [ -n "$wpid" ] || return 0
+      kill "$wpid" 2>/dev/null
+      wait "$wpid" 2>/dev/null
+      wpid=
+    }
+    # The other mode's lock screen takes over; if it cannot within ten
+    # seconds, the one up stays.
+    swap() {
+      local old=$hl oldmode=$mode oldlog=$hlog i=0
+      mode=$1
+      start "$mode"
+      while [ "$i" -lt 50 ] && kill -0 "$hl" 2>/dev/null && ! ${pkgs.gnugrep}/bin/grep -qF 'onLockLocked called' "$hlog"; do
+        ${pkgs.coreutils}/bin/sleep 0.2
+        i=$((i + 1))
+      done
+      if ${pkgs.gnugrep}/bin/grep -qF 'onLockLocked called' "$hlog"; then
+        kill -KILL "$old" 2>/dev/null
+        wait "$old" 2>/dev/null
+      else
+        echo "lock: the $mode lock screen did not take over; the $oldmode one stays" >&2
+        kill -KILL "$hl" 2>/dev/null
+        wait "$hl" 2>/dev/null
+        hl=$old mode=$oldmode hlog=$oldlog
+      fi
+    }
+
+    start "$mode"
+    while :; do
+      watch
+      if [ -n "$wpid" ]; then
+        wait -n -p ended "$hl" "$wpid"
+        rc=$?
+      else
+        wait "$hl"
+        rc=$? ended=$hl
+      fi
+      if [ "$ended" != "$hl" ]; then
+        # The count changed, or the lockout ended: the lock screen it wants.
+        wpid=
+        want=field
+        lockedout && want=countdown
+        [ "$want" = "$mode" ] || swap "$want"
+        continue
+      fi
+      unwatch
+      [ "$rc" -eq 0 ] && break
+      # It died. The compositor says whether the session is still locked:
+      # locked → start one again; open, after it had locked → it unlocked and
+      # fell over on its way out (done); open before it ever locked → a lock
+      # was asked for: start one. No answer: its own log says.
+      state=$(hyprctl locked 2>/dev/null)
+      case "$state" in
+        false) ${pkgs.gnugrep}/bin/grep -qF 'Locking session' "$hlog" && break ;;
+        true) ;;
+        *) ${pkgs.gnugrep}/bin/grep -qF 'Unlocked, exiting!' "$hlog" && break ;;
+      esac
+      # Another lock screen holds the session (hyprlock: "Seems we got yeeten").
+      ${pkgs.gnugrep}/bin/grep -qF 'onLockFinished called' "$hlog" && break
+      alive || exit 0
+      ours && exit 0
+      echo "lock: the lock screen ended ($rc) with the session locked; starting it again" >&2
+      ${pkgs.coreutils}/bin/cp -f "$hlog" "$run/lock.died.log" 2>/dev/null
+      if [ $((SECONDS - started)) -lt 30 ]; then quick=$((quick + 1)); else quick=0; fi
+      ${pkgs.coreutils}/bin/sleep "$([ "$quick" -le 3 ] && echo 0.3 || echo 3)"
+      mode=field
+      lockedout && mode=countdown
+      start "$mode"
+    done
+    # (exec ends the script without its EXIT trap: the keys first. And the
+    # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
+    [ "$(type -t keys_back)" = function ] && keys_back
+    exec 9>&-
     if command -v gnome-keyring-daemon >/dev/null; then
       exec gnome-keyring-daemon --start --components=pkcs11,secrets >/dev/null 2>&1
     fi
+  '';
+  # A SWITCH UNDER A LOCKED SCREEN (home-manager's activation, below). The
+  # running lock screen keeps the PAM it loaded; a newer system's /etc/pam.d
+  # names newer modules (another glibc, another libpam) that may not load
+  # into it, and then no password opens it. So a lock screen that is not
+  # this generation's hyprlock is ended (KILL: never SIGUSR1, which unlocks;
+  # KILL leaves the session locked) and `lock` starts the new one at once.
+  # Only one whose `lock` knows how to start it again (the word above): an
+  # older `lock` would leave the session frozen.
+  # $1 = the hyprlock that is current (a test hands another).
+  golemLockRefresh = pkgs.writeShellScript "golem-lock-refresh" ''
+    want=''${1:-${hyprlockPkg}}
+    uid=$(${pkgs.coreutils}/bin/id -u)
+    for p in $(${pkgs.procps}/bin/pgrep -u "$uid" -x 'hyprlock|\.hyprlock-wrapp'); do
+      exe=$(${pkgs.coreutils}/bin/readlink "/proc/$p/exe") || continue
+      case "$exe" in "$want"/*) continue ;; esac
+      parent=$(${pkgs.procps}/bin/ps -o ppid= -p "$p" | ${pkgs.coreutils}/bin/tr -d ' ') || continue
+      script=$(${pkgs.coreutils}/bin/tr '\0' '\n' < "/proc/$parent/cmdline" 2>/dev/null | ${pkgs.gnugrep}/bin/grep -m1 '/bin/lock$') || continue
+      ${pkgs.gnugrep}/bin/grep -q golem-lock-relaunches "$script" 2>/dev/null || continue
+      echo "golem-lock-refresh: the lock screen $p is an older system's ($exe); a new one takes its place"
+      kill -KILL "$p"
+    done
   '';
   # The idle suspend waits for a running install or system update: an app
   # from the dock can take longer than the 15 minutes (DaVinci Resolve, 25
@@ -172,24 +520,115 @@ let
     case "''${1:-status}" in
       on)
         mkdir -p "$(dirname "$state")" && touch "$state"
-        systemctl --user stop hypridle.service 2>/dev/null
+        systemctl --user restart hypridle.service 2>/dev/null
         systemctl --user start golem-caffeine.service
-        echo "caffeine ON: no lock, no screen-off, no idle sleep, the lid does not sleep (a nearly flat battery still does). Undo: caffeine off" ;;
+        echo "caffeine ON: no lock, no screen-off, no idle sleep, the lid does not sleep (a nearly flat battery still does; any sleep still locks the screen first). Undo: caffeine off" ;;
       off)
         rm -f "$state"
         systemctl --user stop golem-caffeine.service
-        systemctl --user start hypridle.service 2>/dev/null
+        systemctl --user restart hypridle.service 2>/dev/null
         echo "caffeine OFF: lock, screen-off and sleep are back" ;;
       status)
         if systemctl --user is-active --quiet golem-caffeine.service; then echo on; else echo off; fi ;;
       *) echo "usage: caffeine on|off|status" >&2; exit 2 ;;
     esac
   '';
+  # THE LOCK BEFORE SLEEP IS ALWAYS THERE (2026-11-25). hypridle is what
+  # locks before any sleep (the lid, the power pills, the battery's own
+  # suspend, `systemctl suspend`): under caffeine it used not to run at all,
+  # and on a machine without idle steps (the dev box) it was not there, so
+  # those slept and woke up OPEN. Now it always runs; caffeine and a machine
+  # without idle steps take only its timed steps away (the config with no
+  # listener below). And the sleep WAITS for the lock to be on the screen
+  # (inhibit_sleep = 3: hypridle holds logind's delay until the compositor
+  # says the session is locked, five seconds at most): hypridle's own "auto"
+  # waits only when the command names hyprlock, ours is golem-lock, so the
+  # machine went to sleep with the lock screen still starting and woke up
+  # with the desktop on the screen until it came.
+  idleSteps = config.standard.home.idle.enable;
+  hypridleGeneral = {
+    lock_cmd = lock;
+    before_sleep_cmd = lock;
+    after_sleep_cmd = dpms "on";
+    ignore_dbus_inhibit = false;
+    inhibit_sleep = 3;
+  };
+  sleepOnlyConf = pkgs.writeText "hypridle-sleep-only.conf" (lib.hm.generators.toHyprconf {
+    attrs.general = hypridleGeneral;
+  });
+  hypridleBin = "${config.services.hypridle.package}/bin/hypridle";
+  # The unit's command. Its arguments are the dock's (Controls → Lock screen
+  # and Sleep: `-c` the owner's copy with their times; launcher gear_pages.rs
+  # `apply_idle` reads this command from the unit file).
+  golemHypridle = pkgs.writeShellScript "golem-hypridle" (
+    if idleSteps then ''
+      if [ -e "$HOME/.config/golem/caffeine" ]; then
+        exec ${hypridleBin} -c ${sleepOnlyConf}
+      fi
+      exec ${hypridleBin} "$@"
+    '' else ''
+      exec ${hypridleBin} -c ${sleepOnlyConf}
+    '');
+  lockSettings = {
+    # THE PALETTE (Controls → Colours): Standard's own colours first, then the
+    # dock's file redefines them (hyprlock reads it at every lock). The
+    # file is seeded empty (look.nix), so a lock before the dock's first
+    # write still has every colour.
+    "$golem_bg" = "rgb(20, 20, 24)";
+    "$golem_surface" = "rgb(30, 30, 36)";
+    "$golem_ink" = "rgb(235, 235, 235)";
+    "$golem_accent" = "rgb(255, 190, 152)";
+    "$golem_danger" = "rgb(220, 80, 80)";
+    # The field's word, in the owner's language: the dock writes it into
+    # the same file (tr("Password")); English until it has.
+    "$golem_password" = "Password";
+    # THE CORNERS (Controls → Rounded corners): the field and its dots are
+    # hyprlock's own pill (-1); the dock's file says 0 while every corner
+    # is off (2026-11-19, Max: "hacé los casos de golem").
+    "$golem_rounding" = "-1";
+    source = [ "${config.home.homeDirectory}/.local/state/golem/theme/hyprlock.conf" ];
+    general = {
+      hide_cursor = true;
+      ignore_empty_input = true;
+    };
+    background = [{
+      monitor = "";
+      color = "$golem_bg";
+    }];
+    label = [{
+      monitor = "";
+      text = "$TIME";
+      font_size = 64;
+      color = "$golem_ink";
+      position = "0, 120";
+      halign = "center";
+      valign = "center";
+    }];
+    input-field = [{
+      monitor = "";
+      size = "260, 44";
+      position = "0, -40";
+      outline_thickness = 2;
+      rounding = "$golem_rounding";
+      dots_size = 0.25;
+      dots_rounding = "$golem_rounding";
+      fade_on_empty = true;
+      placeholder_text = "<i>$golem_password</i>";
+      outer_color = "$golem_accent";
+      inner_color = "$golem_surface";
+      font_color = "$golem_ink";
+      check_color = "$golem_accent";
+      fail_color = "$golem_danger";
+      halign = "center";
+      valign = "center";
+    }];
+  };
 in
 {
   standard.home.idleSuspend = golemIdleSuspend;
+  standard.home.lockRefresh = golemLockRefresh;
   # (hiPrio: caffeine-ng brings a `caffeine` of its own; this one wins.)
-  home.packages = map lib.hiPrio [ golemCaffeine golemLockScreen ];
+  home.packages = map lib.hiPrio [ golemCaffeine golemLockScreen ] ++ [ golemLockCountdown ];
   systemd.user.services.golem-caffeine = {
     Unit = {
       Description = "Golem caffeine: stay awake (caffeine on|off)";
@@ -209,19 +648,19 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  # Caffeine on: hypridle stays off (see CAFFEINE above).
-  systemd.user.services.hypridle.Unit.ConditionPathExists =
-    lib.mkIf config.standard.home.idle.enable "!%h/.config/golem/caffeine";
+  # Always there (THE LOCK BEFORE SLEEP above): the timed steps are the only
+  # part caffeine or this machine take away.
+  systemd.user.services.hypridle.Service.ExecStart = lib.mkForce "${golemHypridle}";
+  # (A hung one — see `lock --login` — goes at once: SIGTERM kills it, and no
+  # stop should wait the default 90 s.)
+  systemd.user.services.hypridle.Service.TimeoutStopSec = 5;
 
   services.hypridle = {
-    enable = config.standard.home.idle.enable;
-    settings = {
-      general = {
-        lock_cmd = lock;
-        before_sleep_cmd = lock;
-        after_sleep_cmd = dpms "on";
-        ignore_dbus_inhibit = false;
-      };
+    enable = true;
+    # (No file without idle steps: the dock reads this one as the system's
+    # times, and with none it says nothing locks on its own.)
+    settings = lib.mkIf idleSteps {
+      general = hypridleGeneral;
       listener = [
         { timeout = 300; on-timeout = lock; }
         { timeout = 360; on-timeout = dpms "off"; on-resume = dpms "on"; }
@@ -232,59 +671,11 @@ in
 
   programs.hyprlock = {
     enable = true;
-    settings = {
-      # THE PALETTE (Controls → Colours): Standard's own colours first, then the
-      # dock's file redefines them (hyprlock reads it at every lock). The
-      # file is seeded empty (look.nix), so a lock before the dock's first
-      # write still has every colour.
-      "$golem_bg" = "rgb(20, 20, 24)";
-      "$golem_surface" = "rgb(30, 30, 36)";
-      "$golem_ink" = "rgb(235, 235, 235)";
-      "$golem_accent" = "rgb(255, 190, 152)";
-      "$golem_danger" = "rgb(220, 80, 80)";
-      # The field's word, in the owner's language: the dock writes it into
-      # the same file (tr("Password")); English until it has.
-      "$golem_password" = "Password";
-      # THE CORNERS (Controls → Rounded corners): the field and its dots are
-      # hyprlock's own pill (-1); the dock's file says 0 while every corner
-      # is off (2026-11-19, Max: "hacé los casos de golem").
-      "$golem_rounding" = "-1";
-      source = [ "${config.home.homeDirectory}/.local/state/golem/theme/hyprlock.conf" ];
-      general = {
-        hide_cursor = true;
-        ignore_empty_input = true;
-      };
-      background = [{
-        monitor = "";
-        color = "$golem_bg";
-      }];
-      label = [{
-        monitor = "";
-        text = "$TIME";
-        font_size = 64;
-        color = "$golem_ink";
-        position = "0, 120";
-        halign = "center";
-        valign = "center";
-      }];
-      input-field = [{
-        monitor = "";
-        size = "260, 44";
-        position = "0, -40";
-        outline_thickness = 2;
-        rounding = "$golem_rounding";
-        dots_size = 0.25;
-        dots_rounding = "$golem_rounding";
-        fade_on_empty = true;
-        placeholder_text = "<i>$golem_password</i>";
-        outer_color = "$golem_accent";
-        inner_color = "$golem_surface";
-        font_color = "$golem_ink";
-        check_color = "$golem_accent";
-        fail_color = "$golem_danger";
-        halign = "center";
-        valign = "center";
-      }];
-    };
+    settings = lockSettings;
   };
+
+  # A switch under a locked screen (golem-lock-refresh above).
+  home.activation.golemLockRefresh = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${golemLockRefresh} || true
+  '';
 }

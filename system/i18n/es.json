@@ -68,5 +68,7 @@
  "Changed your apps: {0} installed, {1} removed": "Cambiaron tus apps: {0} instaladas, {1} quitadas",
  "Updates are held again": "Las actualizaciones están en pausa otra vez",
  "Updates could not be held again yet": "Todavía no se pueden pausar otra vez las actualizaciones",
- "An update comes first": "Antes va una actualización"
+ "An update comes first": "Antes va una actualización",
+ "Too many wrong passwords": "Demasiadas contraseñas incorrectas",
+ "Try again in {0}": "Intenta de nuevo en {0}"
 }

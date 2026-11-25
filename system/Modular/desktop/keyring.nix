@@ -18,7 +18,10 @@
 #     and a typo at the first login made the keyring with the typo — the
 #     right password a second later could no longer open it (the VM,
 #     2026-10-28). So the password is checked first and a wrong one ends the
-#     attempt (requisite);
+#     attempt (requisite until 2026-11-25; now desktop/lockout.nix's
+#     `[success=1 default=bad]` + pam_faillock's authfail `[default=die]`: a
+#     wrong one is counted, then the attempt ends — the keyring still never
+#     sees it);
 #   - lock, once the lock is gone, completes the daemon's start
 #     (`--start`: its Secret Service on the bus, its certificates). A daemon
 #     started this way waits two minutes for that, then exits.
@@ -51,9 +54,9 @@ in
     enableGnomeKeyring = true;
     rules.auth = {
       unix-early.enable = lib.mkForce false;     # (it only fetched the password for the keyring)
-      unix = { control = lib.mkForce "requisite"; order = lib.mkForce 12100; };
+      unix.order = lib.mkForce 12100;            # (its control: desktop/lockout.nix)
       gnome_keyring.settings.auto_start = true;  # (12200: after the check)
-      deny.enable = false;                       # (the requisite check is the verdict)
+      deny.enable = false;                       # (the check and pam_faillock are the verdict)
     };
   };
   security.pam.services.greetd.enableGnomeKeyring = false;

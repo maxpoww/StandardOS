@@ -56,18 +56,41 @@ let
     (ex "greetd does not restart itself (an initial_session would autologin again)"
       (!c.services.greetd.restart))
     (ex "uinput on (virtual gamepad)" c.hardware.uinput.enable)
+    # Ten wrong passwords, ten minutes — ONE count wherever a password is
+    # typed (desktop/lockout.nix): the lock screen, the text login on another
+    # console, the greeter. Each: preauth before its check (requisite),
+    # authfail right after it, authsucc on the way out; the count kept in
+    # /var/lib (a restart does not reset it), the owner's file made at boot.
+    (ex "lockout: one count for the lock screen, the text login and the greeter"
+      (lib.all (svc:
+          let auth = lib.filter (l: lib.hasPrefix "auth " l) (lib.splitString "\n" c.security.pam.services.${svc}.text);
+              with_ = w: lib.filter (l: lib.hasInfix "/pam_faillock.so" l && lib.hasInfix w l
+                                        && lib.hasInfix "dir=/var/lib/faillock" l && lib.hasInfix "deny=10" l && lib.hasInfix "unlock_time=600" l) auth;
+              idx = w: lib.lists.findFirstIndex (l: lib.hasInfix "/pam_faillock.so" l && lib.hasInfix w l) null auth;
+              unix = lib.lists.findFirstIndex (l: lib.hasPrefix "auth [success=1 default=bad] " l && lib.hasInfix "/pam_unix.so" l) null auth;
+          in lib.length (with_ " preauth") == 1 && lib.length (with_ " authfail") == 1 && lib.length (with_ " authsucc") == 1
+             && unix != null && idx " preauth" < unix && idx " authfail" == unix + 1 && idx " authsucc" > unix)
+        [ "hyprlock" "login" "greetd" ]
+       && lib.elem "f /var/lib/faillock/${c.standard.owner} 0600 ${c.standard.owner} root -" c.systemd.tmpfiles.rules
+       && lib.hasInfix "unlock_time=600" c.environment.etc."golem/lockout".text))
     # Apps keep their passwords somewhere (desktop/keyring): the Secret
     # Service, opened by the password typed at the login (the lock screen).
     (ex "keyring: the lock screen's PAM starts or unlocks it; the autologin's never does"
       (c.services.gnome.gnome-keyring.enable
         && c.security.pam.services.hyprlock.enableGnomeKeyring
         && (c.security.pam.services.hyprlock.rules.auth.gnome_keyring.settings.auto_start or false)
-        # (only a password pam_unix accepted reaches it: the check first, requisite)
+        # (only a password pam_unix accepted reaches it: the lockout's preauth,
+        # the check, a wrong one counted and ended there, then the keyring,
+        # then the count cleared — desktop/lockout.nix)
         && (let auth = lib.filter (l: lib.hasPrefix "auth " l)
-                  (lib.splitString "\n" c.security.pam.services.hyprlock.text); in
-            lib.length auth == 2
-            && lib.hasPrefix "auth requisite " (lib.elemAt auth 0) && lib.hasInfix "/pam_unix.so" (lib.elemAt auth 0)
-            && lib.hasPrefix "auth optional " (lib.elemAt auth 1) && lib.hasInfix "pam_gnome_keyring.so auto_start" (lib.elemAt auth 1))
+                  (lib.splitString "\n" c.security.pam.services.hyprlock.text);
+                at = i: lib.elemAt auth i; in
+            lib.length auth == 5
+            && lib.hasPrefix "auth requisite " (at 0) && lib.hasInfix "/pam_faillock.so" (at 0) && lib.hasInfix " preauth" (at 0)
+            && lib.hasPrefix "auth [success=1 default=bad] " (at 1) && lib.hasInfix "/pam_unix.so" (at 1)
+            && lib.hasPrefix "auth [default=die] " (at 2) && lib.hasInfix "/pam_faillock.so" (at 2) && lib.hasInfix " authfail" (at 2)
+            && lib.hasPrefix "auth optional " (at 3) && lib.hasInfix "pam_gnome_keyring.so auto_start" (at 3)
+            && lib.hasPrefix "auth sufficient " (at 4) && lib.hasInfix "/pam_faillock.so" (at 4) && lib.hasInfix " authsucc" (at 4))
         && !c.security.pam.services.greetd.enableGnomeKeyring
         && !c.services.gnome.gcr-ssh-agent.enable
         # (nothing starts it before that password: its autostart entries hidden)
@@ -340,10 +363,16 @@ let
           ((c.home-manager.users.${c.standard.owner}.systemd.user.services ? golem-caffeine)
             && lib.any (p: (p.name or "") == "caffeine") c.home-manager.users.${c.standard.owner}.home.packages))
         # A systemd inhibitor does not stop hypridle (it reads Wayland and
-        # D-Bus inhibits only): caffeine keeps the idle daemon itself off.
-        (ex "caffeine: hypridle does not run while ~/.config/golem/caffeine exists"
-          (c.home-manager.users.${c.standard.owner}.systemd.user.services.hypridle.Unit.ConditionPathExists
-            == "!%h/.config/golem/caffeine"))
+        # D-Bus inhibits only): under caffeine hypridle runs without its timed
+        # steps (golem-hypridle reads ~/.config/golem/caffeine) and still locks
+        # before any sleep (2026-11-25: it used not to run at all, and a sleep
+        # under caffeine woke up open).
+        (ex "caffeine: hypridle keeps running (golem-hypridle), only its timed steps go"
+          (let u = c.home-manager.users.${c.standard.owner}.systemd.user.services.hypridle; in
+            !(u.Unit ? ConditionPathExists) && lib.hasInfix "golem-hypridle" (toString u.Service.ExecStart)))
+        (ex "every sleep locks first and waits for the lock to be on the screen (inhibit_sleep = 3)"
+          (let g = c.home-manager.users.${c.standard.owner}.services.hypridle.settings.general; in
+            g.inhibit_sleep == 3 && lib.hasInfix "golem-lock" g.before_sleep_cmd))
         # ...and it never blocks sleep itself: a low battery must still suspend.
         (ex "caffeine: holds only the lid switch, never sleep (the low-battery suspend must go through)"
           (let es = c.home-manager.users.${c.standard.owner}.systemd.user.services.golem-caffeine.Service.ExecStart; start = if lib.isList es then lib.concatStringsSep " " es else es; in
@@ -407,9 +436,13 @@ let
             lockScreen = lib.findFirst (p: (p.name or "") == "lock")
               null c.home-manager.users.${owner}.home.packages;
           in
-           lib.hasInfix "hl.on(\"hyprland.start\", function()\n-- The lock screen first: it is the login (home/idle.nix, lock).\nhl.exec_cmd(\"lock --login\")" (luaOf c)
+           lib.hasInfix "hl.dispatch(hl.dsp.submap(\"login\"))\nhl.exec_cmd(\"lock --login\")" (luaOf c)
+           && lib.hasInfix "hl.on(\"hyprland.start\", function()\n-- The lock screen first: it is the login" (luaOf c)
+           && lib.hasInfix "hl.dsp.submap(\"reset\")" (lockScreen.text or "")
            && lockScreen != null
-           && !(lib.hasInfix ''[ -n "$returning" ] || exit 0'' (lockScreen.text or ""))
+           && lib.hasInfix "asks=1" (lockScreen.text or "")
+           && lib.hasInfix "golem-lock-relaunches" (lockScreen.text or "")
+           && lib.hasInfix "restart --no-block hypridle.service" (lockScreen.text or "")
            && lib.hasInfix "gnome-keyring-daemon --start --components=pkcs11,secrets" (lockScreen.text or "")))
         (ex "P11: the lock never goes through loginctl (a greeter-class session refuses it)"
           (!(lib.hasInfix "lock-session" (builtins.toJSON c.home-manager.users.${owner}.services.hypridle.settings))
@@ -468,8 +501,10 @@ let
            && lib.hasInfix ''ctl = "/home/max/launcher/target/debug/waverunner-ctl",'' (factsOf cDev)
            && !(devHome.programs.waverunner.enable or false)
            && !(devHome.xdg.configFile ? "systemd/user/waverunner.service.d/webapp-extension.conf")))
-        (ex "P1 dev shape: no idle steps, the lock screen stays; the machine's Lua comes after Standard's, right before the live settings"
-          (!devHome.services.hypridle.enable && devHome.programs.hyprlock.enable
+        (ex "P1 dev shape: no idle steps, the lock screen and the lock before sleep stay; the machine's Lua comes after Standard's, right before the live settings"
+          (devHome.services.hypridle.enable && devHome.services.hypridle.settings == { }
+           && lib.hasInfix "golem-hypridle" (toString devHome.systemd.user.services.hypridle.Service.ExecStart)
+           && devHome.programs.hyprlock.enable
            && lib.hasInfix "-- DEV-LAYER-TAIL" (extraOf cDev)
            && (let around = lib.splitString "pcall(require, \"standard.extra\")" hyprEntry; in
                builtins.length around == 2

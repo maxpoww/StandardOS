@@ -69,7 +69,7 @@ Most daily switches do not need Controls at all. The gear's box has:
 
 | Setting | What you choose |
 |---|---|
-| **Lock screen** | When the screen locks when left alone; **Lock now**. |
+| **Lock screen** | When the screen locks when left alone; whether the password is asked when the computer starts; **Lock now**. |
 | **Your account** | Your name, your picture, your password, your fingerprints (on computers with a reader). |
 | **Privacy** | What is using the microphone or the camera right now; mute the microphone. |
 | **Updates** | Whether you are up to date, **Update now**, **Go back** to the version before, the versions kept and what each one changed. See [Updates](#guide-updates). |

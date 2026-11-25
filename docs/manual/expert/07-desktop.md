@@ -47,9 +47,10 @@ Each screen owns its own 18 workspaces ("desks"). The laptop's panel keeps 1–1
 
 ## The session
 
-- **Login.** greetd starts your desktop once per boot with no password, and the first thing the desktop runs is `lock --login`: the lock screen *is* the login. Your password opens the desktop and the keyring together (GNOME Keyring, unlocked only after hyprlock accepted the password).
+- **Login.** greetd starts your desktop once per boot with no password, and the first thing the desktop runs is `lock --login`: the lock screen *is* the login. Your password opens the desktop and the keyring together (GNOME Keyring, unlocked only after hyprlock accepted the password). Turning off **Controls → Lock screen → Ask the password when the computer starts** opens the desktop at once at the start; a desktop that restarts by itself is locked anyway.
 - **No log out.** There is no "log out" on StandardOS: you lock, sleep, hibernate, restart or power off. If the desktop ends without being asked to, the session keeper starts it again at once, locked. A desktop that keeps failing to start stops after a few tries and says so on the text login.
 - **Idle.** After 5 minutes the screen locks, after 6 it turns off, after 15 the computer sleeps — but sleep waits while an update, an app install or the first-boot build is running. `caffeine on` holds all three.
+- **Sleep always locks.** Every sleep — the lid, the power pills, a nearly empty battery, `systemctl suspend` — locks the screen first, and the computer goes to sleep only once the lock screen is up (`hypridle`, `inhibit_sleep = 3`), so waking never shows the desktop. Under caffeine too.
 - **Lid and power key.** Closing the lid sleeps, then hibernates after two hours. A short press of the power key shows the power pills (hibernate, sleep, restart); a long press powers off.
 
 ## The dock (waverunner)

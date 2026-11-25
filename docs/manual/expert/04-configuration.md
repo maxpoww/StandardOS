@@ -53,8 +53,8 @@ home-manager.users.ana.standard.home.idle.enable = false;
 
 | Option | Default | What it does |
 |---|---|---|
-| `standard.home.idle.enable` | `true` | Lock after 5 min, screen off after 6, sleep after 15. Off keeps the lock screen and <kbd>Super</kbd>+<kbd>L</kbd> |
-| `standard.home.loginLock.enable` | `true` | The lock screen is the first screen at every start, and your password also opens the keyring. Off: the desktop opens at once |
+| `standard.home.idle.enable` | `true` | Lock after 5 min, screen off after 6, sleep after 15. Off keeps the lock screen, <kbd>Super</kbd>+<kbd>L</kbd> and the lock before every sleep |
+| `standard.home.loginLock.enable` | `true` | The lock screen is the first screen at every start, and your password also opens the keyring. Off: the desktop opens at once. The owner's choice in **Controls → Lock screen** comes first |
 | `standard.home.menubox.hidePlumbing` | `true` | Hides the terminal, editor, player and other plumbing from the app list |
 | `standard.home.hyprlandExtra` | `""` | Lua of this machine's own, loaded after Standard's |
 | `standard.home.hyprlandModules` | `[ ]` | More app modules' Lua to load (e.g. `[ "gaming" ]`) |

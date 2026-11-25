@@ -409,6 +409,14 @@
           modules = desktopVmModules;
           specialArgs = { standardSrc = self; };
         };
+        # The lock screen made to fail in every way we know of: killed,
+        # crashed, its config gone, a switch under it, a sleep, the desktop
+        # crashing under it (updates/lock-test.nix). By hand, as session-test.
+        lock-test = import ./updates/lock-test.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          modules = desktopVmModules;
+          specialArgs = { standardSrc = self; };
+        };
 
         update-gate = import ./updates/gate.nix {
           pkgs = nixpkgs.legacyPackages.${system};

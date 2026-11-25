@@ -11,6 +11,20 @@ local Suspend = G.Suspend
 -- the lock screen ever dies (the session stays locked, frozen on its last
 -- frame), Super+L brings a live one back (allow_session_lock_restore, standard/misc.lua).
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("lock"), { locked = true })
+-- THE LOGIN'S KEYMAP (2026-11-25). The desktop comes up first and its lock
+-- screen a moment later (`hyprland.start` is the first frame; hyprlock locks
+-- 1–3 s after it — 3.4 s measured in the test VM), and in between every key
+-- of the desktop worked: a hand, or a keyboard-that-types plugged in, had
+-- Super+Return and a terminal before the lock came — at every start (no
+-- password before it) and after a crash. So the desktop starts in this
+-- keymap (standard/autostart.lua), which holds nothing but Super+L, and
+-- `lock --login` gives the ordinary one back (home/idle.nix): as it unlocks,
+-- or at once when this start asks no password. Once the session is locked the
+-- compositor ignores every ordinary key anyway, so the keymap's only job is
+-- that moment. The control keys stay (`submap_universal`).
+hl.define_submap("login", function()
+    hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("lock"), { locked = true })
+end)
 -- (While something dictated is being written out, Escape cancels it — the
 -- dock binds the bare key for that long and raises `golem_dictating`. A hand
 -- that has not let go of Super yet presses THIS key instead: it cancels too,
