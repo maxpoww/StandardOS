@@ -57,7 +57,7 @@
  "Could not change your apps": "Deine Apps konnten nicht geändert werden",
  "Switched on the {0} module": "Modul {0} eingeschaltet",
  "Switched off the {0} module": "Modul {0} ausgeschaltet",
- "A new version of Standard is ready. It starts at the next restart.": "Eine neue Version von Standard ist bereit. Sie startet beim nächsten Neustart.",
+ "Updated Standard for the next restart": "Standard für den nächsten Neustart aktualisiert",
  "The nightly update": "Das nächtliche Update",
  "You asked for an update": "Du hast ein Update angefordert",
  "The update could not be made": "Das Update konnte nicht erstellt werden",

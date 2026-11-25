@@ -125,9 +125,9 @@ in
       has=$(readlink -f /nix/var/nix/profiles/system 2>/dev/null || true)
       if [ -n "$has" ] && [ "$has" != "$had" ]; then
         if [ "$asked_now" = 1 ]; then
-          golem-diary "A new version of Standard is ready. It starts at the next restart." -- job=update who=you why="You asked for an update"
+          golem-diary "Updated Standard for the next restart" -- job=update who=you why="You asked for an update"
         else
-          golem-diary "A new version of Standard is ready. It starts at the next restart." -- job=update why="The nightly update"
+          golem-diary "Updated Standard for the next restart" -- job=update why="The nightly update"
         fi
       fi
 

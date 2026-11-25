@@ -57,12 +57,12 @@
  "Could not change your apps": "Non è stato possibile cambiare le tue app",
  "Switched on the {0} module": "Modulo {0} attivato",
  "Switched off the {0} module": "Modulo {0} disattivato",
- "A new version of Standard is ready. It starts at the next restart.": "Una nuova versione di Standard è pronta. Parte al prossimo riavvio.",
+ "Updated Standard for the next restart": "Standard aggiornato per il prossimo riavvio",
  "The nightly update": "L'aggiornamento notturno",
  "You asked for an update": "Hai chiesto un aggiornamento",
  "The update could not be made": "Non è stato possibile fare l'aggiornamento",
  "It tries again every day": "Riprova ogni giorno",
  "Updates are held for two weeks": "Gli aggiornamenti sono sospesi per due settimane",
  "Updates are no longer held": "Gli aggiornamenti non sono più sospesi",
- "Removed old system versions and old logs": "Rimosse le vecchie versioni del sistema e i vecchi registri"
+ "Removed old system versions and old logs": "Rimosse vecchie versioni e vecchi registri di sistema"
 }
