@@ -246,6 +246,13 @@ let
           *) echo "update: unknown argument: $a" >&2; exit 2 ;;
         esac
       done
+      # "UPDATE NOW" IS USED UP BY THE RUN IT STARTED, whatever that run
+      # finds (review, 2026-11-25: with nothing new it stayed until the next
+      # restart, and every night after was then "asked for" — no hold, no
+      # wave, no waiting for a game to end). A network that is down keeps it:
+      # the service puts it back for the hour's retry (./update.nix).
+      used_up() { if [ "$nightly" = 1 ]; then rm -f /run/golem-update-now; fi; }
+      trap used_up EXIT
       # HELD (`update hold`): the nightly run does nothing until the hold
       # ends. A run the owner asked for (Update now) goes ahead.
       if [ "$nightly" = 1 ] && [ ! -e /run/golem-update-now ] && until=$(golem-update-held); then
@@ -436,7 +443,7 @@ let
       # its try away: bash runs no EXIT trap for a signal it was not told
       # about.)
       try=$(mktemp -d "$state/update.XXXXXX")
-      trap 'rm -rf "$try"' EXIT
+      trap 'rm -rf "$try"; used_up' EXIT
       trap 'exit 143' TERM
       trap 'exit 130' INT
       rsync -a --exclude=/standard "$dir/" "$try/"

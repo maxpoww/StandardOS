@@ -155,10 +155,16 @@ touch /run/golem-update-now
 out=$(update --nightly 2>&1); rc=$?
 has "S6: a version that crashed this machine's desktop is held, even when asked now" "$out" "holding until a newer version"
 : > /var/lib/golem/held-revisions
+is "S6: …and that run used the request up" "$([ -e /run/golem-update-now ] && echo there || echo gone)" gone
+touch /run/golem-update-now
 out=$(update --nightly 2>&1); rc=$?
 is "S6: asked now: the wave is skipped and it updates" "$rc $(cat $G/.golem-rev)" "0 $c5"
 has "S6: the nightly build never compiles blind" "$(cat /var/lib/golem-test/calls)" "NEED_CACHE=1 LOCK=1"
 is "S6: the request is used up" "$([ -e /run/golem-update-now ] && echo there || echo gone)" gone
+# (It used to stay when the run found nothing new: every night after was then "asked for".)
+touch /run/golem-update-now
+out=$(update --nightly 2>&1); rc=$?
+is "S6: asked now with nothing new: the request is used up all the same" "$rc $([ -e /run/golem-update-now ] && echo there || echo gone)" "0 gone"
 # a wave that has passed
 echo ok > "$UW/a.txt"; c6=$(publish c6)
 echo $(( $(date +%s) - 3 * 86400 )) > /var/lib/golem/update-behind-since
@@ -195,6 +201,36 @@ n=$(wc -l < /var/lib/golem-diary/diary.jsonl); update hold off > /dev/null 2>&1
 is "S6b: stopping a hold that is not there is no line" "$(wc -l < /var/lib/golem-diary/diary.jsonl)" "$n"
 golem-update-held > /dev/null; rc=$?
 is "S6b: …and nothing is held" "$rc $([ -e /var/lib/golem-notices/update-hold-until ] && echo there || echo gone)" "1 gone"
+# ONE WINDOW OF TWO WEEKS, and a hold does not follow a hold (a program that
+# runs as the owner may start the job too: asked again every thirteen days,
+# the hold that "ends by itself" never ended).
+N=/var/lib/golem-notices; D=/var/lib/golem-diary/diary.jsonl
+update hold > /dev/null 2>&1
+is "S6b: ended early and taken up again: held to the same day, not two weeks from now" "$(golem-update-held)" "$(cat $N/update-hold-until.window)"
+has "S6b: …and the diary says 'again'" "$(tail -n 1 $D)" '"what":"Updates are held again"'
+n=$(wc -l < $D); u=$(golem-update-held); update hold > /dev/null 2>&1
+is "S6b: asked while held: not a day longer, and no line" "$(golem-update-held) $(wc -l < $D)" "$u $n"
+update hold off > /dev/null 2>&1
+echo $(( $(date +%s) - 60 )) > $N/update-hold-until.window     # the window ended a minute ago
+rm -f $N/update-ok
+update hold > /dev/null 2>&1; golem-update-held > /dev/null; rc=$?
+is "S6b: the window over, no nightly run since: it is not held again" "$rc" 1
+has "S6b: …and the diary says so, and why" "$(tail -n 1 $D)" '"ok":false,"what":"Updates could not be held again yet","values":[],"why":"An update comes first"'
+echo $(( $(date +%s) - 120 )) > $N/update-ok                    # a run from BEFORE the window ended
+update hold > /dev/null 2>&1; golem-update-held > /dev/null; rc=$?
+is "S6b: a nightly run from before the window ended does not count" "$rc" 1
+date +%s > $N/update-ok                                         # the nightly run had its turn
+update hold > /dev/null 2>&1; until=$(golem-update-held); rc=$?
+is "S6b: once a nightly run had its turn: a new window, two weeks" "$rc $(( (until - $(date +%s) + 30) / 60 ))" "0 $(( 14 * 24 * 60 ))"
+update hold off > /dev/null 2>&1
+echo $(( $(date +%s) - 15 * 86400 )) > $N/update-hold-until.window; rm -f $N/update-ok
+update hold > /dev/null 2>&1; golem-update-held > /dev/null; rc=$?
+is "S6b: a computer with no nightly run: a new window two weeks after the last one ended" "$rc" 0
+update hold off > /dev/null 2>&1
+echo $(( $(date +%s) + 400 * 86400 )) > $N/update-hold-until.window; rm -f $N/update-ok
+update hold > /dev/null 2>&1; golem-update-held > /dev/null; rc=$?
+is "S6b: a window written while the clock was wrong (a year away) holds nothing back" "$rc" 0
+update hold off > /dev/null 2>&1; rm -f $N/update-hold-until.window $N/update-ok
 out=$(update --nightly 2>&1); rc=$?
 is "S6b: no longer held: the nightly run updates" "$rc $(cat $G/.golem-rev)" "0 $cH2"
 out=$(update hold maybe 2>&1); rc=$?

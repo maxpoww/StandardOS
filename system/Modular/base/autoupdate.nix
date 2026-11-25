@@ -76,7 +76,10 @@ lib.mkIf (config.standard.flakeDir != null) {
     # the weights above only rank it among system services; the slice is what
     # keeps it out of the way of the owner's session).
     serviceConfig.Slice = "golem.slice";
-    serviceConfig.ExecStartPre = lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login";
+    serviceConfig.ExecStartPre = lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login"
+      # A game or a film on the whole screen: the run waits for it to end
+      # (./update-wait.nix; three days at most). Not one the owner asked for.
+      ++ lib.optional (config.standard.update ? waitBusyCommand) "${config.standard.update.waitBusyCommand}/bin/golem-wait-busy --unless /run/golem-update-now";
     # Exit 75 = THE NETWORK, not the version: no connection after 15 min, or
     # GitHub could not be asked for the version's published pieces. Nothing
     # was built; the run comes back in an hour instead of tomorrow night
@@ -282,6 +285,16 @@ lib.mkIf (config.standard.flakeDir != null) {
       [ -d /var/lib/golem ] || install -d -m 700 /var/lib/golem
       pull=1
       asked_now=0; [ -e /run/golem-update-now ] && asked_now=1
+      # HELD (`update hold`, ./update-wait.nix): the nightly run does nothing
+      # until the hold ends; a run the owner asked for goes ahead. (Until
+      # 2026-11-25 this layout's run did not look: the switch held the
+      # browser and nothing else, while Controls said "updates are held".)
+      ${lib.optionalString (config.standard.update ? heldCommand) ''
+        if [ "$asked_now" = 0 ] && until=$(${config.standard.update.heldCommand}/bin/golem-update-held); then
+          echo "golem-autoupdate: updates are held until $(date -d "@$until" '+%F %H:%M') — 'update hold off' ends it."
+          exit 0
+        fi
+      ''}
       runuser -u "$owner" -- git -C "$dir" fetch --quiet || true
       upstream=$(runuser -u "$owner" -- git -C "$dir" rev-parse '@{u}' 2>/dev/null || true)
       if [ -z "$upstream" ] || runuser -u "$owner" -- git -C "$dir" merge-base --is-ancestor "$upstream" HEAD 2>/dev/null; then
@@ -296,8 +309,11 @@ lib.mkIf (config.standard.flakeDir != null) {
           echo "golem-autoupdate: a new version is out; this machine is in wave $wave and takes it in about $(( (wave * 86400 - age + 3599) / 3600 )) h."
           pull=0
         fi
-        rm -f /run/golem-update-now
       fi
+      # "Update now" is used up by the run it started, whatever that run
+      # finds (with nothing new it used to stay until the next restart, and
+      # every night after was then "asked for": no wave, no hold).
+      rm -f /run/golem-update-now
 
       # From the pull to the end (build, or recover), the source is in
       # flux: hold the rebuild lock for all of it, so a dock install never

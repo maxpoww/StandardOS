@@ -65,5 +65,8 @@
  "Updates are held for two weeks": "As atualizações estão suspensas durante duas semanas",
  "Updates are no longer held": "As atualizações já não estão suspensas",
  "Removed old system versions and old logs": "Versões antigas do sistema e registos antigos removidos",
- "Changed your apps: {0} installed, {1} removed": "As suas apps mudaram: {0} instaladas, {1} removidas"
+ "Changed your apps: {0} installed, {1} removed": "As suas apps mudaram: {0} instaladas, {1} removidas",
+ "Updates are held again": "As atualizações estão suspensas de novo",
+ "Updates could not be held again yet": "Ainda não é possível suspender de novo as atualizações",
+ "An update comes first": "Primeiro vem uma atualização"
 }
