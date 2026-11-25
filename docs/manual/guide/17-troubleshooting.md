@@ -10,6 +10,8 @@ Most problems in StandardOS fix themselves, and most of the rest take one click.
 
 **A message says the desktop came back on its own.** Something closed your session without you asking; StandardOS opened it again, locked, and kept the reason in the log. Nothing to do. If it happens again and again, the text login says the desktop closed several times in a row: sign in with your password.
 
+**The lock screen shows "Too many wrong passwords" and a countdown, with no place to type.** Ten wrong passwords were typed in a row. Wait until the countdown ends: the password field comes back by itself, and the right password clears the count.
+
 **The lock screen is frozen.** A lock screen that stops is replaced by itself within a second. If one still seems stuck, press <kbd>Super</kbd>+<kbd>L</kbd>: a working lock screen comes back.
 
 **The screen looks wrong after changing the resolution.** Do nothing: it goes back by itself after 15 seconds unless you press **Keep**.

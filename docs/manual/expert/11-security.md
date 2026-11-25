@@ -47,7 +47,9 @@ Deliberately not done, because they break debugging tools or apps people use: `p
 
 - **The boot menu** starts any entry without a password, but editing an entry or opening GRUB's command line asks for one (user `golem`, 16 random letters made at the first bootloader install, stored root-only). `sudo boot-password` shows it.
 - **Disk encryption** (LUKS2, UEFI only) is an installer option, off by default. See [Installation in depth](#expert-install--encryption).
-- **The lock screen is the login**: the desktop starts behind it, and the keyring opens only with the password the lock screen accepted. A desktop that restarts by itself always comes back locked.
+- **The lock screen is the login**: the desktop starts behind it, and the keyring opens only with the password the lock screen accepted. A desktop that restarts by itself always comes back locked. Until the lock screen is up, no keyboard shortcut of the desktop works.
+- **Ten wrong passwords** within fifteen minutes and the password is not asked for ten minutes (`pam_faillock`). It is one count for every place a password can be typed — the lock screen, the text login on another console (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F2</kbd>…), the greeter — and it survives a restart (`/var/lib/faillock`). During those minutes the lock screen shows a countdown instead of its field. The right password clears the count. To clear it by hand: `sudo faillock --dir /var/lib/faillock --user <you> --reset`.
+- **The lock screen cannot be left frozen**: if it stops, a new one takes over at once, and the screen shows black — never the desktop — in between (Standard's Hyprland patch `session-relock-hidden`). Every sleep waits for the lock screen before the computer sleeps, under `caffeine` too.
 
 ## Updates you can trust
 

@@ -43,6 +43,10 @@ hl.config({
         -- A locked session whose lock screen died accepts a new one (Super+L,
         -- or the next idle lock) instead of staying frozen until a relogin.
         allow_session_lock_restore = true,
+        -- Nothing of the desktop is drawn under the lock screen (stock's
+        -- default, said here so it stays so: "x-ray" draws the workspaces
+        -- under a lock).
+        session_lock_xray = false,
     },
 })
 hl.config({

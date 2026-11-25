@@ -101,31 +101,37 @@ let
   # THE COUNTDOWN LOCK SCREEN (desktop/lockout.nix): the same screen, and in
   # the field's place why there is none and how long is left. (Its look is
   # for later; 2026-11-25.)
+  countdownSettings = removeAttrs lockSettings [ "input-field" ] // {
+    label = lockSettings.label ++ [
+      {
+        monitor = "";
+        text = "cmd[update:60000] ${golemLockCountdown}/bin/golem-lock-countdown --why";
+        font_size = 14;
+        color = "$golem_ink";
+        position = "0, -20";
+        halign = "center";
+        valign = "center";
+      }
+      {
+        monitor = "";
+        text = "cmd[update:1000] ${golemLockCountdown}/bin/golem-lock-countdown";
+        font_size = 20;
+        color = "$golem_danger";
+        position = "0, -55";
+        halign = "center";
+        valign = "center";
+      }
+    ];
+  };
   countdownConf = pkgs.writeText "hyprlock-countdown.conf" (lib.hm.generators.toHyprconf {
-    attrs = removeAttrs lockSettings [ "input-field" ] // {
-      label = lockSettings.label ++ [
-        {
-          monitor = "";
-          text = "cmd[update:60000] ${golemLockCountdown}/bin/golem-lock-countdown --why";
-          font_size = 14;
-          color = "$golem_ink";
-          position = "0, -20";
-          halign = "center";
-          valign = "center";
-        }
-        {
-          monitor = "";
-          text = "cmd[update:1000] ${golemLockCountdown}/bin/golem-lock-countdown";
-          font_size = 20;
-          color = "$golem_danger";
-          position = "0, -55";
-          halign = "center";
-          valign = "center";
-        }
-      ];
-    };
+    attrs = countdownSettings;
     # (The palette file first, as the field's own config has it.)
     importantPrefixes = config.programs.hyprlock.importantPrefixes ++ [ "source" ];
+  });
+  # (And plain, for a countdown that keeps dying with the owner's look.)
+  countdownPlainConf = pkgs.writeText "hyprlock-countdown-plain.conf" (lib.hm.generators.toHyprconf {
+    attrs = removeAttrs countdownSettings [ "source" ];
+    inherit (config.programs.hyprlock) importantPrefixes;
   });
   # How long the lockout has left, read the way pam_faillock decides it
   # (Linux-PAM 1.7 check_tally): the owner's count file (/etc/golem/lockout
@@ -343,6 +349,7 @@ let
       bin=$(command -v hyprlock) || bin=${hyprlockPkg}/bin/hyprlock
       if [ "$1" = countdown ]; then
         conf=(-c ${countdownConf}); hlog=$cdlog
+        [ "$quick" -ge 2 ] && conf=(-c ${countdownPlainConf})
         ${pkgs.coreutils}/bin/rm -f "$run/lockout-words"
       else
         [ "$quick" -ge 2 ] && conf=(-c ${plainLockConf})

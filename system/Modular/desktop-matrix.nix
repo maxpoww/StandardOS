@@ -423,6 +423,8 @@ let
           (let s = builtins.toJSON c.home-manager.users.${owner}.services.hypridle.settings; in
            lib.hasInfix "golem-lock" s && !(lib.hasInfix "|| hyprlock" s)
            && lib.hasInfix "allow_session_lock_restore = true" (luaOf c)
+           && lib.hasInfix "session_lock_xray = false" (luaOf c)
+           && lib.any (p: lib.hasSuffix "hyprland-session-relock-hidden.patch" (toString p)) (c.programs.hyprland.package.patches or [ ])
            && lib.hasInfix ''hl.dsp.exec_cmd("lock"), { locked = true })'' (luaOf c)))
         (ex "F3.17: the portal is said out loud: Hyprland's then GTK's, nobody for Secret"
           (c.xdg.portal.enable
