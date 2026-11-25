@@ -1,4 +1,4 @@
-# Standard's Hyprland: stock 0.55.4 plus twenty-four patches, the same build Max's dev box
+# Standard's Hyprland: stock 0.55.4 plus twenty-five patches, the same build Max's dev box
 # runs (/etc/nixos/configuration.nix). One overlay, used in TWO places that
 # must agree: the system's Hyprland (desktop/hyprland.nix) and the `pkgs`
 # the waveview plugin is compiled against (flake.nix). A plugin built against
@@ -63,6 +63,13 @@
 #                         went through the null pointer (parity P6 stack 1,
 #                         core from the MacBook 2026-09-29). Drop once fixed
 #                         upstream.
+#   session-relock-hidden  a lock that comes to a session that is ALREADY
+#                         locked (one restoring a lock screen that died, or
+#                         taking over from a live one: Golem's `lock` and its
+#                         lockout countdown) keeps the desktop hidden until it
+#                         draws; stock drew the workspaces under it for up to
+#                         a second, to whoever was at the keyboard then.
+#                         Standard's own; keep.
 #   screenshare-region-session  upstream bug, any monitor whose scale is not 1: a
 #                         region capture's session keeps its box in pixels and
 #                         is looked up by the client's logical box, so it is
@@ -231,6 +238,7 @@ final: prev: {
       ./hyprland-patches/hyprland-screen-focus-catch-up.patch
       ./hyprland-patches/hyprland-screenshare-exit.patch
       ./hyprland-patches/hyprland-screenshare-region-session.patch
+      ./hyprland-patches/hyprland-session-relock-hidden.patch
       ./hyprland-patches/hyprland-snap-reserved-edge.patch
       ./hyprland-patches/hyprland-subsurface-orphan.patch
       ./hyprland-patches/hyprland-swipe-end-focus.patch

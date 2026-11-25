@@ -1,0 +1,101 @@
+Golem: a lock that comes to a session that is ALREADY locked keeps the desktop
+hidden until it draws.
+
+Stock Hyprland draws the workspaces under a new lock until the lock client
+has sent its first frame (or misc:lockdead_screen_delay, 1 s, passed): a lock
+screen fades in over the desktop. That is right for a fresh lock, made by the
+person in front of the screen. It is wrong when the session is already locked
+and a NEW lock client arrives — one that restores a lock screen that died
+(misc:allow_session_lock_restore; Golem's `lock` starts a new one at once), or
+one that takes over from a live one (Golem's lockout countdown, and its way
+back): whoever is at the keyboard then — the person who made it die, or who
+typed ten wrong passwords — saw the desktop for up to a second.
+
+Now such a "relock" is marked (SSessionLock::relock, from the protocol's own
+locked flag as it stood before this lock), and while it lasts the renderer
+neither draws the workspaces nor skips its black primer. A fresh lock behaves
+as before.
+
+Golem's own; keep. (Measured by updates/lock-test.nix, 2026-11-25.)
+
+diff --git a/src/managers/SessionLockManager.cpp b/src/managers/SessionLockManager.cpp
+index 6e45c92..1c88982 100644
+--- a/src/managers/SessionLockManager.cpp
++++ b/src/managers/SessionLockManager.cpp
+@@ -60,10 +60,15 @@ void CSessionLockManager::onNewSessionLock(SP<CSessionLock> pLock) {
+     if (m_sessionLock && !clientDenied() && !clientLocked())
+         return; // Not allowing to relock in case the old lock is still in a limbo
+ 
+-    LOGM(Log::DEBUG, "Session got locked by {:x}", (uintptr_t)pLock.get());
++    // (PROTO's own flag is set after this event: here it still says whether
++    // the session was locked BEFORE this lock came.)
++    const bool WASLOCKED = PROTO::sessionLock->isLocked();
+ 
+-    m_sessionLock       = makeUnique<SSessionLock>();
+-    m_sessionLock->lock = pLock;
++    LOGM(Log::DEBUG, "Session got locked by {:x}{}", (uintptr_t)pLock.get(), WASLOCKED ? " (a relock: the desktop stays hidden)" : "");
++
++    m_sessionLock         = makeUnique<SSessionLock>();
++    m_sessionLock->lock   = pLock;
++    m_sessionLock->relock = WASLOCKED;
+     m_sessionLock->lockTimer.reset();
+ 
+     m_sessionLock->listeners.newSurface = pLock->m_events.newLockSurface.listen([this](const SP<CSessionLockSurface>& surface) {
+@@ -215,6 +220,10 @@ bool CSessionLockManager::clientDenied() {
+     return m_sessionLock && m_sessionLock->hasSentDenied;
+ }
+ 
++bool CSessionLockManager::isRelock() {
++    return m_sessionLock && m_sessionLock->relock;
++}
++
+ bool CSessionLockManager::shallConsiderLockMissing() {
+     if (!m_sessionLock)
+         return true;
+diff --git a/src/managers/SessionLockManager.hpp b/src/managers/SessionLockManager.hpp
+index dba2758..493c603 100644
+--- a/src/managers/SessionLockManager.hpp
++++ b/src/managers/SessionLockManager.hpp
+@@ -43,6 +43,10 @@ struct SSessionLock {
+ 
+     bool                         hasSentLocked = false;
+     bool                         hasSentDenied = false;
++    // Golem: this lock came to a session that was ALREADY locked (it
++    // restores a dead lock screen or takes over a live one): what is
++    // under it stays hidden until it draws.
++    bool                         relock = false;
+     std::unordered_set<uint64_t> lockedMonitors;
+ };
+ 
+@@ -64,6 +68,7 @@ class CSessionLockManager {
+     void                    onLockscreenRenderedOnMonitor(uint64_t id);
+ 
+     bool                    shallConsiderLockMissing();
++    bool                    isRelock();
+ 
+   private:
+     UP<SSessionLock> m_sessionLock;
+diff --git a/src/render/Renderer.cpp b/src/render/Renderer.cpp
+index 28ccc9b..5f29ea1 100644
+--- a/src/render/Renderer.cpp
++++ b/src/render/Renderer.cpp
+@@ -1092,7 +1092,8 @@ void IHyprRenderer::renderAllClientsForWorkspace(PHLMONITOR pMonitor, PHLWORKSPA
+     if UNLIKELY (g_pSessionLockManager->isSessionLocked() && !*PSESSIONLOCKXRAY) {
+         // We stop to render workspaces as soon as the lockscreen was sent the "locked" or "finished" (aka denied) event.
+         // In addition we make sure to stop rendering workspaces after misc:lockdead_screen_delay has passed.
+-        if (g_pSessionLockManager->shallConsiderLockMissing() || g_pSessionLockManager->clientLocked() || g_pSessionLockManager->clientDenied())
++        if (g_pSessionLockManager->shallConsiderLockMissing() || g_pSessionLockManager->clientLocked() || g_pSessionLockManager->clientDenied() ||
++            g_pSessionLockManager->isRelock())
+             return;
+     }
+ 
+@@ -1639,7 +1640,8 @@ void IHyprRenderer::renderLockscreen(PHLMONITOR pMonitor, const Time::steady_tp&
+         return;
+     }
+ 
+-    const bool RENDERPRIMER = g_pSessionLockManager->shallConsiderLockMissing() || g_pSessionLockManager->clientLocked() || g_pSessionLockManager->clientDenied();
++    const bool RENDERPRIMER = g_pSessionLockManager->shallConsiderLockMissing() || g_pSessionLockManager->clientLocked() || g_pSessionLockManager->clientDenied() ||
++        g_pSessionLockManager->isRelock();
+     if (RENDERPRIMER)
+         renderSessionLockPrimer(pMonitor);
+ 
