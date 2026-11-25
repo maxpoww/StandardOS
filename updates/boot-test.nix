@@ -8,10 +8,10 @@
 # QEMU machine) and waits for the owner's desktop to come up and stay up.
 # It is a flake check, so the lane runs it before every publish; installs
 # never run it.
-{ pkgs, modules, specialArgs }:
+{ pkgs, modules, specialArgs, name ? "golem-boot" }:
 
 pkgs.testers.runNixOSTest {
-  name = "golem-boot";
+  inherit name;
   node.pkgsReadOnly = false;   # Standard's modules set nixpkgs.config and overlays
   node.specialArgs = specialArgs;
 
