@@ -34,7 +34,8 @@ let
   busyMostDays = 3;
   inherit (import ./update-wait-commands.nix {
     inherit pkgs lib owner hasDesktop holdDays busyMostDays;
-    diary = config.standard.diary.command;
+    # (A machine that imports this without the diary keeps none.)
+    diary = if config.standard ? diary then config.standard.diary.command else null;
   })
     hold held busy waitBusy;
 in

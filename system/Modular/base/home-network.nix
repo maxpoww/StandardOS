@@ -27,7 +27,11 @@
 let
   cfg = config.standard.homePorts;
   any = cfg.tcp != [ ] || cfg.udp != [ ] || cfg.tcpRanges != [ ] || cfg.udpRanges != [ ];
-  sync = import ./home-network-sync.nix { inherit pkgs lib; ipv6 = config.networking.enableIPv6; };
+  sync = import ./home-network-sync.nix {
+    inherit pkgs lib;
+    inherit (cfg) nmcli;
+    ipv6 = config.networking.enableIPv6;
+  };
   range = r: "${toString r.from}:${toString r.to}";
   rule = proto: dport: "ip46tables -A standard-home -p ${proto} --dport ${dport} -j nixos-fw-accept";
   rules =
@@ -98,6 +102,12 @@ in
       type = lib.types.listOf portRange;
       default = [ ];
       description = "UDP port ranges open only on a network the owner marked as home.";
+    };
+    nmcli = lib.mkOption {
+      type = lib.types.str;
+      internal = true;
+      default = "${pkgs.networkmanager}/bin/nmcli";
+      description = "The nmcli that is asked which connections are up (the test of two computers gives its own).";
     };
     syncCommand = lib.mkOption {
       type = lib.types.package;

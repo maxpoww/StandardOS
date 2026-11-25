@@ -600,6 +600,12 @@
           inherit pkgs;
         };
 
+        # …and on two real computers: one tries to reach the other's home
+        # port before, while and after its network is marked as home.
+        home-network-vm = import ./system/Modular/base/home-network-vm-test.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+        };
+
         # When the updates wait (base/update-wait.nix): what "the owner is
         # busy" is taken from, and that it delays a job and never prevents it.
         update-wait = import ./system/Modular/base/update-wait-test.nix {
