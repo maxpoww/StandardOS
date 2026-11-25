@@ -613,6 +613,14 @@
           inherit pkgs;
         };
 
+        # The dock's installs, run for real on a machine with a real owner:
+        # waverunner-apply as an installed Standard runs it, the rebuild
+        # alone replaced by a stand-in (system/machine/test/apply-vm.nix).
+        machine-apply-vm = import ./system/machine/test/apply-vm.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          inherit machine;
+        };
+
         # The layout's UPDATE, run for real on a made-up upstream: Standard
         # checked out as root's own copy, updated with this machine's edits
         # kept and the conflicting ones set aside, a build that fails, a
