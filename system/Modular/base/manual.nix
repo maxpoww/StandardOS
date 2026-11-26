@@ -46,4 +46,7 @@ in
 {
   # (hiPrio: Standard's `manual` wins over an app's of the same name.)
   environment.systemPackages = [ (lib.hiPrio manual) entry ];
+  # …and at a place that does not move, for Ask Golem's gate (its
+  # search_manual / read_manual tools read the page's own search index).
+  environment.etc."golem/manual.html".source = "${page}/share/doc/standardos/index.html";
 }
