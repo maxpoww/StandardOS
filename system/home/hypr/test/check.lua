@@ -63,6 +63,7 @@ check("the binds are there", #binds >= 90, #binds)
 for _, want in ipairs({
     " | SUPER + Q | press", " | SUPER + L | press", " | SUPER + RETURN | press", " | Print | press", " | Print | release",
     " | XF86AudioRaiseVolume | press", " | XF86PowerOff | release", " | SUPER + mouse:272 | press",
+    " | SUPER + F11 | press", -- Game Mode
     -- the stage's keymap always carries its own way out (compositor only)
     "stage | SUPER + RETURN | press", "stage | SUPER + SHIFT + ESCAPE | press",
 }) do

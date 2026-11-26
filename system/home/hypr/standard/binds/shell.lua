@@ -114,6 +114,14 @@ hl.bind(mainMod .. " + R", function() hl.plugin.waveview.toggle() end) -- wavevi
 --   caught by the box itself, which closes (waverunner handle_key_event).
 hl.bind("XF86LaunchA", function() hl.plugin.waveview.cycle() end)
 hl.bind("XF86LaunchB", hl.dsp.exec_cmd(ctl .. " toggle"))
+-- GAME MODE (the build plan's B2a): the games' library on a workspace of its
+-- own (special:gamemode), beside the desktop, drawn by the dock with
+-- Standard's own look; Enter plays, the game opens full screen there and the
+-- library is back when it closes. The same key again (or Escape on the
+-- library) puts it away and the desktop is as it was. The dock owns it all
+-- (launcher game_mode.rs); a dock that starts finds the workspace and puts an
+-- empty one away, so nothing is stranded if it stops.
+hl.bind(mainMod .. " + F11", hl.dsp.exec_cmd(ctl .. " game-mode toggle"), { description = "Game Mode" })
 -- STAGE mode: one task alone on screen at the stage rect, the deck of every
 -- other task in the gap beneath it. Toggling off puts the desktop back exactly
 -- as it was, focus included. The daemon owns all of it (see stage.rs).
