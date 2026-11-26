@@ -28,8 +28,10 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 | `/var/lib/golem/first-boot.pending` | Left by the installer until the first-boot build has run |
 | `/var/lib/golem/owner` | The last owner name activated (for renames) |
 | `/var/lib/golem/secrets/` | The owner's password hash and the boot menu's password (root only) |
-| `/var/lib/golem-notices/` | `update-ok`, `update-failed`, `rolled-back`: what the owner's notices read |
-| `/run/golem-rebuild.lock` | The one rebuild lock: updates, dock installs and `rebuild` never run at once |
+| `/var/lib/golem-notices/` | `update-ok`, `update-failed`, `rolled-back`: what the owner's notices read; `update-hold-until` (while updates are held) and `update-hold-until.window` (when the last hold's two weeks end) |
+| `/var/lib/golem-diary/diary.jsonl` (and `diary.1.jsonl`) | Golem's diary, one JSON line a thing it did; root writes it, the owner may read it (`diary`, Controls → Golem) |
+| `/run/golem-rebuild.lock` | The one rebuild lock: updates, dock installs and `rebuild` never run at once (root's alone) |
+| `/run/golem-diary.lock` | The diary's writers take turns (root's alone) |
 | `/run/golem-update-now` | "Skip the wave once" (Controls → Updates → Update now) |
 
 ## What each generation records
@@ -51,6 +53,9 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 | `~/.config/hypr/user.lua` | Your own Hyprland configuration, loaded last |
 | `~/.config/waverunner/packages.list` | The dock's install requests (data, read by a root helper) |
 | `~/.config/waverunner/apply-status.json` | How the last install request ended |
+| `~/.config/waverunner/modules.list` | The modules switched on in the dock (data, read by the same root helper) |
+| `$XDG_RUNTIME_DIR/standard/busy` | Touched while a game or a film fills the screen: the system's updates wait (three days at most) |
+| `$XDG_RUNTIME_DIR/standard/boost.json` | While a game has the boost: what is to be put back if the dock ends meanwhile |
 | `~/.config/webapps.list` | The web apps catalogue the box offers |
 | `~/.local/share/seam/` | The browser's profile |
 | `~/.local/share/golem/versions/` | Originals of pictures you edited in Quick Look |

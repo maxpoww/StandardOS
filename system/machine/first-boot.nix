@@ -52,18 +52,21 @@ in
       # do not start until the desktop is up (base/quiet-login).
       Nice = 19;
       IOSchedulingClass = "idle";
+      # …and the processor time nobody else wants (base/update-wait.nix).
+      Slice = "golem.slice";
       ExecStartPre = lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login";
       # 75 = the network, not the build: again in an hour.
       RestartForceExitStatus = "75";
       RestartSec = "1h";
     };
-    path = [ config.standard.machine.updateCommand pkgs.coreutils ];
+    path = [ config.standard.machine.updateCommand pkgs.coreutils ] ++ lib.optional (config.standard ? diary) config.standard.diary.command;
     script = ''
       set -euo pipefail   # a failed build must not reach the last line
       ${golemWaitOnline}/bin/golem-wait-online || exit 75
       echo "first-boot: building this machine's own system (its answers, its measured hardware)…"
       update --converge
       rm -f ${lib.escapeShellArg pending}
+      ${lib.optionalString (config.standard ? diary) ''golem-diary "Finished setting up this computer" -- job=setup why="It starts at the next restart"''}
       echo "first-boot: done; this machine's own system starts at the next restart."
     '';
   };

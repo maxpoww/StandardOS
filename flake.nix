@@ -542,6 +542,20 @@
           specialArgs = { standardSrc = self; };
         };
 
+        # …and the same on THE LAYOUT INSTALLS RUN (F10 of the build plan,
+        # 2026-11-25): a desktop machine of the /etc/nixos layout, from its
+        # own folder (system/machine/fixtures/qemu-desktop: QEMU's measured
+        # facts, the desktop profile), composed exactly as `machine` composes
+        # an installed computer — the chooser at evaluation, the layout's own
+        # update, apps and answers.
+        machine-boot-test =
+          let m = machine ./system/machine/fixtures/qemu-desktop; in
+          import ./updates/boot-test.nix {
+            pkgs = nixpkgs.legacyPackages.${system};
+            inherit (m) modules specialArgs;
+            name = "golem-machine-boot";
+          };
+
         minimal-matrix = import ./system/Modular/effect-matrix.nix {
           lib = nixpkgs.lib;
           inherit pkgs mkMinimal;

@@ -178,7 +178,9 @@ median of three 8-second rounds):
 | in that slice, `CPUWeight=idle` on the SLICE | **97 %** | **4 %** |
 
 After the game the build was back at 100 % of its own speed, with the slice
-still on idle time. Why the unit's weights did nothing: `user.slice` and
+still on idle time. The same on TWO cores (a stand-in for the lab's small
+laptops; a two-thread game): 48 % in every row but the last, and **95 %**
+there (the build 3 %), back to 100 % after. Why the unit's weights did nothing: `user.slice` and
 `system.slice` share the processor between them by their own weights (100
 each), so whatever ranks a job among system services is not seen by the
 owner's session. A first helper that set `CPUWeight=idle` on the running unit

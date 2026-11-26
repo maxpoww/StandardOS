@@ -140,6 +140,9 @@ let
         && lib.hasInfix "update --converge" c.systemd.services.golem-first-boot.script
         && !(lib.hasInfix "golem-seal" c.systemd.services.golem-first-boot.script)
         && q.systemd.services ? golem-first-boot))
+    (ex "the diary hears of the first start, and the first start is background work (golem.slice)"
+      (lib.hasInfix ''golem-diary "Finished setting up this computer"'' c.systemd.services.golem-first-boot.script
+        && c.systemd.services.golem-first-boot.serviceConfig.Slice == "golem.slice"))
     (ex "the dock's installs are this layout's own: the owner's two lists are watched (apps, modules), and what they become is machine/apps.list and machine/modules.list (the base alone has no dock)"
       (c.systemd.paths.waverunner-apply.pathConfig.PathChanged
         == [ "/home/ana/.config/waverunner/packages.list" "/home/ana/.config/waverunner/modules.list" ]
@@ -164,6 +167,10 @@ let
         && q.systemd.services.golem-autoupdate.serviceConfig.Slice == "golem.slice"
         # what the owner asked for and waits for stays out of it
         && !(c.systemd.services.waverunner-apply.serviceConfig ? Slice)))
+    (ex "the rebuild lock is root's alone (the owner could hold it and stop every install and update); the diary's old lock is taken out of the folder the owner reads"
+      (lib.elem "f /run/golem-rebuild.lock 0600 root root -" c.systemd.tmpfiles.rules
+        && lib.elem "z /run/golem-rebuild.lock 0600 root root -" c.systemd.tmpfiles.rules
+        && lib.elem "r /var/lib/golem-diary/.lock" c.systemd.tmpfiles.rules))
     (ex "Golem keeps a diary: root's folder, the owner let in by name to read (and every file made in it), `diary` reads it in plain words, and the jobs that were silent write in it (an install, the night's update)"
       (lib.any (lib.hasInfix "d /var/lib/golem-diary 0750 root root") c.systemd.tmpfiles.rules
         && lib.any (lib.hasInfix "a+ /var/lib/golem-diary - - - - u:${owner}:r-x,d:u:${owner}:r--") c.systemd.tmpfiles.rules

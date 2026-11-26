@@ -11,8 +11,22 @@ Golem is the one who works behind StandardOS. It keeps your computer up to date,
 | Skips a version that broke your desktop | Until a newer one is out | *"Golem went back to the previous version"*; that version is not taken again |
 | Keeps your own changes through an update | At each update | *"Golem kept your edits aside"* when both changed the same lines |
 | Builds your computer's own system after the install | Once, at the first start | Nothing, if you let it finish; then a restart |
+| Keeps the browser up to date | Every four hours | A notice asking you to restart the browser |
+| Waits while you play or watch | While a game or a film fills the screen | Nothing: updates wait for you to finish (see [Updates](#guide-updates)) |
 | Keeps the disk tidy | Every day | A notice when the disk is nearly full |
 | Starts the desktop again if it closes by itself | Right away | *"The desktop came back on its own"* |
+
+## Golem's page
+
+Open **Controls → Golem** to see Golem at work:
+
+- **Needs you** — the few things Golem does not decide alone: a new version waiting for you to restart, or updates that have failed for a week.
+- **Doing** — what Golem is doing right now (updating, tidying the disk, changing your apps).
+- **Diary** — what Golem did, newest first: what happened, when, who asked for it and why. Point at a line you can undo, such as an app installed or removed or updates held, and its undo shows; click once and Golem asks, click again and it is done. Undoing is itself a new line: the diary only grows.
+- **Its jobs** — what Golem does by itself on this computer, and when.
+- **Its laws** — the seven rules below.
+
+In a terminal, `diary` shows the last twenty lines, `diary 50` the last fifty and `diary all` everything. The diary stays on your computer, like everything Golem writes.
 
 ## Golem's laws
 
@@ -35,4 +49,4 @@ Golem is one and the same in every StandardOS computer: the same name, the same 
 Golem is not a chatbot and does not read what you do. It does not decide what you should install, watch or write. It does not show you advertising, and it does not need the internet to exist: it lives on your computer and does its work there.
 
 !!! tip "See what Golem did"
-    Golem's notices stay in the notification list (the bell in the top bar). For the full detail of an update, open **Controls → Updates**; experts can read the journal — see [Updates in depth](#expert-updates).
+    Open **Controls → Golem**, or type `diary` in a terminal. Golem's notices also stay in the notification list (the bell in the top bar). For the full detail of an update, open **Controls → Updates**; experts can read the journal — see [Updates in depth](#expert-updates).

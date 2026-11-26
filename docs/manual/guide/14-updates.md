@@ -28,6 +28,18 @@ update --now    # get it and switch to it right away
 !!! note "Updating by hand skips the waves"
     A version you ask for yourself is taken at once, even if your computer's wave has not come yet.
 
+## Holding updates
+
+For the days when nothing may change — a tournament, a show, a thesis due on Friday — open **Controls → Updates** and switch on **Hold updates**, or type `update hold` in a terminal. For two weeks nothing updates by itself: not StandardOS at night, not the browser in between. Under the switch, the page says how many days are left.
+
+- **It ends by itself.** After two weeks updates come again, so a hold you forgot never leaves your computer behind. `update hold off` (or the switch) ends it sooner.
+- **Asking still works.** **Update now**, or `update`, updates even while updates are held.
+- **A hold does not follow a hold.** Inside the two weeks you can stop holding and hold again as often as you like; it still ends on the same day. Once it has ended, a new one can start after the next night's update has had its turn (or two weeks later): the page says when.
+
+## While you play or watch
+
+Golem never starts an update while a game or a film fills the screen: it waits for you to finish, three days at most. An update that was already under way when you started playing keeps going, but only with the processor time your game does not use, so the game loses nothing to it. You can switch this off in **Controls → Games → Golem waits**.
+
 ## Going back a version
 
 If something worked before an update and does not work after it:

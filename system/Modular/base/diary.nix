@@ -55,6 +55,9 @@ in
       "d /var/lib/golem-diary 0750 root root -"
       "a+ /var/lib/golem-diary - - - - u:${owner}:r-x,d:u:${owner}:r--"
       "a+ /var/lib/golem-diary/diary*.jsonl - - - - u:${owner}:r--"
+      # (The writer's lock is root's alone, in /run, since 2026-11-25: the
+      # one an older writer left here, in the folder the owner may read, goes.)
+      "r /var/lib/golem-diary/.lock"
     ];
 
     # THE WORDS of every line, for a reader that is not golem-say (the dock's

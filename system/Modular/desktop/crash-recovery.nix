@@ -82,6 +82,14 @@ let
       install -d -m 755 "$(dirname ${note})"
       printf 'from=%s\nto=%s\nat=%s\nwhy=%s\n' "''${bad:-unknown}" "''${target_rev:-unknown}" "$(date -Is)" "$why" > ${note}
       chmod 644 ${note}
+      ${lib.optionalString (config.standard ? diary) ''
+        # Golem's diary (base/diary.nix): who asked, and why.
+        if [ "$why" = asked ]; then
+          ${config.standard.diary.command}/bin/golem-diary "Went back to the version before" -- job=back who=you why="You asked"
+        else
+          ${config.standard.diary.command}/bin/golem-diary "Went back to the version before" -- job=back why="The desktop crashed several times in a row"
+        fi
+      ''}
       mkdir -p /run/golem; touch /run/golem/rollback-pending
       systemd-run --on-active=6 --unit=golem-rollback-reboot systemctl reboot
     '';

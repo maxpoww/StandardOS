@@ -72,5 +72,14 @@
  "Too many wrong passwords": "Muitas senhas incorretas",
  "Try again in {0}": "Tente novamente em {0}",
  "A USB device was not connected": "Um dispositivo USB não foi conectado",
- "{0} was plugged in while the screen was locked. To use it, unplug it and plug it in again.": "{0} foi conectado enquanto a tela estava bloqueada. Para usá-lo, desconecte-o e conecte-o de novo."
+ "{0} was plugged in while the screen was locked. To use it, unplug it and plug it in again.": "{0} foi conectado enquanto a tela estava bloqueada. Para usá-lo, desconecte-o e conecte-o de novo.",
+ "Updated the browser to version {0}": "O navegador foi atualizado para a versão {0}",
+ "The browser could not be updated": "Não foi possível atualizar o navegador",
+ "Refused a browser update: its signature was wrong": "Recusou uma atualização do navegador: assinatura errada",
+ "It tries again in four hours": "Ele tenta de novo em quatro horas",
+ "Went back to the version before": "Voltou para a versão anterior",
+ "The desktop crashed several times in a row": "A área de trabalho travou várias vezes seguidas",
+ "You asked": "Você pediu",
+ "Finished setting up this computer": "Terminou de preparar este computador",
+ "It starts at the next restart": "Começa na próxima reinicialização"
 }

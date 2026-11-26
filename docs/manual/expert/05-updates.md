@@ -26,9 +26,9 @@ On other days it only checks `main` when it moved.
 
 `golem-autoupdate.timer` fires once a day at a moment fixed for each computer between 00:00 and 06:00, and soon after power-on if that moment was missed. Then `golem-autoupdate.service`:
 
-1. **Waits for a quiet moment**: the dock must have been up for a minute (fifteen minutes and a calm minute on a weak machine), or five minutes with nobody logged in.
+1. **Waits for a quiet moment**: the dock must have been up for a minute (fifteen minutes and a calm minute on a weak machine), or five minutes with nobody logged in. Then, while a game or a film fills the owner's screen (`$XDG_RUNTIME_DIR/standard/busy`, fresh within two minutes), it waits for it to end, three days at most, counted from the start of this wait (`golem-wait-busy`); a run the owner asked for does not wait, even if asked in the middle. A HOLD (`update hold`) makes the nightly run do nothing until it ends.
 2. **Waits for the network**; with none, it tries again in an hour.
-3. **Runs `update --nightly`** at the lowest priority (nice 19, idle I/O): see [update](#expert-commands--update).
+3. **Runs `update --nightly`** at the lowest priority (nice 19, idle I/O) and in `golem.slice`, a slice at the top of the tree whose share of the processor is idle time only: beside anything the owner does (in `user.slice`) it gets what is left, alone it runs at full speed. A unit's own weights are not enough: `user.slice` and `system.slice` share the processor by their own. See [update](#expert-commands--update).
 4. **Makes the new version start at the next boot** — never a live switch, never a forced restart: your session is never touched.
 5. Checks that the new version is in the boot menu (if `/boot` is full, it says so and the run fails).
 6. Records the result for the notices.
@@ -63,7 +63,11 @@ When you **go back** from a version, or the desktop crashed with it, that versio
 
 ## The browser updates on its own
 
-Seam follows Mozilla's releases between versions of Standard: `seam-update.timer` checks every four hours and changes only the browser's pin (`seam/sources.json`). When Standard's next version arrives with an older browser, your newer one stays.
+Seam follows Mozilla's releases between versions of Standard: `seam-update.timer` checks every four hours and changes only the browser's pin (`seam/sources.json`). When Standard's next version arrives with an older browser, your newer one stays. It too waits for a game or a film to end, honours a hold, runs in `golem.slice`, and writes what it did in Golem's diary.
+
+## Holding updates
+
+`update hold` (root's half: `golem-update-hold.service`, which the owner may start without a password) writes, in `/var/lib/golem-notices/update-hold-until`, a moment two weeks away; `update hold off` (`golem-update-release.service`) removes it. One hold is one WINDOW of two weeks (`update-hold-until.window`): inside it the hold may be ended and taken up again, to the same end; once it is over, a new window opens only after a nightly run worked (`update-ok` newer than the window's end) or two more weeks passed. Asked while held, it changes nothing. A refused hold is a line in the diary. (The rule exists because anything running as the owner may start the job: asked again every thirteen days, a "two weeks" hold never ended.)
 
 ## Notices
 

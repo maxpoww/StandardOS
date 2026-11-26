@@ -90,16 +90,21 @@ let
   appsList = if has "machine/apps.list" then dir + "/machine/apps.list" else null;
   modulesList = if has "machine/modules.list" then dir + "/machine/modules.list" else null;
 
+  # `standardSource`: the Standard source, for the owner's modules — the one use
+  # is naming a Standard module to replace (disabledModules needs it before
+  # the configuration exists, so it cannot be an ordinary module argument).
+  # A STRING, never a path value: "''${path}/x" of a path inside a flake's
+  # source copies it to a store path of its own, which is not where the
+  # modules are imported from, and the replacement would then match nothing.
+  specialArgs = { standardSource = toString standardSrc; };
+
   system = nixpkgs.lib.nixosSystem {
     system = "x86_64-linux";
-    # `standardSource`: the Standard source, for the owner's modules — the one use
-    # is naming a Standard module to replace (disabledModules needs it before
-    # the configuration exists, so it cannot be an ordinary module argument).
-    # A STRING, never a path value: "''${path}/x" of a path inside a flake's
-    # source copies it to a store path of its own, which is not where the
-    # modules are imported from, and the replacement would then match nothing.
-    specialArgs = { standardSource = toString standardSrc; };
-    modules =
+    inherit specialArgs modules;
+  };
+
+  # (Given out too: the boot test boots exactly these in a VM.)
+  modules =
       [
         { system.configurationRevision = standardRev; }
         home-manager.nixosModules.home-manager
@@ -147,7 +152,6 @@ let
         (need "configuration.nix" "it is this computer's own file (see the template in standard/system/machine/template)")
       ]
       ++ dropins;
-  };
 
   # What `nixos-rebuild` asks for is the attribute named after the RUNNING
   # hostname, so the machine answers to its name (as configuration.nix says
@@ -164,7 +168,7 @@ let
   );
 in
 {
-  inherit system;
+  inherit system modules specialArgs;
   nixosConfigurations = lib.genAttrs names (_: system);
 };
 in

@@ -104,6 +104,17 @@ in
     # `update hold` / `update hold off`. Two jobs with nothing to say but
     # their name, so the owner may start them without a password where
     # there is a desktop (desktop/care.nix), as Update now is.
+    # THE REBUILD LOCK (/run/golem-rebuild.lock): one rebuild at a time —
+    # an install, the nightly update, the browser's lane, a clean-up. Every
+    # job that takes it is root's; it was made by whichever came first, with
+    # root's usual mode, so the owner could open it too, and a lock held on
+    # it stopped every install and update (review, 2026-11-25). Made root's
+    # alone at every start, and set so at every switch.
+    systemd.tmpfiles.rules = [
+      "f /run/golem-rebuild.lock 0600 root root -"
+      "z /run/golem-rebuild.lock 0600 root root -"
+    ];
+
     systemd.services.golem-update-hold = {
       description = "Hold Standard's own updates for two weeks (update hold)";
       restartIfChanged = false;
