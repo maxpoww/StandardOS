@@ -611,6 +611,19 @@ let
   sleepOnlyConf = pkgs.writeText "hypridle-sleep-only.conf" (lib.hm.generators.toHyprconf {
     attrs.general = hypridleGeneral;
   });
+  # hypridle 0.1.7 looks for its DEFAULT file even when it is given `-c`
+  # (CConfigManager::init) and aborts when there is none anywhere: on a
+  # machine with no idle steps (no ~/.config/hypr/hypridle.conf, the dev
+  # box) the lock before sleep crash-looped every 10 s (found live,
+  # 2026-11-26). The sleep-only runs give it one to find, the same file.
+  sleepOnlyDir = pkgs.runCommand "hypridle-sleep-only-dir" { } ''
+    mkdir -p $out/hypr
+    ln -s ${sleepOnlyConf} $out/hypr/hypridle.conf
+  '';
+  sleepOnly = ''
+    export XDG_CONFIG_DIRS=${sleepOnlyDir}''${XDG_CONFIG_DIRS:+:$XDG_CONFIG_DIRS}
+    exec ${hypridleBin} -c ${sleepOnlyConf}
+  '';
   hypridleBin = "${config.services.hypridle.package}/bin/hypridle";
   # The unit's command. Its arguments are the dock's (Controls → Lock screen
   # and Sleep: `-c` the owner's copy with their times; launcher gear_pages.rs
@@ -618,12 +631,10 @@ let
   golemHypridle = pkgs.writeShellScript "golem-hypridle" (
     if idleSteps then ''
       if [ -e "$HOME/.config/golem/caffeine" ]; then
-        exec ${hypridleBin} -c ${sleepOnlyConf}
+        ${sleepOnly}
       fi
       exec ${hypridleBin} "$@"
-    '' else ''
-      exec ${hypridleBin} -c ${sleepOnlyConf}
-    '');
+    '' else sleepOnly);
   lockSettings = {
     # THE PALETTE (Controls → Colours): Standard's own colours first, then the
     # dock's file redefines them (hyprlock reads it at every lock). The
