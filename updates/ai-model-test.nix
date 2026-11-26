@@ -302,5 +302,16 @@ pkgs.testers.runNixOSTest {
         computer.succeed("systemctl is-active golem-model.service")
         computer.succeed(as_user("ana", "systemctl --no-ask-password stop golem-model.service"))
         computer.fail("systemctl is-active golem-model.service")
+
+    with subtest("after a restart the owner still reaches the model (the activation empties the ACL mask)"):
+        computer.shutdown()
+        computer.start()
+        computer.wait_for_unit("multi-user.target")
+        computer.succeed(as_user("ana", f"ls {MODELS}"))
+        computer.fail(as_user("ana", "ls /var/lib/golem"))
+        computer.fail(as_user("bob", f"ls {MODELS}"))
+        computer.succeed(as_user("ana", "systemctl --no-ask-password start golem-model.service"))
+        computer.succeed("systemctl is-active golem-model.service")
+        computer.succeed(as_user("ana", "systemctl --no-ask-password stop golem-model.service"))
   '';
 }
