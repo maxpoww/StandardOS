@@ -212,7 +212,11 @@ in
     # models' folder (they cannot list it); as the diary lets the owner in.
     systemd.tmpfiles.rules = [
       "d /var/lib/golem 0700 root root -"
-      "a+ /var/lib/golem - - - - u:golem-model:--x,u:${owner}:--x"
+      # (The mask is said too: every activation runs `install -d -m 0700` on
+      # this folder (users.nix), which empties the mask, and `a+` alone keeps
+      # an existing mask — after the first restart nobody passed through any
+      # more; found on the dev box, 2026-11-26.)
+      "a+ /var/lib/golem - - - - u:golem-model:--x,u:${owner}:--x,m::--x"
       "d ${modelsDir} 0755 root root -"
     ];
 
