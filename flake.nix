@@ -620,6 +620,14 @@
           pkgs = nixpkgs.legacyPackages.${system};
         };
 
+        # Ask Golem's model, sealed (base/ai.nix), on a real computer: the
+        # verified download, the owner's start and stop, the socket only the
+        # owner opens, and what the running model can reach (a stand-in for
+        # llama-server reports it from inside its unit).
+        ai-model-vm = import ./updates/ai-model-test.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+        };
+
         # When the updates wait (base/update-wait.nix): what "the owner is
         # busy" is taken from, and that it delays a job and never prevents it.
         update-wait = import ./system/Modular/base/update-wait-test.nix {

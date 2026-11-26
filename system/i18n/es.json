@@ -77,5 +77,7 @@
  "The desktop crashed several times in a row": "El escritorio falló varias veces seguidas",
  "You asked": "Lo pediste",
  "Finished setting up this computer": "Terminó de preparar esta computadora",
- "It starts at the next restart": "Empieza en el próximo reinicio"
+ "It starts at the next restart": "Empieza en el próximo reinicio",
+ "Downloaded the AI model {0}": "Se descargó el modelo de IA {0}",
+ "The AI model {0} did not match its fingerprint and was thrown away": "El modelo de IA {0} no coincidía con su huella y se descartó"
 }
