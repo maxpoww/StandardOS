@@ -213,6 +213,13 @@ pkgs.testers.runNixOSTest {
         shop.succeed("rm /srv/www/tiny.gguf")
         computer.succeed(as_user("ana", "systemctl --no-ask-password start golem-model-fetch.service"))
 
+    with subtest("a model put in place by hand is taken when its fingerprint is right"):
+        # (`shop` serves nothing now: this one is not downloaded.)
+        computer.succeed(f"rm {MODELS}/tiny.gguf.verified && chmod 0600 {MODELS}/tiny.gguf")
+        computer.succeed(as_user("ana", "systemctl --no-ask-password start golem-model-fetch.service"))
+        computer.succeed(f"grep -qx ${builtins.hashString "sha256" tinyText} {MODELS}/tiny.gguf.verified")
+        computer.succeed(f"stat -c '%a %U' {MODELS}/tiny.gguf | grep -x '644 root'")
+
     with subtest("the owner passes through /var/lib/golem to the models; nobody else does"):
         computer.succeed(as_user("ana", f"ls {MODELS}"))
         computer.fail(as_user("ana", "ls /var/lib/golem"))

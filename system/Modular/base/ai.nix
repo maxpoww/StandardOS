@@ -89,6 +89,16 @@ let
       echo "golem-model-fetch: ${model.file} is here and verified"
       exit 0
     fi
+    # A file root put here by hand (a copy from another computer, from a
+    # stick) is taken when its fingerprint is right: nothing to download.
+    if [ -f "$file" ] && [ "$(sha256sum "$file" | cut -d' ' -f1)" = "$want" ]; then
+      chown root:root "$file"
+      chmod 0644 "$file"
+      echo "$want" > "$file.verified"
+      chmod 0644 "$file.verified"
+      echo "golem-model-fetch: ${model.file} was here already; its fingerprint is right"
+      exit 0
+    fi
     install -d -m 0755 -o root -g root "$dir/.partial"
     rm -f "$file" "$file.verified"
     # (--continue-at -: a download cut short goes on where it stopped; the
