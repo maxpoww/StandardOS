@@ -626,6 +626,8 @@
         # llama-server reports it from inside its unit).
         ai-model-vm = import ./updates/ai-model-test.nix {
           pkgs = nixpkgs.legacyPackages.${system};
+          # …and the owner's side, golem-gate, once the dock's pin has it.
+          gate = waverunner.packages.${system}.golem-gate or null;
         };
 
         # When the updates wait (base/update-wait.nix): what "the owner is

@@ -22,12 +22,19 @@
 #   - the owner may pass through /var/lib/golem to the models (not list it);
 #     the other account may not.
 #
+# THE GATE (when the dock's flake carries golem-gate — the pin, or
+# `--override-input waverunner <launcher checkout>`): the owner's whole road,
+# `ai on`, `ai download`, `ai "question"` — the gate starts the model through
+# its unit, asks it, runs the tool the stand-in asks for (get_status, for real,
+# as the owner) and prints the answer; the activity record is the owner's
+# alone; the other account's gate cannot reach the model.
+#
 # WHAT IT DOES NOT COVER: the real llama-server (a stand-in plays it here, a
 # few lines of Python that answer on the socket — a VM has no graphics card
 # and the real model is 2.7 GB); the GPU's devices inside the seal; the
 # real download from Hugging Face (a made-up model of a few bytes, from
-# `shop`); the dock and the gate (the launcher's own tests).
-{ pkgs }:
+# `shop`); the dock (the launcher's own tests).
+{ pkgs, gate ? null }:
 
 let
   tiny = pkgs.writeText "tiny.gguf" "GGUF: a made-up model, a few bytes long, for the check.\n";
@@ -85,8 +92,24 @@ let
 
         def do_POST(self):
             n = int(self.headers.get("Content-Length", "0"))
-            self.rfile.read(n)
-            self.reply({"choices": [{"message": {"role": "assistant", "content": "a stand-in answer"}}]})
+            body = json.loads(self.rfile.read(n) or b"{}")
+            told = [m.get("content", "") for m in body.get("messages", []) if m.get("role") == "tool"]
+            if not body.get("stream"):
+                self.reply({"choices": [{"message": {"role": "assistant", "content": "a stand-in answer"}}]})
+                return
+            # Streamed, as the gate asks: first a call to get_status, then
+            # an answer that quotes what the tool gave back.
+            if told:
+                delta = {"content": "a stand-in answer: " + told[-1][:300]}
+            else:
+                delta = {"tool_calls": [{"index": 0, "id": "c1", "type": "function",
+                                         "function": {"name": "get_status", "arguments": "{}"}}]}
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for chunk in ({"choices": [{"delta": delta}]}, {"choices": [{"delta": {}, "finish_reason": "stop"}]}):
+                self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
+            self.wfile.write(b"data: [DONE]\n\n")
 
     class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         daemon_threads = True
@@ -130,7 +153,8 @@ pkgs.testers.runNixOSTest {
 
       users.users.ana = { isNormalUser = true; };
       users.users.bob = { isNormalUser = true; };
-      environment.systemPackages = [ pkgs.curl pkgs.jq pkgs.acl ];
+      environment.systemPackages = [ pkgs.curl pkgs.jq pkgs.acl ] ++ pkgs.lib.optional (gate != null) gate;
+      environment.etc."os-release".text = pkgs.lib.mkForce "NAME=StandardOS\nPRETTY_NAME=\"StandardOS check\"\n";
       # What an installed computer has in root's folder (machine/layout.nix),
       # and something private in the owner's home.
       systemd.tmpfiles.rules = [
@@ -227,6 +251,44 @@ pkgs.testers.runNixOSTest {
         assert argv[argv.index("--reasoning") + 1] == "off", argv
         user = computer.succeed("systemctl show -p User --value golem-model.service").strip()
         assert user == "golem-model", user
+
+    if ${if gate == null then "False" else "True"}:
+        with subtest("the gate: off until the owner turns it on"):
+            out = computer.fail(as_user("ana", "ai 'Which version am I on?' 2>&1"))
+            assert "off" in out, out
+            status = json.loads(computer.succeed(as_user("ana", "golem-gate status --json")))
+            assert status["state"] == "off", status
+            computer.succeed(as_user("ana", "ai on"))
+            status = json.loads(computer.succeed(as_user("ana", "golem-gate status --json")))
+            assert status["state"] == "running", status
+
+        with subtest("the gate: the owner's question, a real tool, the answer"):
+            computer.succeed(as_user("ana", "systemctl --no-ask-password stop golem-model.service"))
+            status = json.loads(computer.succeed(as_user("ana", "golem-gate status --json")))
+            assert status["state"] == "ready", status
+            out = computer.succeed(as_user("ana", "ai 'Which version am I on?' 2>&1"))
+            print(out)
+            assert "StandardOS check" in out, out
+            computer.succeed("systemctl is-active golem-model.service")
+            lines = computer.succeed(as_user("ana", "golem-gate ask --json 'And the disk?'")).strip().splitlines()
+            kinds = [json.loads(l)["kind"] for l in lines]
+            assert kinds[0] == "tool" and kinds[-1] == "done" and "text" in kinds, kinds
+            act = "/home/ana/.local/state/golem/ai-activity.jsonl"
+            computer.succeed(f"stat -c '%U %a' {act} | grep -x 'ana 600'")
+            record = json.loads(computer.succeed(f"tail -n 1 {act}"))
+            assert record["asked"] == "And the disk?" and record["tools"][0]["name"] == "get_status", record
+
+        with subtest("the gate: another account's gate cannot reach the model"):
+            computer.succeed(as_user("bob", "mkdir -p ~/.config/golem && echo '{\"on\":true}' > ~/.config/golem/ai.json"))
+            out = computer.fail(as_user("bob", "golem-gate ask --json 'hello'"))
+            # (It cannot even see the model's file: not in the owner's way.)
+            assert '"code":"not_downloaded"' in out or '"code":"unreachable"' in out, out
+
+        with subtest("the gate: off stops the model"):
+            computer.succeed(as_user("ana", "ai off"))
+            computer.fail("systemctl is-active golem-model.service")
+            computer.succeed(as_user("ana", "ai on"))
+            computer.succeed(as_user("ana", "systemctl --no-ask-password start golem-model.service"))
 
     with subtest("only the owner stops it"):
         computer.fail(as_user("bob", "systemctl --no-ask-password stop golem-model.service"))
