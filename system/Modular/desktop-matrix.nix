@@ -61,6 +61,13 @@ let
     # console, the greeter. Each: preauth before its check (requisite),
     # authfail right after it, authsucc on the way out; the count kept in
     # /var/lib (a restart does not reset it), the owner's file made at boot.
+    # While locked, a USB device other than a keyboard, mouse or hub waits
+    # and never connects by itself later (desktop/usb-lock.nix).
+    (ex "usb-lock: the guard follows the lock, and the udev rule sees what comes up unauthorized"
+      (c.systemd.services ? golem-usb-lock
+       && lib.elem "multi-user.target" c.systemd.services.golem-usb-lock.wantedBy
+       && lib.hasInfix "ATTR{authorized}==\"0\"" c.services.udev.extraRules
+       && lib.hasInfix "golem-usb-plug" c.services.udev.extraRules))
     (ex "lockout: one count for the lock screen, the text login and the greeter"
       (lib.all (svc:
           let auth = lib.filter (l: lib.hasPrefix "auth " l) (lib.splitString "\n" c.security.pam.services.${svc}.text);

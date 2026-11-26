@@ -12,6 +12,8 @@ Most problems in StandardOS fix themselves, and most of the rest take one click.
 
 **The lock screen shows "Too many wrong passwords" and a countdown, with no place to type.** Ten wrong passwords were typed in a row. Wait until the countdown ends: the password field comes back by itself, and the right password clears the count.
 
+**Something plugged in does nothing, and a notification says it was plugged in while the screen was locked.** That is on purpose: unplug it and plug it in again.
+
 **The lock screen is frozen.** A lock screen that stops is replaced by itself within a second. If one still seems stuck, press <kbd>Super</kbd>+<kbd>L</kbd>: a working lock screen comes back.
 
 **The screen looks wrong after changing the resolution.** Do nothing: it goes back by itself after 15 seconds unless you press **Keep**.

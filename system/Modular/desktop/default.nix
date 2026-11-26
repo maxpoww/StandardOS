@@ -46,6 +46,7 @@
                             #   update check, charge limit, the format tools
     ./idle.nix              # hyprlock's PAM service (the idle daemon is the home layer's)
     ./lockout.nix           # ten wrong passwords → ten minutes, wherever one is typed
+    ./usb-lock.nix          # while locked, new USB devices other than keyboards and mice wait
     ./keyring.nix           # where apps keep their passwords (Secret Service), opened
                             #   by the owner's password at the login (the lock screen)
     ./phone.nix             # the loopback camera device a plugged-in phone's camera is fed into

@@ -474,6 +474,8 @@ S[en:adv_dual]='Dual-Boot'
 S[en:adv_back]='Back'
 S[en:adv_soon]='not in this release yet'
 S[en:adv_luks_bios]='needs a UEFI machine; this one starts with BIOS'
+S[en:adv_luks_rec]='recommended'
+S[en:luks_why]='recommended: if this computer is lost or stolen, nobody can read your files'
 S[en:t_luks]='Encrypt this Drive'
 S[en:luks_yes]='Yes — a password will be asked at every start'
 S[en:luks_no]='No'
@@ -563,6 +565,8 @@ S[es:adv_dual]='Dual-Boot'
 S[es:adv_back]='Volver'
 S[es:adv_soon]='todavía no está en esta versión'
 S[es:adv_luks_bios]='necesita una máquina UEFI; esta arranca con BIOS'
+S[es:adv_luks_rec]='recomendado'
+S[es:luks_why]='recomendado: si pierdes o te roban esta computadora, nadie puede leer tus archivos'
 S[es:t_luks]='Cifrar este disco'
 S[es:luks_yes]='Sí — se pedirá una contraseña en cada arranque'
 S[es:luks_no]='No'
@@ -643,6 +647,8 @@ S[fr:adv_dual]='Dual-Boot'
 S[fr:adv_back]='Retour'
 S[fr:adv_soon]='pas encore dans cette version'
 S[fr:adv_luks_bios]='demande une machine UEFI ; celle-ci démarre en BIOS'
+S[fr:adv_luks_rec]='recommandé'
+S[fr:luks_why]='recommandé : si cet ordinateur est perdu ou volé, personne ne peut lire vos fichiers'
 S[fr:t_luks]='Chiffrer ce disque'
 S[fr:luks_yes]='Oui — un mot de passe sera demandé à chaque démarrage'
 S[fr:luks_no]='Non'
@@ -723,6 +729,8 @@ S[de:adv_dual]='Dual-Boot'
 S[de:adv_back]='Zurück'
 S[de:adv_soon]='in dieser Version noch nicht'
 S[de:adv_luks_bios]='braucht einen UEFI-Rechner; dieser startet mit BIOS'
+S[de:adv_luks_rec]='empfohlen'
+S[de:luks_why]='empfohlen: geht dieser Computer verloren oder wird er gestohlen, kann niemand deine Dateien lesen'
 S[de:t_luks]='Diesen Datenträger verschlüsseln'
 S[de:luks_yes]='Ja — bei jedem Start wird ein Passwort abgefragt'
 S[de:luks_no]='Nein'
@@ -803,6 +811,8 @@ S[it:adv_dual]='Dual-Boot'
 S[it:adv_back]='Indietro'
 S[it:adv_soon]='non ancora in questa versione'
 S[it:adv_luks_bios]='richiede una macchina UEFI; questa si avvia con il BIOS'
+S[it:adv_luks_rec]='consigliato'
+S[it:luks_why]='consigliato: se questo computer viene perso o rubato, nessuno può leggere i tuoi file'
 S[it:t_luks]='Cifra questo disco'
 S[it:luks_yes]='Sì — a ogni avvio verrà chiesta una password'
 S[it:luks_no]='No'
@@ -883,6 +893,8 @@ S[pt:adv_dual]='Dual-Boot'
 S[pt:adv_back]='Voltar'
 S[pt:adv_soon]='ainda não nesta versão'
 S[pt:adv_luks_bios]='precisa de uma máquina UEFI; esta arranca com BIOS'
+S[pt:adv_luks_rec]='recomendado'
+S[pt:luks_why]='recomendado: se este computador for perdido ou roubado, ninguém consegue ler seus arquivos'
 S[pt:t_luks]='Cifrar este disco'
 S[pt:luks_yes]='Sim — será pedida uma palavra-passe em cada arranque'
 S[pt:luks_no]='Não'
@@ -2669,6 +2681,9 @@ step_advanced() {
     # choice, so its state stands out on the row that carries it.
     [ "$LUKS" = yes ] && luks_row="$luks_row — ${C_RED}$(t luks_on)${NORM}"
     [ "$FIRMWARE" = bios ] && luks_row="$luks_row — ${C_DIM}$(t adv_luks_bios)${NORM}"
+    # Recommended, not the default (Max, 2026-11-25: "we will recommend it
+    # but not put it as default"): said quietly where the choice is.
+    [ "$FIRMWARE" != bios ] && [ "$LUKS" != yes ] && luks_row="$luks_row — ${C_DIM}$(t adv_luks_rec)${NORM}"
     # Order per Max, 2026-09-05. Not by how finished they are — dual boot
     # and partition installs are the two that are not built — but by how
     # a person thinks about the disk: what else is on it, then which part
@@ -2712,7 +2727,7 @@ step_luks() {
   PICK_NAME=("$(t luks_yes)" "$(t luks_no)")
   PICK_HAY=(" yes si sí oui ja sim encrypt cifrar chiffrer verschl cifra"
             " no non nein não")
-  PICK_NOUN=$(t l_luks); PICK_TITLE=$(t t_luks)
+  PICK_NOUN=$(t l_luks); PICK_TITLE="$(t t_luks) — $(t luks_why)"
   SEED=1                         # No — see the note above
   QUERY=''
   pick || return 1

@@ -48,7 +48,14 @@ pkgs.testers.runNixOSTest {
       standard.home.hyprlandExtra = "hl.config({ debug = { disable_logs = false } })";
     };
     virtualisation.graphics = false;
-    virtualisation.qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
+    virtualisation.qemu.options = [
+      "-vga none" "-device virtio-gpu-pci"
+      # USB to plug things into while locked (device_add at run time): a
+      # controller, a network adapter's link, a stick's (empty) disk.
+      "-device qemu-xhci,id=xhci"
+      "-netdev user,id=usbnet0"
+      "-blockdev driver=null-co,node-name=stick0,size=67108864,read-zeroes=on"
+    ];
     virtualisation.forwardPorts = lib.mkForce [ ];
     networking.hostName = lib.mkForce "machine";
     boot.consoleLogLevel = lib.mkForce 7;
@@ -345,6 +352,78 @@ pkgs.testers.runNixOSTest {
           machine.fail(countdown_up)
           unlock()
 
+      usb_devices = "for d in /sys/bus/usb/devices/*; do [ -e $d/idVendor ] && readlink -f $d; done | sort"
+
+      def plug(qemu_device):
+          """device_add one; the sysfs folder of what came up."""
+          before = set(machine.succeed(usb_devices).split())
+          machine.send_monitor_command("device_add " + qemu_device)
+          for _ in range(30):
+              machine.sleep(1)
+              new = set(machine.succeed(usb_devices).split()) - before
+              if new:
+                  machine.sleep(2)
+                  return new.pop()
+          raise Exception("nothing came up for " + qemu_device)
+
+      def authorized(dev):
+          return machine.succeed("cat " + dev + "/authorized").strip()
+
+      with subtest("locked, a USB network adapter or stick plugged in waits; a keyboard connects; after the unlock it stays out and the owner is told"):
+          nets_before = machine.succeed("ls /sys/class/net | wc -l").strip()
+          super_l()
+          # The lock screen told logind, and every bus brings new devices up unauthorized.
+          machine.wait_until_succeeds("s=$(loginctl show-user ${owner} -p Display --value) && loginctl show-session $s -p LockedHint --value | grep -qx yes", timeout=30)
+          machine.wait_until_succeeds("test -e /run/golem/usb-lock/locked && ! grep -qvx 0 /sys/bus/usb/devices/usb*/authorized_default", timeout=30)
+          net = plug("usb-net,netdev=usbnet0,id=usbnet,bus=xhci.0")
+          stick = plug("usb-storage,drive=stick0,id=stick,bus=xhci.0")
+          kbd = plug("usb-kbd,id=kbd2,bus=xhci.0")
+          assert authorized(net) == "0", "the network adapter connected while locked"
+          assert authorized(stick) == "0", "the stick connected while locked"
+          assert authorized(kbd) == "1", "the keyboard did not connect while locked"
+          assert machine.succeed("ls /sys/class/net | wc -l").strip() == nets_before, "a network interface came up while locked"
+          print(machine.succeed("journalctl -u golem-usb-lock -b -o cat | tail -6"))
+          unlock()
+          machine.wait_until_succeeds("! grep -qvx 1 /sys/bus/usb/devices/usb*/authorized_default", timeout=30)
+          machine.wait_until_succeeds("test ! -e /run/golem/usb-lock/locked && test ! -e /run/golem/usb-lock/left-out", timeout=30)
+          # Never by itself after the unlock.
+          machine.sleep(3)
+          assert authorized(net) == "0" and authorized(stick) == "0"
+          print(machine.succeed("journalctl -b -o cat -t golem-usb-lock | tail -6"))
+          machine.succeed("journalctl -b -o cat -t golem-usb-lock | grep -q 'left out: plugged in while the screen was locked'")
+          machine.succeed("journalctl -b -o cat -t golem-usb-lock | grep -q 'connected: a keyboard'")
+          # The owner was told, a notification a device left out.
+          machine.wait_until_succeeds("journalctl -b -o cat -u golem-usb-lock | grep -c 'told the owner:' | grep -qx 2", timeout=30)
+          # Plugged in again, with the screen open: it works.
+          machine.send_monitor_command("device_del usbnet")
+          machine.sleep(3)
+          net = plug("usb-net,netdev=usbnet0,id=usbnet,bus=xhci.0")
+          assert authorized(net) == "1"
+          machine.wait_until_succeeds("test $(ls /sys/class/net | wc -l) -gt " + nets_before, timeout=30)
+          machine.send_monitor_command("device_del usbnet")
+          machine.send_monitor_command("device_del stick")
+          machine.send_monitor_command("device_del kbd2")
+
+      with subtest("unlock with your phone: refused until the password was typed once since the start, then it opens"):
+          # (What the phone's KDE Connect runs: `lock --phone`.)
+          desk = "runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) HYPRLAND_INSTANCE_SIGNATURE=$(" + live_sig + ") /etc/profiles/per-user/${owner}/bin/lock --phone"
+          super_l()
+          machine.succeed("test -e " + run + "/password-since-start")   # the login's password
+          machine.succeed("mv " + run + "/password-since-start /tmp/pss.keep")
+          rc, out = machine.execute(desk + " 2>&1")
+          print(out)
+          assert rc == 1, "lock --phone without the password since the start: exit " + str(rc)
+          machine.sleep(3)
+          assert hypr("locked") == "true", "the phone opened the screen before any password since the start"
+          machine.succeed("mv /tmp/pss.keep " + run + "/password-since-start")
+          # As KDE Connect runs it after a desktop crash: the signature of a
+          # desktop that is gone (a user service keeps the one it started with).
+          machine.succeed(desk.replace("$(" + live_sig + ")", "0000deaddesktop_1_1"))
+          machine.wait_until_fails(lock, timeout=30)
+          machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
+          # Opened by the phone, not the password: the keys came back too.
+          assert hypr("submap") == "default"
+
       with subtest("the owner's choice for the start (Controls) is followed; a desktop coming back always asks"):
           settings = "/home/${owner}/.config/golem/settings.json"
           machine.succeed(asowner % "mkdir -p ~/.config/golem; test -e ~/.config/golem/settings.json || echo {} > ~/.config/golem/settings.json")
@@ -405,8 +484,14 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_succeeds(lock, timeout=120)
           # The lock screen up is the NEW desktop's.
           p = pid_of_lock()
-          machine.succeed("tr '\\0' '\\n' < /proc/" + p + "/environ | grep -qx HYPRLAND_INSTANCE_SIGNATURE=" + new_sig)
+          rc, _ = machine.execute("tr '\\0' '\\n' < /proc/" + p + "/environ | grep -qx HYPRLAND_INSTANCE_SIGNATURE=" + new_sig)
+          if rc != 0:
+              print(machine.execute("for q in $(pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'); do echo \"== $q parent $(ps -o ppid= $q)\"; tr '\\0' '\\n' < /proc/$q/environ | grep -E '^(HYPRLAND_INSTANCE_SIGNATURE|WAYLAND_DISPLAY)='; done; pgrep -u ${owner} -af '/bin/lock( |$)'; cat " + run + "/lock.died.log 2>/dev/null | tail -5")[1])
+          assert rc == 0, "the lock screen up is not the new desktop's"
           machine.sleep(10)
+          # The session still says locked (the USB lock follows it): nothing
+          # of the dead desktop cleared it.
+          machine.succeed("s=$(loginctl show-user ${owner} -p Display --value) && test \"$(loginctl show-session $s -p LockedHint --value)\" = yes")
           loops = machine.succeed("pgrep -u ${owner} -f '/bin/lock( |$)' | wc -l").strip()
           assert loops == "1", "lock loops running: " + loops
           assert hypr("submap") == "login", hypr("submap")

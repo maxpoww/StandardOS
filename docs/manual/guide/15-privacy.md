@@ -24,6 +24,7 @@ None of these carries anything about you. The waves that spread updates over a w
 - If the desktop ever has to restart by itself, it always comes back locked.
 - Every sleep locks the screen first — closing the lid, the power key's pills, a nearly empty battery — even with **Keep awake** on. Waking up never shows your desktop.
 - If the lock screen itself ever stops, a new one takes its place at once: the screen stays locked.
+- While the screen is locked, only a keyboard or a mouse plugged in works. A memory stick, a network adapter or anything else waits until you plug it in again with the screen open.
 - After ten wrong passwords the lock screen stops asking for ten minutes, and shows how long is left. Whoever is guessing gets nowhere faster by restarting the computer or switching to another screen: the count is the same everywhere and is kept.
 - Your password also opens your **keyring**, where apps keep the passwords you save in them. It opens only after the lock screen accepted your password.
 - Change your password in **Controls → Your account**.

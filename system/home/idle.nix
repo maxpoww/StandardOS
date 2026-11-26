@@ -287,29 +287,54 @@ let
       fi
     fi
 
-    # A lock screen of this desktop is up.
-    ours() {
+    # The lock screens of this desktop (their pids).
+    ours_pids() {
       local p kv
       for p in $(${pkgs.procps}/bin/pgrep -u "$uid" -x 'hyprlock|\.hyprlock-wrapp'); do
-        [ -n "$sig" ] || return 0
+        if [ -z "$sig" ]; then echo "$p"; continue; fi
         while IFS= read -r -d "" kv; do
-          [ "$kv" = "HYPRLAND_INSTANCE_SIGNATURE=$sig" ] && return 0
+          [ "$kv" = "HYPRLAND_INSTANCE_SIGNATURE=$sig" ] && { echo "$p"; break; }
         done 2>/dev/null < "/proc/$p/environ"
       done
-      return 1
     }
+    # A lock screen of this desktop is up.
+    ours() { [ -n "$(ours_pids)" ]; }
     # This desktop is still there: the pid in its lock file lives. (Hyprland
     # writes that file a moment AFTER its first frame, which is when it starts
     # this: until then its socket stands for it.)
+    # A compositor that crashed is a ZOMBIE for a moment (kill -0 still
+    # says yes): a lock screen started then reaches the NEXT desktop, which
+    # takes the same Wayland socket name (the lock test caught it: two lock
+    # loops, and the dead one's end cleared the session's locked hint).
     alive() {
-      local pid dir="''${XDG_RUNTIME_DIR:-/run/user/$uid}/hypr/$sig"
+      local pid st dir="''${XDG_RUNTIME_DIR:-/run/user/$uid}/hypr/$sig"
       [ -n "$sig" ] || return 0
       if read -r pid 2>/dev/null < "$dir/hyprland.lock"; then
-        kill -0 "$pid" 2>/dev/null
-        return
+        st=$(< "/proc/$pid/stat") 2>/dev/null || return 1
+        st=''${st##*) }
+        case "''${st%% *}" in Z | X) return 1 ;; esac
+        return 0
       fi
       [ -S "$dir/.socket.sock" ]
     }
+
+    # UNLOCK WITH YOUR PHONE (Controls → Lock screen, a phone at a time; the
+    # phone's KDE Connect runs this: its "Unlock this computer" command).
+    # Only once the password has been typed since the computer started: a
+    # computer taken switched off, with the phone, still asks for it. The
+    # unlock is the lock screen's own signal (SIGUSR1).
+    if [ "''${1:-}" = --phone ]; then
+      if [ ! -e "$run/password-since-start" ]; then
+        echo "lock: the phone opens the screen only once the password has been typed since the start" >&2
+        exit 1
+      fi
+      # Every lock screen of the owner's, whatever desktop: KDE Connect is a
+      # user service that keeps the desktop it started with, and after a
+      # desktop crash that one is gone.
+      sig=
+      for p in $(ours_pids); do kill -USR1 "$p" 2>/dev/null; done
+      exit 0
+    fi
 
     # ONE AT A TIME, per desktop. Hyprland lets a second lock client take the
     # session over from a LIVE one (allow_session_lock_restore: it only
@@ -397,7 +422,21 @@ let
       fi
     }
 
+    # The session says it is locked, to logind (its LockedHint, which its
+    # owner may set): desktop/usb-lock.nix follows it — while it is true, a
+    # USB device plugged in other than a keyboard, a mouse or a hub waits.
+    hint() {
+      local sid path
+      sid=$(loginctl show-user "$(${pkgs.coreutils}/bin/id -un)" -p Display --value 2>/dev/null) || return 0
+      [ -n "$sid" ] || return 0
+      path=$(busctl --system call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager GetSession s "$sid" 2>/dev/null) || return 0
+      path=''${path#o \"}; path=''${path%\"}
+      busctl --system call org.freedesktop.login1 "$path" org.freedesktop.login1.Session SetLockedHint b "$1" >/dev/null 2>&1 \
+        || echo "lock: logind did not take the session's locked hint ($1)" >&2
+    }
+
     start "$mode"
+    hint true
     while :; do
       watch
       if [ -n "$wpid" ]; then
@@ -435,12 +474,21 @@ let
       ${pkgs.coreutils}/bin/cp -f "$hlog" "$run/lock.died.log" 2>/dev/null
       if [ $((SECONDS - started)) -lt 30 ]; then quick=$((quick + 1)); else quick=0; fi
       ${pkgs.coreutils}/bin/sleep "$([ "$quick" -le 3 ] && echo 0.3 || echo 3)"
+      alive || exit 0     # (gone meanwhile: the next desktop locks itself)
       mode=field
       lockedout && mode=countdown
       start "$mode"
     done
     # (exec ends the script without its EXIT trap: the keys first. And the
     # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
+    # (Not when another lock screen took the session over and holds it: the
+    # USB lock follows this hint.)
+    if ! { ${pkgs.gnugrep}/bin/grep -qF 'onLockFinished called' "$hlog" && [ "$(hyprctl locked 2>/dev/null)" = true ]; }; then
+      hint false
+    fi
+    # Opened with the password (not the signal): from now on a phone may
+    # open it too (--phone above).
+    ${pkgs.gnugrep}/bin/grep -qF 'auth: authenticated' "$hlog" 2>/dev/null && : > "$run/password-since-start"
     [ "$(type -t keys_back)" = function ] && keys_back
     exec 9>&-
     if command -v gnome-keyring-daemon >/dev/null; then

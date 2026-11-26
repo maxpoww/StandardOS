@@ -70,5 +70,7 @@
  "Updates could not be held again yet": "Todavía no se pueden pausar otra vez las actualizaciones",
  "An update comes first": "Antes va una actualización",
  "Too many wrong passwords": "Demasiadas contraseñas incorrectas",
- "Try again in {0}": "Intenta de nuevo en {0}"
+ "Try again in {0}": "Intenta de nuevo en {0}",
+ "A USB device was not connected": "Un dispositivo USB no se conectó",
+ "{0} was plugged in while the screen was locked. To use it, unplug it and plug it in again.": "{0} se conectó mientras la pantalla estaba bloqueada. Para usarlo, desconéctalo y vuelve a conectarlo."
 }
