@@ -14,6 +14,7 @@ Every shortcut of StandardOS, in one place. <kbd>Super</kbd> is the key with the
 | <kbd>Super</kbd>+<kbd>Esc</kbd> | Sleep |
 | <kbd>Super</kbd>+<kbd>E</kbd> | Terminal |
 | <kbd>Super</kbd>+<kbd>F</kbd> | A file manager in the terminal (yazi); Standard Files opens from the box |
+| <kbd>Super</kbd>+<kbd>F11</kbd> | Game Mode: your games, full screen (again: back to the desktop) |
 
 ## Windows
 
