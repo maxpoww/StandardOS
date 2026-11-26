@@ -3,7 +3,7 @@
 # offers, and its configuration file.
 # (On the dev box — standard.home.devCheckout — the dock runs from its live
 # checkout and is not a systemd unit: see ./hyprland.nix's facts.)
-{ config, osConfig, pkgs, lib, ... }:
+{ config, osConfig, pkgs, lib, waverunner, ... }:
 
 let
   dev = config.standard.home.devCheckout;
@@ -26,8 +26,15 @@ let
     fi
     exec "$@"
   '';
+  # ASK GOLEM's gate (the dock's workspace, crates/gate): the Ask card and
+  # Controls → AI run it, the `ai` command too. Only where the system has the
+  # AI (standard.ai.enable, base/ai.nix), and only once the dock's flake
+  # carries it (an older pin has no golem-gate: nothing is added).
+  gates = waverunner.packages.${pkgs.stdenv.hostPlatform.system} or { };
 in
 {
+  home.packages = lib.optional ((osConfig.standard.ai.enable or false) && gates ? golem-gate) gates.golem-gate;
+
   # Tell systemd-oomd (enabled at the system level for the low-RAM freeze
   # guard) to never pick the dock daemon as its victim under memory pressure —
   # it should reap the runaway app instead. This lives here, not in

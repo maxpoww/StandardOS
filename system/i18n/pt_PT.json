@@ -81,5 +81,7 @@
  "The desktop crashed several times in a row": "O ambiente de trabalho falhou várias vezes seguidas",
  "You asked": "Pediu-o",
  "Finished setting up this computer": "Terminou de preparar este computador",
- "It starts at the next restart": "Começa no próximo reinício"
+ "It starts at the next restart": "Começa no próximo reinício",
+ "Downloaded the AI model {0}": "Modelo de IA {0} transferido",
+ "The AI model {0} did not match its fingerprint and was thrown away": "O modelo de IA {0} não correspondia à sua impressão digital e foi descartado"
 }
