@@ -235,7 +235,11 @@ in
         RuntimeDirectory = "golem-model";
         RuntimeDirectoryMode = "0755";
         UMask = "0077";
-        Environment = [ "HOME=/var/empty" "LLAMA_OFFLINE=1" ];
+        # Its one writable place: the graphics driver's shader cache (else
+        # every start compiles the shaders again).
+        CacheDirectory = "golem-model";
+        CacheDirectoryMode = "0700";
+        Environment = [ "HOME=/var/empty" "LLAMA_OFFLINE=1" "XDG_CACHE_HOME=/var/cache/golem-model" ];
         # THE SEAL.
         PrivateNetwork = true;
         RestrictAddressFamilies = [ "AF_UNIX" ];

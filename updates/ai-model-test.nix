@@ -61,6 +61,7 @@ let
     probe("write_etc", lambda: open("/etc/golem-probe", "w").write("x"))
     probe("write_models", lambda: open(os.path.dirname(model) + "/probe", "w").write("x"))
     probe("write_var", lambda: open("/var/lib/probe", "w").write("x"))
+    probe("write_cache", lambda: open(os.environ["XDG_CACHE_HOME"] + "/probe", "w").write("x"))
     report = {"probes": probes, "interfaces": sorted(os.listdir("/sys/class/net")), "argv": args, "uid": os.getuid()}
     print("PROBE " + json.dumps(report), flush=True)
 
@@ -213,6 +214,9 @@ pkgs.testers.runNixOSTest {
         print(json.dumps(report, indent=1))
         assert report["interfaces"] == ["lo"], report["interfaces"]
         assert report["probes"]["read_model"] == "allowed", report
+        # (Its one writable place: the shader cache.)
+        assert report["probes"]["write_cache"] == "allowed", report
+        computer.succeed("stat -c '%U %a' /var/cache/golem-model | grep -x 'golem-model 700'")
         for what in ("read_home", "list_home", "list_golem", "read_golem_secret", "inet_socket",
                      "inet6_socket", "write_etc", "write_models", "write_var"):
             assert report["probes"][what].startswith("denied"), (what, report["probes"][what])
