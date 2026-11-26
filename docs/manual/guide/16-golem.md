@@ -44,6 +44,19 @@ Golem follows seven rules. They are not promises: each one is how the system is 
 
 Golem is one and the same in every StandardOS computer: the same name, the same rules, the same way of telling you things. On each of your computers, it works only for you.
 
+## Ask Golem: AI, off unless you turn it on
+
+StandardOS can answer questions about your computer and about itself with an AI model that runs **on your computer**. It is off, and nothing of it runs, until you turn it on.
+
+- **Turn it on:** your computer must have it installed (`standard.ai.enable = true;` in `/etc/nixos`). Then **Controls → AI** → turn on **Ask Golem**, and **Download** the model (Qwen3.5 4B, about 2.7 GB, from Hugging Face, once). In a terminal: `ai on`, then `ai download`; `ai` alone says how it stands.
+- **Ask:** press **Super+G**, type a question, press Enter; the answer comes in under it. In a terminal: `ai "How do I take a screenshot?"`. The first question after a while takes a few seconds more: the model is woken.
+- **What it can do: only read.** To answer, it may search and read this manual, look at the computer's state (version, updates, disk, battery, network), read a setting, Golem's diary, Golem's notices, the hardware, and search the apps. It cannot change a setting, install, delete or send anything.
+- **Nothing leaves your computer.** The model runs as a service of its own with no network at all and no access to your home folder; only you can talk to it. After two minutes without a question it lets go of the memory it used, and wakes on the next one.
+- **What you asked is kept for you alone:** the questions and which tools answered them, in `~/.local/state/golem/ai-activity.jsonl`. Delete the file whenever you like.
+- **Turn it off:** **Controls → AI**, or `ai off`. The model stops at once.
+
+An AI can be wrong. When an answer matters, check it in this manual.
+
 ## What Golem is not
 
 Golem is not a chatbot and does not read what you do. It does not decide what you should install, watch or write. It does not show you advertising, and it does not need the internet to exist: it lives on your computer and does its work there.

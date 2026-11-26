@@ -9,6 +9,7 @@ Every shortcut of StandardOS, in one place. <kbd>Super</kbd> is the key with the
 | <kbd>Super</kbd> (tap alone) | Open or close the box: apps, search, files, settings |
 | <kbd>Super</kbd>+<kbd>J</kbd> | Fast launch: a quick search for apps only |
 | <kbd>Super</kbd>+<kbd>H</kbd> | Quick controls: find a setting by its name |
+| <kbd>Super</kbd>+<kbd>G</kbd> | Ask Golem: a question answered on this computer (when AI is on: see [Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on)) |
 | <kbd>Super</kbd>+<kbd>Ctrl</kbd> (tap) | Controls |
 | <kbd>Super</kbd>+<kbd>L</kbd> | Lock the screen |
 | <kbd>Super</kbd>+<kbd>Esc</kbd> | Sleep |
