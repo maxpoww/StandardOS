@@ -510,6 +510,16 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_succeeds(asowner % "systemctl --user is-active hypridle.service", timeout=30)
           machine.succeed("pgrep -u ${owner} -a hypridle | grep -q hypridle-sleep-only.conf")
           machine.wait_until_succeeds("systemd-inhibit --list --no-legend --no-pager | grep hypridle | grep sleep | grep -q delay", timeout=30)
+          # A machine with no idle steps has no ~/.config/hypr/hypridle.conf
+          # (the dev box): hypridle 0.1.7 aborted there even with `-c` (a
+          # crash loop, found live 2026-11-26). Without the file, it runs.
+          machine.succeed(asowner % "mv ~/.config/hypr/hypridle.conf ~/hypridle.conf.away")
+          machine.succeed(asowner % "systemctl --user restart hypridle.service")
+          machine.sleep(12)
+          machine.succeed(asowner % "systemctl --user is-active hypridle.service")
+          assert machine.succeed(asowner % "systemctl --user show hypridle.service -p NRestarts --value").strip() == "0", "hypridle restarts with no default file"
+          machine.wait_until_succeeds("systemd-inhibit --list --no-legend --no-pager | grep hypridle | grep sleep | grep -q delay", timeout=30)
+          machine.succeed(asowner % "mv ~/hypridle.conf.away ~/.config/hypr/hypridle.conf")
 
       # LAST: the test driver's line into the VM does not come back from a
       # sleep (the VM does: "PM: suspend exit"), so what follows is read off
