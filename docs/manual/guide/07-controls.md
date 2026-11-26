@@ -64,7 +64,7 @@ Most daily switches do not need Controls at all. The gear's box has:
 | **Power mode** | Saver, Balanced or Performance. By default: Performance on the charger, Balanced on battery. |
 | **Battery** | Its state and health, *Save battery when low*, *Stop charging at 80 %* (on computers that allow it), what uses the most power. |
 | **Sleep** | When the screen turns off and when the computer sleeps if left alone; whether closing the lid does nothing. |
-| **Games** | The boost: when a game fills the screen, Performance, notifications held (urgent ones still show) and the desktop's effects paused, all back when it ends. Off until you choose it. Also whether Golem's updates wait while a game or a film fills the screen. |
+| **Games** | The boost: when a game fills the screen, Performance, notifications held (urgent ones still show) and the desktop's effects paused, all back when it ends. Off until you choose it. Also whether Golem's updates wait while a game or a film fills the screen, and **Open Game Mode** (see [Game Mode](#guide-apps--game-mode)). |
 
 ### You and your security
 
