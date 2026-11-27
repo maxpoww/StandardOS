@@ -452,9 +452,14 @@ let
     quick=0 hl= wpid= mode=field
     lockedout && mode=countdown
 
-    # Start the lock screen of a mode: $hl, its log in $hlog. Locking at once
-    # (--immediate-render): it no longer waits up to 2 s for a picture of the
-    # screen to fade in from (the start's open window, 3.4 → s in the test VM).
+    # Start the lock screen of a mode: $hl, its log in $hlog. It locks once its
+    # pictures are in (the wallpaper, the desktop's, the face; 2 s at most),
+    # so its first frame is whole — with --immediate-render it locked on a
+    # black frame and the pictures came after (Max, 2026-11-27: the lock's
+    # comings and goings were "no good"). It no longer waits for a picture of
+    # the screen to fade in from: there is no fade (animations off), which was
+    # what --immediate-render had skipped (2 s; the start's open window, 3.4 s
+    # in the test VM).
     start() {
       local bin conf=()
       bin=$(command -v hyprlock) || bin=${hyprlockPkg}/bin/hyprlock
@@ -472,7 +477,7 @@ let
         [ "$quick" -ge 2 ] && conf=(-c ${plainLockConf})
         hlog=$log
       fi
-      ${pkgs.coreutils}/bin/stdbuf -oL -eL "$bin" --immediate-render "''${conf[@]}" > "$hlog" 2>&1 &
+      ${pkgs.coreutils}/bin/stdbuf -oL -eL "$bin" "''${conf[@]}" > "$hlog" 2>&1 &
       hl=$!
       started=$SECONDS
     }
@@ -541,7 +546,7 @@ let
     # rough JPEG: it is blurred anyway; 77 ms for a 3200 × 2000 screen on the
     # dev box, where grim's own scaling took 260–430 ms), taken just before
     # the lock comes up (hyprlock
-    # cannot: Golem locks at once, --immediate-render, and once locked the
+    # cannot: once locked the
     # desktop can no longer be captured). Not at the login (no desktop yet),
     # not when the session is locked already (a lock screen started again
     # would picture itself): the card stands on the wallpaper then. Kept in

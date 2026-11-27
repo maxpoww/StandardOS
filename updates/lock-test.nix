@@ -518,8 +518,8 @@ pkgs.testers.runNixOSTest {
           unlock()
 
       countdown = "golem-lock-countdown"
-      field_up = "pgrep -u ${owner} -f 'hyprlock --immediate-render$|hyprlock --immediate-render -c .*hyprlock-(plain|fingerprint).conf'"
-      countdown_up = "pgrep -u ${owner} -f 'hyprlock --immediate-render -c .*hyprlock-countdown.conf'"
+      field_up = "pgrep -u ${owner} -f '/bin/hyprlock$|/bin/hyprlock -c .*hyprlock-(plain|fingerprint).conf'"
+      countdown_up = "pgrep -u ${owner} -f '/bin/hyprlock -c .*hyprlock-countdown.conf'"
 
       def wrong(n):
           for _ in range(n):
