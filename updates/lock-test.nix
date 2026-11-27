@@ -365,6 +365,8 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_succeeds("grep -q 'Caps Lock' " + run + "/lock/caps", timeout=10)
           machine.send_key("caps_lock")
           machine.wait_until_succeeds("! test -s " + run + "/lock/caps", timeout=10)
+          # No animation (no fade in or out, so no picture of the screen for one).
+          machine.succeed("grep -q 'Skipping screencopy' " + run + "/lock.log")
           # The file labels are hyprlock's own reading: no program a second.
           lp = pid_of_lock()
           kids = machine.succeed("{ ps -o pid= --ppid " + lp + " || true; } | wc -l").strip()
