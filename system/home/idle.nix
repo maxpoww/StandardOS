@@ -244,11 +244,17 @@ let
   # dev box 2026-11-27), and on a dark one it is not seen.
   halo = { shadow_passes = 2; shadow_size = 4; shadow_color = "rgba(00000080)"; shadow_boost = 1.0; };
   standardLabel = l: { monitor = ""; color = "$golem_ink"; halign = "center"; valign = "center"; } // halo // l;
+  # The account's picture: `~/.face` (what Controls → Users sets), else a
+  # quiet figure (every desktop shows one; the MacBook had a hole there),
+  # through a link `lock` makes before each lock screen.
+  defaultFace = pkgs.runCommand "golem-lock-face.png" { nativeBuildInputs = [ pkgs.librsvg ]; } ''
+    rsvg-convert -w 152 -h 152 ${./lock-face.svg} -o $out
+  '';
+  lockFace = "${config.home.homeDirectory}/.cache/golem/lock-face";
   standardImages = [{
     monitor = "";
-    # The account's picture (`~/.face`, what Controls → Users sets; none:
-    # hyprlock draws nothing there), round, a hair of a ring.
-    path = "${config.home.homeDirectory}/.face";
+    # Round, a hair of a ring.
+    path = lockFace;
     size = 76;
     rounding = -1;
     border_size = 1;
@@ -493,6 +499,13 @@ let
         || echo "lock: logind did not take the session's locked hint ($1)" >&2
     }
 
+    # The account's picture, or the quiet figure (standardImages above).
+    ${pkgs.coreutils}/bin/mkdir -p "$HOME/.cache/golem"
+    if [ -s "$HOME/.face" ]; then
+      ${pkgs.coreutils}/bin/ln -sfn "$HOME/.face" "${lockFace}"
+    else
+      ${pkgs.coreutils}/bin/ln -sfn ${defaultFace} "${lockFace}"
+    fi
     # What the lock screen shows that changes (golem-lock-feed above), for as
     # long as this runs; it empties its files as it ends.
     ${pkgs.util-linux}/bin/setpriv --pdeathsig TERM -- ${golemLockFeed} 9>&- 2>> "$run/lock-feed.log" &

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="152" viewBox="0 0 152 152">
+  <!-- Golem's lock screen: the account's picture when it has none (~/.face).
+       A quiet figure on a faint ground; hyprlock rounds it. -->
+  <rect width="152" height="152" fill="#ffffff" fill-opacity="0.10"/>
+  <circle cx="76" cy="60" r="23" fill="#ebebeb" fill-opacity="0.62"/>
+  <path d="M30 140 C30 108 50 94 76 94 C102 94 122 108 122 140 Z" fill="#ebebeb" fill-opacity="0.62"/>
+</svg>

@@ -337,6 +337,10 @@ pkgs.testers.runNixOSTest {
           assert today in day, ("the day is not today", day, today)
           gecos = machine.succeed("getent passwd ${owner} | cut -d: -f5 | cut -d, -f1").strip()
           assert part("name") == (gecos or "${owner}"), ("whose computer", part("name"), gecos)
+          # The account's picture: ~/.face, else the quiet figure.
+          face = machine.succeed("readlink /home/${owner}/.cache/golem/lock-face").strip()
+          has_face = machine.execute("test -s /home/${owner}/.face")[0] == 0
+          assert face.endswith("/.face") if has_face else face.endswith("golem-lock-face.png"), face
           print("status:", part("status"))
           assert "\U000F0200" in part("status"), ("the cable's sign is not there", part("status"))
           assert part("caps") == ""
