@@ -431,7 +431,9 @@ pkgs.testers.runNixOSTest {
           machine.succeed("cp /tmp/theme.keep2 " + theme)
 
       with subtest("where fprintd is, the fingerprint stands beside the field: the password still opens it, a finger enrolled opens it, another does not"):
-          machine.fail("grep -q fprintd /etc/pam.d/hyprlock")
+          # (Nowhere a session is opened: a finger opens the lock screen only,
+          # hardware/fingerprint.nix; the text login keeps to the password.)
+          machine.fail("grep -q fprintd /etc/pam.d/hyprlock /etc/pam.d/login /etc/pam.d/greetd")
           super_l()
           machine.succeed("pgrep -u ${owner} -f 'hyprlock.*hyprlock-fingerprint.conf'")
           unlock()
