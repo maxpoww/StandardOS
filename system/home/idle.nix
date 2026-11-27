@@ -797,6 +797,9 @@ let
   standardSettings = lockSettings // {
     label = lockSettings.label ++ map standardLabel standardLabels;
     image = standardImages;
+    # The pointer shows: the music's buttons and Sleep are clicked here (every
+    # desktop's lock screen shows it).
+    general = lockSettings.general // { hide_cursor = false; };
   };
   # THE FINGERPRINT (the Standard's "other ways in"): hyprlock's own, beside
   # the field (not PAM's, which asks for a finger BEFORE the password:
