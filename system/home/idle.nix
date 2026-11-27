@@ -113,7 +113,7 @@ let
         text = "cmd[update:60000] ${golemLockCountdown}/bin/golem-lock-countdown --why";
         font_size = 14;
         color = "$golem_ink";
-        position = "0, -44";
+        position = "0, -36";
         halign = "center";
         valign = "center";
       }
@@ -123,7 +123,7 @@ let
         text = "cmd[update:1000] ${golemLockCountdown}/bin/golem-lock-countdown";
         font_size = 20;
         color = "$golem_danger";
-        position = "0, -76";
+        position = "0, -70";
         halign = "center";
         valign = "center";
       }
@@ -257,9 +257,9 @@ let
     { show = "rest"; text = "<span alpha='55%'>$golem_hint</span>"; font_size = 13; position = "0, 60"; valign = "bottom"; }
     # auth
     { show = "auth"; text = "$golem_time"; font_size = 40; font_family = "DejaVu Sans ExtraLight"; position = "0, -90"; valign = "top"; }
-    { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 15; position = "0, 8"; }
-    { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -96"; }
-    { show = "auth"; text = "$FPRINTPROMPT"; font_size = 13; position = "0, -120"; }
+    { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 15; position = "0, 12"; }
+    { show = "auth"; text = "$FPRINTPROMPT"; font_size = 13; position = "0, -86"; }
+    { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -106"; }
     # always
     { text = "file[update:5000] ${feedPart "status"}"; font_size = 14; position = "-28, -18"; halign = "right"; valign = "top"; }
     # (Sleep, not restart: a restart from here would end the owner's open work.)
@@ -286,7 +286,7 @@ let
     rounding = -1;
     border_size = 1;
     border_color = "rgba(ffffff38)";
-    position = "0, 58";
+    position = "0, 62";
     halign = "center";
     valign = "center";
   }];
@@ -890,7 +890,7 @@ let
         color = "rgba(00000000)";
         blur_passes = 3;
         blur_size = 10;
-        brightness = 0.72;
+        brightness = 0.84;
         vibrancy = 0.12;
         noise = 0.01;
         zindex = -2;
@@ -898,14 +898,14 @@ let
     ];
     shape = lockSettings.shape ++ [
       # The card's ground a little dimmer, whatever is under it.
-      { monitor = ""; show = "auth"; size = "100%, 100%"; position = "0, 0"; color = "rgba(00000030)"; halign = "center"; valign = "center"; zindex = -1; }
+      { monitor = ""; show = "auth"; size = "100%, 100%"; position = "0, 0"; color = "rgba(00000020)"; halign = "center"; valign = "center"; zindex = -1; }
       # The card: the dock boxes' material (the palette's surface, see
       # through), a hair of an edge, the corners from Rounded corners.
       {
         monitor = "";
         show = "auth";
-        size = "400, 262";
-        position = "0, -14";
+        size = "400, 236";
+        position = "0, 0";
         color = "$golem_card";
         rounding = "$golem_card_rounding";
         border_size = 1;
@@ -917,7 +917,7 @@ let
     input-field = [((builtins.head lockSettings.input-field) // {
       show = "auth";
       size = "300, 40";
-      position = "0, -50";
+      position = "0, -42";
       # (In the card it is always there: the card IS the place to type.)
       fade_on_empty = false;
     })];

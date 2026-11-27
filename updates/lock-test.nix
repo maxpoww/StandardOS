@@ -345,12 +345,8 @@ pkgs.testers.runNixOSTest {
           assert face.endswith("/.face") if has_face else face.endswith("golem-lock-face.png"), face
           print("status:", part("status"))
           assert "\U000F0200" in part("status"), ("the cable's sign is not there", part("status"))
-          assert part("caps") == ""
-          machine.send_key("caps_lock")
-          machine.wait_until_succeeds("grep -q 'Caps Lock' " + run + "/lock/caps", timeout=10)
-          machine.send_key("caps_lock")
-          machine.wait_until_succeeds("! test -s " + run + "/lock/caps", timeout=10)
-          # The clock is drawn (its time through the dock's variable, `$golem_time`).
+          # The curtain's clock is drawn (its time through the dock's variable,
+          # `$golem_time`); before any key (a key brings the card).
           import os, tempfile
           shot = os.path.join(tempfile.gettempdir(), "lock-clock.ppm")
           machine.send_monitor_command("screendump " + shot)
@@ -364,6 +360,11 @@ pkgs.testers.runNixOSTest {
                   i = (y * w + x) * 3
                   lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
           assert lit > 150, ("no clock on the curtain", lit)
+          assert part("caps") == ""
+          machine.send_key("caps_lock")
+          machine.wait_until_succeeds("grep -q 'Caps Lock' " + run + "/lock/caps", timeout=10)
+          machine.send_key("caps_lock")
+          machine.wait_until_succeeds("! test -s " + run + "/lock/caps", timeout=10)
           # The file labels are hyprlock's own reading: no program a second.
           lp = pid_of_lock()
           kids = machine.succeed("{ ps -o pid= --ppid " + lp + " || true; } | wc -l").strip()
