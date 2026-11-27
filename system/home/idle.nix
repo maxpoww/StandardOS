@@ -652,6 +652,13 @@ let
     # hyprlock's own pill (-1); the dock's file says 0 while every corner
     # is off (2026-11-19, Max: "hacé los casos de golem").
     "$golem_rounding" = "-1";
+    # THE BACKGROUND (Controls → Lock screen; Max, 2026-11-26: "the same BG
+    # as on the desktop"): the dock writes the picture the desktop shows and
+    # the veil the desktop lays over it. None here: the palette's ground (and
+    # hyprlock draws that colour by itself for a picture it cannot read, so a
+    # bad file never stops a lock; the plain screen below never has one).
+    "$golem_wallpaper" = "";
+    "$golem_veil" = "rgba(00000000)";
     source = [ "${config.home.homeDirectory}/.local/state/golem/theme/hyprlock.conf" ];
     general = {
       hide_cursor = true;
@@ -659,7 +666,19 @@ let
     };
     background = [{
       monitor = "";
+      path = "$golem_wallpaper";
       color = "$golem_bg";
+      zindex = -2;
+    }];
+    # The desktop's veil over the picture (Lighting), under every word.
+    shape = [{
+      monitor = "";
+      size = "100%, 100%";
+      position = "0, 0";
+      color = "$golem_veil";
+      halign = "center";
+      valign = "center";
+      zindex = -1;
     }];
     label = [{
       monitor = "";

@@ -246,6 +246,40 @@ pkgs.testers.runNixOSTest {
           unlock()
           machine.succeed("cp /tmp/theme.keep " + theme)
 
+      with subtest("the lock screen stands on the wallpaper the dock wrote, under its veil; a missing one is the palette's ground"):
+          import os, tempfile
+          theme = "/home/${owner}/.local/state/golem/theme/hyprlock.conf"
+          machine.succeed("cp " + theme + " /tmp/theme.keep")
+          # A solid red picture, 16 x 16 (no tools in the VM: its bytes here).
+          machine.succeed("echo iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mN4JidHEmIY1TCqYfhqAAD1FCIQPrrBgQAAAABJRU5ErkJggg== | base64 -d > /home/${owner}/wall.png && chown ${owner} /home/${owner}/wall.png")
+          def colour_left():
+              # The screen as QEMU has it, read at the left edge's middle (no
+              # word or field there): (r, g, b).
+              shot = os.path.join(tempfile.gettempdir(), "lock-bg.ppm")
+              machine.send_monitor_command("screendump " + shot)
+              data = open(shot, "rb").read()
+              parts = data.split(b"\n", 3)
+              w, h = map(int, parts[1].split())
+              px = parts[3]
+              i = ((h // 2) * w + w // 12) * 3
+              return px[i], px[i + 1], px[i + 2]
+          def locked_on(text):
+              owner_file(theme, text)
+              super_l()
+              machine.sleep(3)
+              c = colour_left()
+              unlock()
+              return c
+          r, g, b = locked_on("$golem_wallpaper = /home/${owner}/wall.png\n$golem_veil = rgba(00000000)\n")
+          assert r > 200 and g < 70 and b < 70, ("the wallpaper is not on the lock screen", (r, g, b))
+          r, g, b = locked_on("$golem_wallpaper = /home/${owner}/wall.png\n$golem_veil = rgba(00000080)\n")
+          assert 90 < r < 150 and g < 40, ("the veil is not over it", (r, g, b))
+          # A picture that is gone: the palette's ground, and it still opens.
+          r, g, b = locked_on("$golem_wallpaper = /home/${owner}/gone.png\n")
+          assert r < 60 and g < 60 and b < 60, ("a missing wallpaper did not fall back to the ground", (r, g, b))
+          machine.fail("pgrep -u ${owner} -f 'hyprlock.*hyprlock-plain.conf'")
+          machine.succeed("cp /tmp/theme.keep " + theme)
+
       with subtest("a switch to a newer system while locked: a new lock screen, still locked"):
           super_l()
           old = pid_of_lock()
