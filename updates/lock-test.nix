@@ -450,7 +450,7 @@ pkgs.testers.runNixOSTest {
               px = hdr[3]
               return [px[((h // 2 + dy) * w + w // 2 + dx) * 3 + c] for dy in range(-100, 100, 8) for dx in range(-180, 180, 12) for c in range(3)]
           super_l()
-          machine.wait_until_succeeds("ls " + run + "/lock/desktop-*.png", timeout=10)
+          machine.wait_until_succeeds("ls " + run + "/lock/desktop-*.jpg", timeout=10)
           machine.sleep(3)
           assert stage() == "stage: rest", stage()
           rest = centre("rest")
@@ -471,7 +471,7 @@ pkgs.testers.runNixOSTest {
           # The password typed on the curtain: its first key brings the card
           # and counts.
           unlock()
-          machine.wait_until_fails("ls " + run + "/lock/desktop-*.png", timeout=10)
+          machine.wait_until_fails("ls " + run + "/lock/desktop-*.jpg", timeout=10)
 
       with subtest("where fprintd is, the fingerprint stands beside the field: the password still opens it, a finger enrolled opens it, another does not"):
           # (Nowhere a session is opened: a finger opens the lock screen only,

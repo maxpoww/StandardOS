@@ -536,27 +536,29 @@ let
     else
       ${pkgs.coreutils}/bin/ln -sfn ${defaultFace} "${lockFace}"
     fi
-    # THE DESKTOP BEHIND THE CARD: a picture of each screen as it is, a
-    # quarter of its size, taken just before the lock comes up (hyprlock
+    # THE DESKTOP BEHIND THE CARD: a picture of each screen as it is (a
+    # rough JPEG: it is blurred anyway; 77 ms for a 3200 × 2000 screen on the
+    # dev box, where grim's own scaling took 260–430 ms), taken just before
+    # the lock comes up (hyprlock
     # cannot: Golem locks at once, --immediate-render, and once locked the
     # desktop can no longer be captured). Not at the login (no desktop yet),
     # not when the session is locked already (a lock screen started again
     # would picture itself): the card stands on the wallpaper then. Kept in
     # the runtime dir only, and gone at the unlock.
     ${pkgs.coreutils}/bin/mkdir -p "$run/lock"
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.png
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg
     if [ "''${1:-}" != --login ] && [ "$(hyprctl locked 2>/dev/null)" != true ]; then
       shots=()
       for o in $(hyprctl monitors -j 2>/dev/null | ${pkgs.jq}/bin/jq -r '.[].name' 2>/dev/null); do
         case $o in *[!A-Za-z0-9_.-]*) continue ;; esac
-        ${pkgs.coreutils}/bin/timeout 2 ${pkgs.grim}/bin/grim -l 1 -s 0.25 -o "$o" "$run/lock/desktop-$o.png" 9>&- 2>/dev/null &
+        ${pkgs.coreutils}/bin/timeout 2 ${pkgs.grim}/bin/grim -t jpeg -q 30 -o "$o" "$run/lock/desktop-$o.jpg" 9>&- 2>/dev/null &
         shots+=($!)
       done
       [ ''${#shots[@]} -gt 0 ] && wait "''${shots[@]}"
     fi
     # (Gone on every way out, the keymap's hand-back kept: exec below does not
     # run this, the end removes them itself.)
-    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.png; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
+    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
     # What the lock screen shows that changes (golem-lock-feed above), for as
     # long as this runs; it empties its files as it ends.
     ${pkgs.util-linux}/bin/setpriv --pdeathsig TERM -- ${golemLockFeed} 9>&- 2>> "$run/lock-feed.log" &
@@ -614,7 +616,7 @@ let
     done
     kill "$feed" 2>/dev/null
     wait "$feed" 2>/dev/null
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.png
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg
     # (exec ends the script without its EXIT trap: the keys first. And the
     # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
     # (Not when another lock screen took the session over and holds it: the
@@ -878,13 +880,13 @@ let
     background = [
       ((builtins.head lockSettings.background) // { zindex = -3; })
       {
-        # The desktop as it was a moment before the lock (`lock` takes it, a
-        # quarter of its size, into the runtime dir; gone at the unlock).
+        # The desktop as it was a moment before the lock (`lock` takes it
+        # into the runtime dir; gone at the unlock).
         # None (the login, a lock screen started again while locked): no
         # picture, nothing drawn — the wallpaper under the dim shows.
         monitor = "";
         show = "auth";
-        path = "golem/lock/desktop-{output}.png";
+        path = "golem/lock/desktop-{output}.jpg";
         color = "rgba(00000000)";
         blur_passes = 3;
         blur_size = 10;
