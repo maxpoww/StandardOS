@@ -46,6 +46,8 @@ pkgs.testers.runNixOSTest {
     standard.lockout.seconds = 45;
     # fprintd, with no reader: the lock screen with the fingerprint beside
     # the field must still open with the password.
+    # (The weather's degrees follow the zone's country: Celsius here.)
+    time.timeZone = lib.mkForce "America/Argentina/Buenos_Aires";
     services.fprintd.enable = true;
     # Its reader: libfprint's virtual one, fed through a socket by the test.
     systemd.services.fprintd.environment.FP_VIRTUAL_DEVICE = "/run/fp-virtual.sock";
@@ -426,9 +428,10 @@ pkgs.testers.runNixOSTest {
           assert part("weather") == "", "the weather shows with its switch off"
           unlock()
           # Switched on (the dock's line), with a reading kept from before:
-          # shown at once; no network here, so nothing new is asked.
+          # shown at once; no network here, so nothing new is asked. (Degrees
+          # of the zone's country: Buenos Aires, below — Celsius.)
           machine.succeed("echo '$golem_lock_weather = 1' >> " + theme)
-          machine.succeed("mkdir -p /home/${owner}/.cache/golem && printf '18\\t3\\t1\\t%s\\n' $(date +%s) > /home/${owner}/.cache/golem/lock-weather && chown -R ${owner}: /home/${owner}/.cache/golem")
+          machine.succeed("mkdir -p /home/${owner}/.cache/golem && printf '18\\t3\\t1\\t%s\\tcelsius\\n' $(date +%s) > /home/${owner}/.cache/golem/lock-weather && chown -R ${owner}: /home/${owner}/.cache/golem")
           super_l()
           machine.wait_until_succeeds("grep -q '18°' " + run + "/lock/weather", timeout=15)
           unlock()

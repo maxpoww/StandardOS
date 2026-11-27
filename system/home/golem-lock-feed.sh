@@ -241,30 +241,37 @@ coords() {
     la=$(( d * 100 + m * 100 / 60 ))
     d=$((10#${BASH_REMATCH[5]})) m=$((10#${BASH_REMATCH[6]}))
     lo=$(( d * 100 + m * 100 / 60 ))
-    printf '%s%d.%02d %s%d.%02d' "${BASH_REMATCH[1]/+/}" $((la / 100)) $((la % 100)) "${BASH_REMATCH[4]/+/}" $((lo / 100)) $((lo % 100))
+    printf '%s%d.%02d %s%d.%02d %s' "${BASH_REMATCH[1]/+/}" $((la / 100)) $((la % 100)) "${BASH_REMATCH[4]/+/}" $((lo / 100)) $((lo % 100)) "${cc%%,*}"
     return 0
   fi
   return 1
 }
+# Where, once: the zone's city and its country; the degrees are that
+# country's (Fahrenheit in the United States and the few that use it), not
+# the language's — an owner in Argentina with an English desktop reads °C.
+lat= lon= country= unit=celsius
+if where=$(coords); then
+  read -r lat lon country <<< "$where"
+  case $country in US | PR | GU | VI | AS | MP | UM | LR | BS | BZ | KY | PW | FM | MH) unit=fahrenheit ;; esac
+fi
 weather_ask() {
-  local where lat lon unit=celsius
-  where=$(coords) || return
-  read -r lat lon <<< "$where"
-  case $lang in en_US* | en_LR* | my_MM*) unit=fahrenheit ;; esac
+  [ -n "$lat" ] || return
   mkdir -p "$cache"
   (
     got=$(curl -sf --max-time 8 \
       "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&temperature_unit=$unit" \
       | jq -r '[(.current.temperature_2m | round), .current.weather_code, .current.is_day] | @tsv' 2>/dev/null)
-    [ -n "$got" ] && printf '%s\t%s\n' "$got" "$EPOCHSECONDS" > "$cache/lock-weather.part" \
+    [ -n "$got" ] && printf '%s\t%s\t%s\n' "$got" "$EPOCHSECONDS" "$unit" > "$cache/lock-weather.part" \
       && mv -f "$cache/lock-weather.part" "$cache/lock-weather"
   ) &
 }
 weather() {
   [ "$weather" = 1 ] || { put weather ""; return; }
-  local t c d at=0
-  [ -r "$cache/lock-weather" ] && read -r t c d at < "$cache/lock-weather"
+  local t c d at=0 u=
+  [ -r "$cache/lock-weather" ] && read -r t c d at u < "$cache/lock-weather"
   [[ $at =~ ^[0-9]+$ ]] || at=0
+  # (A reading in other degrees is no reading.)
+  [ "$u" = "$unit" ] || at=0
   # Shown while under three hours old; asked again past thirty minutes.
   if (( EPOCHSECONDS - at < 10800 )); then weather_show; else put weather ""; fi
   if (( EPOCHSECONDS - at >= 1800 && EPOCHSECONDS - weather_at >= 300 )); then
