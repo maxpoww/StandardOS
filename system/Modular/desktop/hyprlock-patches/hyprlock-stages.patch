@@ -1,5 +1,5 @@
 --- a/src/config/ConfigManager.cpp	2026-11-27 21:01:19.157960764 +0000
-+++ b/src/config/ConfigManager.cpp	2026-11-27 21:01:53.050116923 +0000
++++ b/src/config/ConfigManager.cpp	2026-11-27 22:19:33.552733988 +0000
 @@ -242,6 +242,13 @@
      m_config.addConfigValue("general:fractional_scaling", Hyprlang::INT{2});
      m_config.addConfigValue("general:screencopy_mode", Hyprlang::INT{0});
@@ -7,7 +7,7 @@
 +    // GOLEM: THE CURTAIN AND THE CARD. With stages on, a widget's `show` says
 +    // which screen it belongs to: "rest" (the curtain: what you see and click
 +    // while nobody types), "auth" (the card: reached by a key, left by Escape
-+    // or `rest_after` seconds with nothing typed), "always" (both).
++    // or `rest_after` seconds with nothing typed; at once), "always" (both).
 +    m_config.addConfigValue("stages:enabled", Hyprlang::INT{0});
 +    m_config.addConfigValue("stages:start", Hyprlang::STRING{"rest"});
 +    m_config.addConfigValue("stages:rest_after", Hyprlang::INT{10});
@@ -154,8 +154,8 @@
      }
  
 --- a/src/core/hyprlock.hpp	2026-11-27 21:01:19.158173029 +0000
-+++ b/src/core/hyprlock.hpp	2026-11-27 21:01:53.050384921 +0000
-@@ -35,6 +35,16 @@
++++ b/src/core/hyprlock.hpp	2026-11-27 22:19:33.552661368 +0000
+@@ -35,6 +35,15 @@
      void                       unlock();
      bool                       isUnlocked();
  
@@ -166,14 +166,13 @@
 +    bool                       stageAnimating() const;
 +    void                       stageIdleCheck();
 +    bool                                  m_bStageAuth = true;
-+    std::chrono::steady_clock::time_point m_tStageChanged = std::chrono::steady_clock::now() - std::chrono::seconds(10);
 +    std::chrono::steady_clock::time_point m_tLastInput    = std::chrono::steady_clock::now();
 +
      ASP<CTimer>                addTimer(const std::chrono::system_clock::duration& timeout, std::function<void(ASP<CTimer> self, void* data)> cb_, void* data, bool force = false);
      void                       processTimers();
  
 --- a/src/core/hyprlock.cpp	2026-11-27 21:01:19.158151725 +0000
-+++ b/src/core/hyprlock.cpp	2026-11-27 21:01:53.050572386 +0000
++++ b/src/core/hyprlock.cpp	2026-11-27 22:19:33.552402681 +0000
 @@ -352,6 +352,15 @@
      g_pAuth                = makeUnique<CAuth>();
      g_pAuth->start();
@@ -203,7 +202,7 @@
          handleKeySym(SYM, composeStatus == XKB_COMPOSE_COMPOSED);
  
          if (SYM == XKB_KEY_BackSpace || SYM == XKB_KEY_Delete) // keys allowed to repeat
-@@ -685,6 +700,47 @@
+@@ -685,6 +700,43 @@
      }
  }
  
@@ -216,11 +215,9 @@
 +void CHyprlock::setStage(bool auth) {
 +    if (!stagesEnabled() || auth == m_bStageAuth)
 +        return;
-+    // (Turned back half way: the fade goes on from where it stands.)
-+    const auto  NOW  = std::chrono::steady_clock::now();
-+    const float DONE = std::clamp(std::chrono::duration<float>(NOW - m_tStageChanged).count() / 0.2F, 0.F, 1.F);
-+    m_tStageChanged  = NOW - std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(0.2F * (1.F - DONE)));
-+    m_bStageAuth     = auth;
++    // (At once: no fade — Max, 2026-11-27: "all of those animations are no
++    // good".)
++    m_bStageAuth = auth;
 +    Log::logger->log(Log::INFO, "stage: {}", auth ? "auth" : "rest");
 +    renderAllOutputs();
 +}
@@ -228,13 +225,11 @@
 +float CHyprlock::stageAuthFactor() const {
 +    if (!stagesEnabled())
 +        return 1.F;
-+    const float T = std::clamp(std::chrono::duration<float>(std::chrono::steady_clock::now() - m_tStageChanged).count() / 0.2F, 0.F, 1.F);
-+    const float E = T * T * (3.F - 2.F * T);
-+    return m_bStageAuth ? E : 1.F - E;
++    return m_bStageAuth ? 1.F : 0.F;
 +}
 +
 +bool CHyprlock::stageAnimating() const {
-+    return stagesEnabled() && std::chrono::steady_clock::now() - m_tStageChanged < std::chrono::milliseconds(220);
++    return false;
 +}
 +
 +// Back to the curtain after `rest_after` seconds with nothing typed (not
@@ -251,7 +246,7 @@
  void CHyprlock::onClick(uint32_t button, bool down, const Vector2D& pos) {
      if (!down)
          return;
-@@ -699,7 +755,7 @@
+@@ -699,7 +751,7 @@
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
      for (const auto& widget : widgets) {
@@ -260,7 +255,7 @@
              widget->onClick(button, down, pos);
      }
  }
-@@ -717,7 +773,7 @@
+@@ -717,7 +769,7 @@
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
      for (const auto& widget : widgets) {

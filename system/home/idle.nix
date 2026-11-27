@@ -240,7 +240,8 @@ let
   #   auth  the card — the desktop as it was, blurred and dimmed, one card with
   #         the picture, the name, the field, Caps Lock, the fingerprint's line;
   #         a small clock above. The first key brings it and is typed there;
-  #         Escape, or 10 s with nothing typed, the curtain again.
+  #         Escape, or 10 s with nothing typed, the curtain again. At once,
+  #         no fade.
   #   always  the network and the battery, Sleep.
   # The curtain hangs from the top edge (px down), so it fits a short screen;
   # the card stands in the middle.
@@ -822,6 +823,12 @@ let
       hide_cursor = true;
       ignore_empty_input = true;
     };
+    # NO ANIMATION (Max, 2026-11-27: "i dont like the animations when the lock
+    # changes to card, when the lock gets on and off"): hyprlock's own fade
+    # in and out, and its field's (colours, width, dots), are off; the lock
+    # screen is there or not, at once. (Off too, it no longer pictures the
+    # screen for a fade: nothing to capture.)
+    animations = { enabled = false; };
     background = [{
       monitor = "";
       path = "$golem_wallpaper";

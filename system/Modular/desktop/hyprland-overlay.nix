@@ -307,8 +307,8 @@ final: prev: {
       ./hyprlock-patches/hyprlock-file-labels.patch
       # THE CURTAIN AND THE CARD (Max, 2026-11-27): a widget's `show` says
       # its screen (rest / auth / always); a key brings the card, Escape or
-      # `stages:rest_after` seconds with nothing typed the curtain, with a
-      # 0.2 s fade; clicks reach only what shows. A background path may name
+      # `stages:rest_after` seconds with nothing typed the curtain, at once
+      # (no fade); clicks reach only what shows. A background path may name
       # "{output}" and lie under the runtime dir (the desktop's picture).
       ./hyprlock-patches/hyprlock-stages.patch
     ];
