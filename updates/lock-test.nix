@@ -47,6 +47,8 @@ pkgs.testers.runNixOSTest {
     # fprintd, with no reader: the lock screen with the fingerprint beside
     # the field must still open with the password.
     services.fprintd.enable = true;
+    # Its reader: libfprint's virtual one, fed through a socket by the test.
+    systemd.services.fprintd.environment.FP_VIRTUAL_DEVICE = "/run/fp-virtual.sock";
     home-manager.users.${config.standard.owner} = {
       standard.home.hyprlandExtra = "hl.config({ debug = { disable_logs = false } })";
     };
@@ -428,11 +430,29 @@ pkgs.testers.runNixOSTest {
           unlock()
           machine.succeed("cp /tmp/theme.keep2 " + theme)
 
-      with subtest("where fprintd is, the fingerprint stands beside the field, and the password still opens it"):
+      with subtest("where fprintd is, the fingerprint stands beside the field: the password still opens it, a finger enrolled opens it, another does not"):
           machine.fail("grep -q fprintd /etc/pam.d/hyprlock")
           super_l()
           machine.succeed("pgrep -u ${owner} -f 'hyprlock.*hyprlock-fingerprint.conf'")
           unlock()
+          # libfprint's virtual reader (FP_VIRTUAL_DEVICE below): a command a
+          # connection, "SCAN <finger>".
+          def touch(finger):
+              machine.wait_until_succeeds("printf 'SCAN " + finger + "' | ${pkgs.socat}/bin/socat - UNIX-CONNECT:/run/fp-virtual.sock", timeout=30)
+          machine.succeed("systemd-run --unit fp-enroll fprintd-enroll -f right-index-finger ${owner}")
+          for _ in range(5):
+              touch("golem-finger")
+              time.sleep(0.4)
+          machine.wait_until_succeeds("fprintd-list ${owner} | grep -q right-index-finger", timeout=30)
+          super_l()
+          machine.sleep(3)
+          touch("someone-else")
+          machine.sleep(3)
+          machine.succeed(lock)
+          machine.succeed(hyprctl("locked") + " | grep -qx true")
+          touch("golem-finger")
+          machine.wait_until_fails(lock, timeout=30)
+          machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
 
       with subtest("a switch to a newer system while locked: a new lock screen, still locked"):
           super_l()
