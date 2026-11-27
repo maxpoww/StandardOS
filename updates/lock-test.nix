@@ -298,6 +298,22 @@ pkgs.testers.runNixOSTest {
           assert "red" in seen and "blue" in seen, ("the background does not move", seen)
           unlock()
           machine.wait_until_fails("pgrep -u ${owner} -f 'ffmpeg.*anim.gif'", timeout=10)
+          # A FILM: tried on the graphics chip first; this VM has none that
+          # decodes, so it must go on in software, and still move.
+          machine.succeed(ff + " -loglevel error -f lavfi -i color=c=red:s=64x64:d=0.4:r=25 -f lavfi -i color=c=blue:s=64x64:d=0.4:r=25 -filter_complex '[0][1]concat=n=2:v=1' -c:v mpeg4 /home/${owner}/anim.mp4 && chown ${owner} /home/${owner}/anim.mp4")
+          owner_file(theme, "$golem_wallpaper_live = /home/${owner}/anim.mp4\n")
+          super_l()
+          machine.sleep(4)
+          seen = set()
+          for _ in range(14):
+              r, g, b = colour_left()
+              seen.add("red" if r > 150 and b < 90 else "blue" if b > 150 and r < 90 else "other")
+              time.sleep(0.15)
+          print("the film showed:", seen)
+          print(machine.succeed("grep -a 'background video' " + run + "/lock.log | tail -3"))
+          assert "red" in seen and "blue" in seen, ("the film does not move", seen)
+          unlock()
+          machine.wait_until_fails("pgrep -u ${owner} -f 'ffmpeg.*anim.mp4'", timeout=10)
           # Something that is no film: the ground, and the lock works as ever.
           machine.succeed("echo 'not a picture' > /home/${owner}/broken.gif && chown ${owner} /home/${owner}/broken.gif")
           r, g, b = locked_on("$golem_wallpaper_live = /home/${owner}/broken.gif\n")

@@ -103,7 +103,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      if (asset && asset->m_iType == TEXTURE_INVALID) {
          g_asyncResourceManager->unload(asset);
          resourceID = 0;
-@@ -341,3 +388,118 @@
+@@ -341,3 +388,157 @@
      AWP<IWidget> widget(m_self);
      g_asyncResourceManager->requestImage(path, m_imageRevision, widget);
  }
@@ -122,21 +122,36 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    videoBack.assign((size_t)W * H * 4, 0);
 +    videoFresh = false;
 +    videoStop  = false;
++    videoFilterSw = std::format("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}", W, H, W, H);
++    // A FILM through the graphics chip (VA-API: decoded and scaled there —
++    // measured on a 4K HEVC film, 2026-11-27: a whole core in software, 8 %
++    // this way), in software if that gives no first frame; a GIF in software
++    // (no chip decodes one).
++    videoFilterHw = std::format("fps=30,scale_vaapi=w={}:h={}:force_original_aspect_ratio=increase,hwdownload,format=nv12,crop={}:{}", W, H, W, H);
++    std::string ext = std::filesystem::path(videoPath).extension().string();
++    std::ranges::transform(ext, ext.begin(), ::tolower);
 +
-+    const std::string VF = std::format("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}", W, H, W, H);
-+    int               fds[2];
++    std::lock_guard lg(videoMutex);
++    if (!spawnPlayer(ext != ".gif") && !spawnPlayer(false))
++        return;
++    videoThread = std::thread([this] { readVideo(); });
++}
++
++bool CBackground::spawnPlayer(bool hardware) {
++    int fds[2];
 +    if (pipe2(fds, O_CLOEXEC) != 0) {
 +        Log::logger->log(Log::ERR, "background video: no pipe: {}", strerror(errno));
-+        return;
++        return false;
 +    }
 +    // (A bigger pipe: fewer wake-ups for a frame of megabytes.)
 +    fcntl(fds[0], F_SETPIPE_SZ, 1 << 20);
++    const char* VF  = hardware ? videoFilterHw.c_str() : videoFilterSw.c_str();
 +    const pid_t PID = fork();
 +    if (PID < 0) {
 +        Log::logger->log(Log::ERR, "background video: no fork: {}", strerror(errno));
 +        close(fds[0]);
 +        close(fds[1]);
-+        return;
++        return false;
 +    }
 +    if (PID == 0) {
 +        // (Only what is safe after a fork until the exec.) It dies with the
@@ -147,26 +162,34 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +        dup2(fds[1], 1);
 +        dup2(NUL, 2);
 +        setpriority(PRIO_PROCESS, 0, 10);
-+        execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-stream_loop", "-1", "-i", videoPath.c_str(), "-an", "-sn", "-vf", VF.c_str(), "-pix_fmt", "rgba", "-f",
-+              "rawvideo", "pipe:1", (char*)nullptr);
++        if (hardware)
++            execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-hwaccel", "vaapi", "-hwaccel_output_format", "vaapi", "-stream_loop", "-1", "-i", videoPath.c_str(),
++                  "-an", "-sn", "-vf", VF, "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1", (char*)nullptr);
++        else
++            execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-stream_loop", "-1", "-i", videoPath.c_str(), "-an", "-sn", "-vf", VF, "-pix_fmt", "rgba", "-f",
++                  "rawvideo", "pipe:1", (char*)nullptr);
 +        _exit(127);
 +    }
 +    close(fds[1]);
-+    videoPid    = PID;
-+    videoFd     = fds[0];
-+    videoThread = std::thread([this] { readVideo(); });
-+    Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {}", videoPath, W, H, outputPort);
++    videoPid = PID;
++    videoFd  = fds[0];
++    videoHw  = hardware;
++    Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {} ({})", videoPath, (int)videoSize.x, (int)videoSize.y, outputPort,
++                     hardware ? "the graphics chip" : "software");
++    return true;
 +}
 +
 +void CBackground::stopVideo() {
++    pid_t pid = -1;
 +    {
 +        std::lock_guard lg(videoMutex);
 +        videoStop = true;
++        pid       = videoPid;
 +    }
 +    videoCV.notify_all();
 +    // (The player killed, its pipe ends: a read waiting on it returns.)
-+    if (videoPid > 0)
-+        kill(videoPid, SIGKILL);
++    if (pid > 0)
++        kill(pid, SIGKILL);
 +    if (videoThread.joinable())
 +        videoThread.join();
 +    if (videoFd >= 0) {
@@ -182,8 +205,9 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +// The reader's thread: a whole frame read, then handed over when the last
 +// was drawn and a 30th of a second has passed since the one before.
 +void CBackground::readVideo() {
-+    const auto STEP = std::chrono::microseconds(33333);
-+    auto       due  = std::chrono::steady_clock::now();
++    const auto STEP  = std::chrono::microseconds(33333);
++    auto       due   = std::chrono::steady_clock::now();
++    bool       shown = false;
 +    while (true) {
 +        size_t fill = 0;
 +        while (fill < videoBack.size()) {
@@ -196,11 +220,26 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +                break;
 +        }
 +        if (fill < videoBack.size()) {
++            std::lock_guard lg(videoMutex);
++            if (videoStop)
++                return;
++            if (!shown && videoHw) {
++                // The graphics chip gave no first frame: in software.
++                Log::logger->log(Log::WARN, "background video: the graphics chip could not play {}; in software", videoPath);
++                close(videoFd);
++                waitpid(videoPid, nullptr, 0);
++                videoFd  = -1;
++                videoPid = -1;
++                if (!spawnPlayer(false))
++                    return;
++                continue;
++            }
 +            // The player ended (a file it cannot read, or it was stopped): the
 +            // last frame stays, else the still under it.
 +            Log::logger->log(Log::ERR, "background video: the player stopped ({})", videoPath);
 +            return;
 +        }
++        shown = true;
 +        std::unique_lock lk(videoMutex);
 +        if (!videoCV.wait_for(lk, std::chrono::hours(24 * 365), [this] { return videoStop || !videoFresh; }) || videoStop)
 +            return;
@@ -237,7 +276,7 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
  #include "IWidget.hpp"
  #include "../../defines.hpp"
  #include "../../helpers/AnimatedVariable.hpp"
-@@ -43,6 +49,18 @@
+@@ -43,6 +49,19 @@
      void            plantReloadTimer();
      void            startCrossFade();
  
@@ -252,11 +291,12 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
 +    void            startVideo();
 +    void            stopVideo();
 +    void            readVideo();
++    bool            spawnPlayer(bool hardware); // (under videoMutex)
 +
    private:
      AWP<CBackground> m_self;
  
-@@ -82,4 +100,17 @@
+@@ -82,4 +101,19 @@
      ASP<CTimer>                     reloadTimer;
      std::filesystem::file_time_type modificationTime;
      size_t                          m_imageRevision = 0;
@@ -269,6 +309,8 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
 +    std::vector<uint8_t>            videoBack; // the one being read
 +    bool                            videoFresh = false;
 +    bool                            videoStop  = false;
++    bool                            videoHw    = false; // decoded by the graphics chip (VA-API)
++    std::string                     videoFilterSw, videoFilterHw;
 +    std::mutex                      videoMutex;
 +    std::condition_variable         videoCV;
 +    std::thread                     videoThread;
