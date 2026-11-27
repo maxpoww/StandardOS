@@ -103,7 +103,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      if (asset && asset->m_iType == TEXTURE_INVALID) {
          g_asyncResourceManager->unload(asset);
          resourceID = 0;
-@@ -341,3 +388,157 @@
+@@ -341,3 +388,177 @@
      AWP<IWidget> widget(m_self);
      g_asyncResourceManager->requestImage(path, m_imageRevision, widget);
  }
@@ -123,16 +123,36 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    videoFresh = false;
 +    videoStop  = false;
 +    videoFilterSw = std::format("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}", W, H, W, H);
-+    // A FILM through the graphics chip (VA-API: decoded and scaled there —
-+    // measured on a 4K HEVC film, 2026-11-27: a whole core in software, 8 %
-+    // this way), in software if that gives no first frame; a GIF in software
-+    // (no chip decodes one).
-+    videoFilterHw = std::format("fps=30,scale_vaapi=w={}:h={}:force_original_aspect_ratio=increase,hwdownload,format=nv12,crop={}:{}", W, H, W, H);
++    // A FILM through the graphics chip (VA-API: decoded, scaled and made
++    // RGBA there — measured on a 4K HEVC film at 1280x800, 2026-11-27: 108 %
++    // of a core in software, 18 % this way), in software if that gives no
++    // first frame; a GIF in software (no chip decodes one). The chip is the
++    // first render node that is not NVIDIA's (its driver has no video
++    // processing: on a laptop with both it is often renderD128).
++    videoFilterHw = std::format("fps=30,scale_vaapi=w={}:h={}:force_original_aspect_ratio=increase:format=rgba,hwdownload,format=rgba,crop={}:{}", W, H, W, H);
++    videoNode.clear();
++    try {
++        std::vector<std::string> nodes;
++        for (const auto& e : std::filesystem::directory_iterator("/sys/class/drm")) {
++            const auto NAME = e.path().filename().string();
++            if (NAME.starts_with("renderD"))
++                nodes.push_back(NAME);
++        }
++        std::ranges::sort(nodes);
++        for (const auto& n : nodes) {
++            std::error_code ec;
++            const auto      DRIVER = std::filesystem::read_symlink("/sys/class/drm/" + n + "/device/driver", ec).filename().string();
++            if (!ec && DRIVER != "nvidia") {
++                videoNode = "/dev/dri/" + n;
++                break;
++            }
++        }
++    } catch (std::exception& e) { Log::logger->log(Log::WARN, "background video: no render node: {}", e.what()); }
 +    std::string ext = std::filesystem::path(videoPath).extension().string();
 +    std::ranges::transform(ext, ext.begin(), ::tolower);
 +
 +    std::lock_guard lg(videoMutex);
-+    if (!spawnPlayer(ext != ".gif") && !spawnPlayer(false))
++    if (!spawnPlayer(ext != ".gif" && !videoNode.empty()) && !spawnPlayer(false))
 +        return;
 +    videoThread = std::thread([this] { readVideo(); });
 +}
@@ -163,8 +183,8 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +        dup2(NUL, 2);
 +        setpriority(PRIO_PROCESS, 0, 10);
 +        if (hardware)
-+            execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-hwaccel", "vaapi", "-hwaccel_output_format", "vaapi", "-stream_loop", "-1", "-i", videoPath.c_str(),
-+                  "-an", "-sn", "-vf", VF, "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1", (char*)nullptr);
++            execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-hwaccel", "vaapi", "-hwaccel_device", videoNode.c_str(), "-hwaccel_output_format", "vaapi",
++                  "-stream_loop", "-1", "-i", videoPath.c_str(), "-an", "-sn", "-vf", VF, "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1", (char*)nullptr);
 +        else
 +            execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-stream_loop", "-1", "-i", videoPath.c_str(), "-an", "-sn", "-vf", VF, "-pix_fmt", "rgba", "-f",
 +                  "rawvideo", "pipe:1", (char*)nullptr);
@@ -175,7 +195,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    videoFd  = fds[0];
 +    videoHw  = hardware;
 +    Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {} ({})", videoPath, (int)videoSize.x, (int)videoSize.y, outputPort,
-+                     hardware ? "the graphics chip" : "software");
++                     hardware ? "the graphics chip, " + videoNode : std::string{"software"});
 +    return true;
 +}
 +
@@ -310,7 +330,7 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
 +    bool                            videoFresh = false;
 +    bool                            videoStop  = false;
 +    bool                            videoHw    = false; // decoded by the graphics chip (VA-API)
-+    std::string                     videoFilterSw, videoFilterHw;
++    std::string                     videoFilterSw, videoFilterHw, videoNode;
 +    std::mutex                      videoMutex;
 +    std::condition_variable         videoCV;
 +    std::thread                     videoThread;
