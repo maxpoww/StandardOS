@@ -38,7 +38,7 @@
 #   - the portal's Secret backend is not routed to it (desktop/portals): the
 #     portal service asked for it as the session started.
 # Every later lock (idle, sleep, Super+L) unlocks the running daemon again.
-{ lib, ... }:
+{ config, lib, ... }:
 
 let
   hidden = name: ''
@@ -58,8 +58,24 @@ in
       gnome_keyring.settings.auto_start = true;  # (12200: after the check)
       deny.enable = false;                       # (the check and pam_faillock are the verdict)
     };
+    # (A finger: hyprlock's own, beside the field — WHAT A FINGER OPENS below.)
+    fprintAuth = lib.mkIf config.services.fprintd.enable false;
   };
   security.pam.services.greetd.enableGnomeKeyring = false;
+  # WHAT A FINGER OPENS (the Standard lock screen, 2026-11-27): the lock
+  # screen, and only once the password has been typed since the computer
+  # started — hyprlock's own fingerprint beside the field (home/idle.nix,
+  # fingerLockConf), as the phone (a computer taken switched off still asks
+  # for the password). Not through PAM anywhere a session is opened: NixOS
+  # puts pam_fprintd first in every service once fprintd runs, and then
+  #   - the lock screen held its field until no finger came (30 s);
+  #   - a text login (Ctrl+Alt+F2) asked for a finger BEFORE the lockout's
+  #     count (desktop/lockout.nix): a finger opened it during a lockout and
+  #     right after the start (found by updates/lock-test, libfprint's
+  #     virtual reader).
+  # Inside an open session (sudo, polkit's questions) the finger still answers.
+  security.pam.services.login.fprintAuth = lib.mkIf config.services.fprintd.enable false;
+  security.pam.services.greetd.fprintAuth = lib.mkIf config.services.fprintd.enable false;
   # Not its SSH agent (NixOS turns gcr's on with the keyring): it would put
   # SSH_AUTH_SOCK in the session and answer every ssh — a change of its own,
   # not part of keeping passwords.
