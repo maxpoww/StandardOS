@@ -1,0 +1,55 @@
+--- a/src/renderer/widgets/IWidget.cpp	2026-11-27 17:35:51.693989289 +0000
++++ b/src/renderer/widgets/IWidget.cpp	2026-11-27 17:35:51.688709066 +0000
+@@ -5,6 +5,9 @@
+ #include <chrono>
+ #include <hyprgraphics/resource/resources/TextResource.hpp>
+ #include <unistd.h>
++#include <cstdlib>
++#include <fstream>
++#include <sstream>
+ #include <pwd.h>
+ #include <hyprutils/string/String.hpp>
+ #include <hyprutils/string/VarList.hpp>
+@@ -250,6 +253,42 @@
+         result.allowForceUpdate = true;
+     }
+ 
++    // GOLEM: a label fed by a FILE (`file[update:N] path`): its text is the
++    // file's, read here on each update (a small file in the runtime dir: no
++    // program started, unlike cmd[]), drawn again only when it changed. A
++    // path not starting with / is under $XDG_RUNTIME_DIR. No file: no text.
++    if (in.starts_with("file[") && in.contains("]")) {
++        CVarList vars(in.substr(5, in.find_first_of(']') - 5), 0, ',', true);
++
++        for (const auto& v : vars) {
++            if (v.starts_with("update:")) {
++                try {
++                    result.updateEveryMs = std::stoull(v.substr(7));
++                } catch (std::exception& e) { Log::logger->log(Log::ERR, "Error parsing {} in file[]", v); }
++            }
++        }
++
++        std::string path = trim(in.substr(in.find_first_of(']') + 1));
++        if (!path.starts_with('/')) {
++            const char* RUN = getenv("XDG_RUNTIME_DIR");
++            path            = std::string{RUN ? RUN : "/tmp"} + "/" + path;
++        }
++
++        std::string text;
++        if (std::ifstream file(path); file) {
++            std::stringstream ss;
++            ss << file.rdbuf();
++            text = ss.str();
++        }
++        if (text.size() > 4096)
++            text.resize(4096);
++        while (!text.empty() && (text.back() == '\n' || text.back() == '\r'))
++            text.pop_back();
++
++        result.formatted = text;
++        return result;
++    }
++
+     if (in.starts_with("cmd[") && in.contains("]")) {
+         // this is a command
+         CVarList vars(in.substr(4, in.find_first_of(']') - 4), 0, ',', true);

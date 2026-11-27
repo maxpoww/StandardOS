@@ -301,6 +301,10 @@ final: prev: {
   hyprlock = prev.hyprlock.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./hyprlock-patches/hyprlock-live-background.patch
+      # THE STANDARD LOCK SCREEN (2026-11-27): a label's text from a FILE
+      # (`file[update:N] path`, read in place: no program a second), what
+      # golem-lock-feed writes while the screen is locked (home/idle.nix).
+      ./hyprlock-patches/hyprlock-file-labels.patch
     ];
     postPatch = (old.postPatch or "") + ''
       substituteInPlace src/renderer/widgets/Background.cpp \

@@ -44,6 +44,9 @@ pkgs.testers.runNixOSTest {
     # window is read from it.
     # The lockout, short enough to wait out here (the real one: ten minutes).
     standard.lockout.seconds = 45;
+    # fprintd, with no reader: the lock screen with the fingerprint beside
+    # the field must still open with the password.
+    services.fprintd.enable = true;
     home-manager.users.${config.standard.owner} = {
       standard.home.hyprlandExtra = "hl.config({ debug = { disable_logs = false } })";
     };
@@ -320,6 +323,116 @@ pkgs.testers.runNixOSTest {
           assert r < 60 and g < 60 and b < 60, ("a broken film did not leave the ground", (r, g, b))
           machine.fail("pgrep -u ${owner} -f 'ffmpeg.*broken.gif'")
           machine.succeed("cp /tmp/theme.keep " + theme)
+
+      # THE STANDARD LOCK SCREEN (2026-11-27): what golem-lock-feed writes while
+      # locked (hyprlock reads the files: file[] labels), and what it does.
+      part = lambda p: machine.succeed("cat " + run + "/lock/" + p + " 2>/dev/null || true")
+      with subtest("the Standard's parts: the day, whose computer, the network; Caps Lock shows while it is on"):
+          super_l()
+          machine.wait_until_succeeds("test -s " + run + "/lock/date", timeout=20)
+          day = part("date")
+          today = machine.succeed("date +%-d").strip()
+          assert today in day, ("the day is not today", day, today)
+          gecos = machine.succeed("getent passwd ${owner} | cut -d: -f5 | cut -d, -f1").strip()
+          assert part("name") == (gecos or "${owner}"), ("whose computer", part("name"), gecos)
+          print("status:", part("status"))
+          assert "\U000F0200" in part("status"), ("the cable's sign is not there", part("status"))
+          assert part("caps") == ""
+          machine.send_key("caps_lock")
+          machine.wait_until_succeeds("grep -q 'Caps Lock' " + run + "/lock/caps", timeout=10)
+          machine.send_key("caps_lock")
+          machine.wait_until_succeeds("! test -s " + run + "/lock/caps", timeout=10)
+          # The clock is drawn (its time through the dock's variable, `$golem_time`).
+          import os, tempfile
+          shot = os.path.join(tempfile.gettempdir(), "lock-clock.ppm")
+          machine.send_monitor_command("screendump " + shot)
+          data = open(shot, "rb").read()
+          hdr = data.split(b"\n", 3)
+          w, h = map(int, hdr[1].split())
+          px = hdr[3]
+          lit = 0
+          for y in range(h // 2 - 230, h // 2 - 150):
+              for x in range(w // 2 - 120, w // 2 + 120):
+                  i = (y * w + x) * 3
+                  lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
+          assert lit > 150, ("no clock above the picture", lit)
+          # The file labels are hyprlock's own reading: no program a second.
+          lp = pid_of_lock()
+          kids = machine.succeed("{ ps -o pid= --ppid " + lp + " || true; } | wc -l").strip()
+          assert kids == "0", ("the lock screen starts programs while it stands", machine.succeed("ps -f --ppid " + lp + " || true"))
+          unlock()
+          machine.wait_until_fails("pgrep -u ${owner} -f golem-lock-feed", timeout=10)
+          assert part("date") == "" and part("name") == "", "the parts were not emptied after the unlock"
+
+      with subtest("what plays shows on the lock screen, and its button there pauses it"):
+          ff = "${pkgs.ffmpeg-headless}/bin/ffmpeg"
+          machine.succeed(ff + " -loglevel error -f lavfi -i sine=frequency=440:duration=600 -metadata title='Test Song' -metadata artist='Golem & Co' /home/${owner}/song.ogg && chown ${owner} /home/${owner}/song.ogg")
+          machine.succeed(asowner % "nohup ${pkgs.mpv}/bin/mpv --no-config --no-video --ao=null --script=${pkgs.mpvScripts.mpris}/share/mpv/scripts/mpris.so /home/${owner}/song.ogg >/dev/null 2>&1 &")
+          machine.wait_until_succeeds(asowner % "${pkgs.playerctl}/bin/playerctl status | grep -qx Playing", timeout=30)
+          super_l()
+          machine.wait_until_succeeds("grep -q 'Test Song' " + run + "/lock/media", timeout=20)
+          media = part("media")
+          assert "Golem &amp; Co" in media, ("the artist, written for the screen", media)
+          assert part("play") != "" and part("prev") != "" and part("next") != ""
+          machine.sleep(3)
+          # The play/pause sign: the bright pixels at the foot's middle.
+          import os, tempfile
+          shot = os.path.join(tempfile.gettempdir(), "lock-media.ppm")
+          machine.send_monitor_command("screendump " + shot)
+          data = open(shot, "rb").read()
+          parts3 = data.split(b"\n", 3)
+          w, h = map(int, parts3[1].split())
+          px = parts3[3]
+          xs, ys = [], []
+          for y in range(h - 110, h - 20):
+              for x in range(w // 2 - 16, w // 2 + 16):
+                  i = (y * w + x) * 3
+                  if px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170:
+                      xs.append(x); ys.append(y)
+          assert xs, "no play/pause sign at the foot of the screen"
+          cx, cy = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
+          print("the play/pause sign at", cx, cy, "of", w, h)
+          # The pointer put there by the compositor (QEMU's monitor moves it
+          # only by steps, through the pointer's acceleration), then a click.
+          hypr("dispatch 'hl.dsp.cursor.move({ x = %d, y = %d })'" % (cx, cy))
+          machine.sleep(1)
+          machine.send_monitor_command("mouse_button 1")
+          machine.send_monitor_command("mouse_button 0")
+          machine.wait_until_succeeds(asowner % "${pkgs.playerctl}/bin/playerctl status | grep -qx Paused", timeout=15)
+          machine.wait_until_succeeds("grep -q '\uf04b' " + run + "/lock/play", timeout=10)
+          unlock()
+          machine.wait_until_fails("pgrep -u ${owner} -f 'playerctl --follow'", timeout=10)
+          machine.succeed("pkill -u ${owner} -x mpv || true")
+
+      with subtest("notifications that came while locked: app and count, newest first; the weather only when switched on"):
+          theme = "/home/${owner}/.local/state/golem/theme/hyprlock.conf"
+          machine.succeed("cp " + theme + " /tmp/theme.keep2")
+          owner_file(run + "/notified", "1\tOld news")
+          super_l()
+          machine.sleep(2)
+          now = int(machine.succeed("date +%s%3N").strip())
+          owner_file(run + "/notified", "1\tOld news\n%d\tSignal\n%d\tMail\n%d\tSignal" % (now, now + 1, now + 2))
+          machine.wait_until_succeeds("grep -q Signal " + run + "/lock/notes", timeout=10)
+          notes = part("notes").splitlines()
+          print("notes:", notes)
+          assert len(notes) == 2 and notes[0].startswith("Signal") and "2" in notes[0] and notes[1].startswith("Mail"), notes
+          assert "Old" not in part("notes")
+          assert part("weather") == "", "the weather shows with its switch off"
+          unlock()
+          # Switched on (the dock's line), with a reading kept from before:
+          # shown at once; no network here, so nothing new is asked.
+          machine.succeed("echo '$golem_lock_weather = 1' >> " + theme)
+          machine.succeed("mkdir -p /home/${owner}/.cache/golem && printf '18\\t3\\t1\\t%s\\n' $(date +%s) > /home/${owner}/.cache/golem/lock-weather && chown -R ${owner}: /home/${owner}/.cache/golem")
+          super_l()
+          machine.wait_until_succeeds("grep -q '18°' " + run + "/lock/weather", timeout=15)
+          unlock()
+          machine.succeed("cp /tmp/theme.keep2 " + theme)
+
+      with subtest("where fprintd is, the fingerprint stands beside the field, and the password still opens it"):
+          machine.fail("grep -q fprintd /etc/pam.d/hyprlock")
+          super_l()
+          machine.succeed("pgrep -u ${owner} -f 'hyprlock.*hyprlock-fingerprint.conf'")
+          unlock()
 
       with subtest("a switch to a newer system while locked: a new lock screen, still locked"):
           super_l()

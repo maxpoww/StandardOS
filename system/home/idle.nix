@@ -101,14 +101,14 @@ let
   # THE COUNTDOWN LOCK SCREEN (desktop/lockout.nix): the same screen, and in
   # the field's place why there is none and how long is left. (Its look is
   # for later; 2026-11-25.)
-  countdownSettings = removeAttrs lockSettings [ "input-field" ] // {
-    label = lockSettings.label ++ [
+  countdownOf = base: removeAttrs base [ "input-field" ] // {
+    label = base.label ++ [
       {
         monitor = "";
         text = "cmd[update:60000] ${golemLockCountdown}/bin/golem-lock-countdown --why";
         font_size = 14;
         color = "$golem_ink";
-        position = "0, -20";
+        position = "0, -44";
         halign = "center";
         valign = "center";
       }
@@ -117,12 +117,13 @@ let
         text = "cmd[update:1000] ${golemLockCountdown}/bin/golem-lock-countdown";
         font_size = 20;
         color = "$golem_danger";
-        position = "0, -55";
+        position = "0, -76";
         halign = "center";
         valign = "center";
       }
     ];
   };
+  countdownSettings = countdownOf standardSettings;
   countdownConf = pkgs.writeText "hyprlock-countdown.conf" (lib.hm.generators.toHyprconf {
     attrs = countdownSettings;
     # (The palette file first, as the field's own config has it.)
@@ -130,7 +131,7 @@ let
   });
   # (And plain, for a countdown that keeps dying with the owner's look.)
   countdownPlainConf = pkgs.writeText "hyprlock-countdown-plain.conf" (lib.hm.generators.toHyprconf {
-    attrs = removeAttrs countdownSettings [ "source" ];
+    attrs = removeAttrs (countdownOf lockSettings) [ "source" ];
     inherit (config.programs.hyprlock) importantPrefixes;
   });
   # How long the lockout has left, read the way pam_faillock decides it
@@ -205,6 +206,57 @@ let
         fi ;;
     esac
   '';
+  # WHAT THE LOCK SCREEN SHOWS THAT CHANGES (the Standard lock screen, Max
+  # 2026-11-27: "build the standard"): golem-lock-feed.sh, run by `lock` while
+  # the screen is locked, writes each part into $XDG_RUNTIME_DIR/golem/lock;
+  # hyprlock's labels read those files themselves (Golem's hyprlock patch,
+  # desktop/hyprlock-patches/hyprlock-file-labels.patch).
+  golemLockFeed = pkgs.writeShellScript "golem-lock-feed" (''
+    export PATH=${lib.makeBinPath (with pkgs; [ coreutils util-linux playerctl curl jq ])}''${PATH:+:$PATH}
+    export TZTAB=${pkgs.tzdata}/share/zoneinfo/zone1970.tab
+  '' + builtins.readFile ./golem-lock-feed.sh);
+  # Its parts' files, as hyprlock names them (relative: the runtime dir's).
+  feedPart = part: "golem/lock/${part}";
+  icons = "JetBrainsMono Nerd Font Propo";
+  # THE STANDARD'S PARTS (the study's nine; what every desktop's lock screen
+  # shows): the day, whose computer, Caps Lock, the fingerprint's words, the
+  # notifications that came, the network and the battery, the weather, what
+  # plays with its three buttons, and sleep. Laid out round the clock and the
+  # field (the clock up, the field under the picture; the corners for the
+  # machine's state; what plays at the foot). Not on the plain lock screen.
+  standardLabels = [
+    { text = "file[update:5000] ${feedPart "date"}"; font_size = 17; position = "0, 128"; }
+    { text = "file[update:60000] ${feedPart "name"}"; font_size = 15; position = "0, 0"; }
+    { text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -96"; }
+    { text = "$FPRINTPROMPT"; font_size = 13; position = "0, -120"; }
+    { text = "file[update:2000] ${feedPart "notes"}"; font_size = 13; position = "0, -172"; text_align = "center"; }
+    { text = "file[update:5000] ${feedPart "status"}"; font_size = 14; position = "-28, -18"; halign = "right"; valign = "top"; }
+    { text = "file[update:5000] ${feedPart "weather"}"; font_size = 14; position = "28, -18"; halign = "left"; valign = "top"; }
+    { text = "file[update:1000] ${feedPart "media"}"; font_size = 14; position = "0, 96"; valign = "bottom"; }
+    { text = "file[update:1000] ${feedPart "prev"}"; font_size = 18; position = "-56, 48"; valign = "bottom"; onclick = "${pkgs.playerctl}/bin/playerctl previous"; }
+    { text = "file[update:1000] ${feedPart "play"}"; font_size = 18; position = "0, 48"; valign = "bottom"; onclick = "${pkgs.playerctl}/bin/playerctl play-pause"; }
+    { text = "file[update:1000] ${feedPart "next"}"; font_size = 18; position = "56, 48"; valign = "bottom"; onclick = "${pkgs.playerctl}/bin/playerctl next"; }
+    # (Sleep, not restart: a restart from here would end the owner's open work.)
+    { text = "<span font_family='${icons}'>󰤄</span>  $golem_sleep"; font_size = 13; position = "-28, 22"; halign = "right"; valign = "bottom"; onclick = "systemctl suspend"; }
+  ];
+  # A soft dark halo under every word, the shape of its letters: thin words
+  # stay readable on a bright picture (the sun of a wallpaper, measured on the
+  # dev box 2026-11-27), and on a dark one it is not seen.
+  halo = { shadow_passes = 2; shadow_size = 4; shadow_color = "rgba(00000080)"; shadow_boost = 1.0; };
+  standardLabel = l: { monitor = ""; color = "$golem_ink"; halign = "center"; valign = "center"; } // halo // l;
+  standardImages = [{
+    monitor = "";
+    # The account's picture (`~/.face`, what Controls → Users sets; none:
+    # hyprlock draws nothing there), round, a hair of a ring.
+    path = "${config.home.homeDirectory}/.face";
+    size = 76;
+    rounding = -1;
+    border_size = 1;
+    border_color = "rgba(ffffff38)";
+    position = "0, 66";
+    halign = "center";
+    valign = "center";
+  }];
   # THE LOCK SCREEN, as the compositor runs it (every lock: the idle one
   # above, Super+L, and the login at the desktop's start). After the unlock
   # it completes the keyring's start: hyprlock's PAM started GNOME Keyring
@@ -377,6 +429,12 @@ let
         [ "$quick" -ge 2 ] && conf=(-c ${countdownPlainConf})
         ${pkgs.coreutils}/bin/rm -f "$run/lockout-words"
       else
+        # The fingerprint beside the field: where fprintd is, once the
+        # password has been typed since the start, and not while this lock
+        # screen keeps dying (then the plain one, below).
+        if [ "$quick" -eq 0 ] && [ -e "$run/password-since-start" ] && [ -x /run/current-system/sw/bin/fprintd-list ]; then
+          conf=(-c ${fingerLockConf})
+        fi
         [ "$quick" -ge 2 ] && conf=(-c ${plainLockConf})
         hlog=$log
       fi
@@ -435,6 +493,10 @@ let
         || echo "lock: logind did not take the session's locked hint ($1)" >&2
     }
 
+    # What the lock screen shows that changes (golem-lock-feed above), for as
+    # long as this runs; it empties its files as it ends.
+    ${pkgs.util-linux}/bin/setpriv --pdeathsig TERM -- ${golemLockFeed} 9>&- 2>> "$run/lock-feed.log" &
+    feed=$!
     start "$mode"
     hint true
     while :; do
@@ -479,6 +541,8 @@ let
       lockedout && mode=countdown
       start "$mode"
     done
+    kill "$feed" 2>/dev/null
+    wait "$feed" 2>/dev/null
     # (exec ends the script without its EXIT trap: the keys first. And the
     # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
     # (Not when another lock screen took the session over and holds it: the
@@ -648,6 +712,17 @@ let
     # The field's word, in the owner's language: the dock writes it into
     # the same file (tr("Password")); English until it has.
     "$golem_password" = "Password";
+    # The Standard's words and signs (the dock's file says them in the
+    # owner's language): Caps Lock's colour, the sleep button, the keyboard
+    # layout after the field's word while there are two or more ("  ·
+    # $LAYOUT"), the fingerprint's line.
+    "$golem_warn" = "rgb(230, 180, 90)";
+    # The clock: hyprlock's own 24-hour time, or its 12-hour one where the
+    # owner chose that (Controls → Date and time).
+    "$golem_time" = "$TIME";
+    "$golem_sleep" = "Sleep";
+    "$golem_layout" = "";
+    "$golem_fp" = "Or touch the fingerprint reader";
     # THE CORNERS (Controls → Rounded corners): the field and its dots are
     # hyprlock's own pill (-1); the dock's file says 0 while every corner
     # is off (2026-11-19, Max: "hacé los casos de golem").
@@ -687,23 +762,28 @@ let
     }];
     label = [{
       monitor = "";
-      text = "$TIME";
+      text = "$golem_time";
       font_size = 64;
+      shadow_passes = 2;
+      shadow_size = 5;
+      shadow_color = "rgba(00000080)";
+      shadow_boost = 1.0;
       color = "$golem_ink";
-      position = "0, 120";
+      position = "0, 190";
       halign = "center";
       valign = "center";
     }];
     input-field = [{
       monitor = "";
       size = "260, 44";
-      position = "0, -40";
+      position = "0, -48";
       outline_thickness = 2;
       rounding = "$golem_rounding";
       dots_size = 0.25;
       dots_rounding = "$golem_rounding";
       fade_on_empty = true;
-      placeholder_text = "<i>$golem_password</i>";
+      placeholder_text = "<i>$golem_password</i>$golem_layout";
+      capslock_color = "$golem_warn";
       outer_color = "$golem_accent";
       inner_color = "$golem_surface";
       font_color = "$golem_ink";
@@ -713,6 +793,26 @@ let
       valign = "center";
     }];
   };
+  # The lock screen as the owner sees it: the base and the Standard's parts.
+  standardSettings = lockSettings // {
+    label = lockSettings.label ++ map standardLabel standardLabels;
+    image = standardImages;
+  };
+  # THE FINGERPRINT (the Standard's "other ways in"): hyprlock's own, beside
+  # the field (not PAM's, which asks for a finger BEFORE the password:
+  # desktop/keyring.nix turns that off for the lock screen). `lock` takes this
+  # one where fprintd is and the password has been typed since the start, as
+  # the phone (a computer taken switched off still asks for the password).
+  fingerLockConf = pkgs.writeText "hyprlock-fingerprint.conf" (lib.hm.generators.toHyprconf {
+    attrs = standardSettings // {
+      auth.fingerprint = {
+        enabled = true;
+        ready_message = "$golem_fp";
+        present_message = "$golem_fp";
+      };
+    };
+    importantPrefixes = config.programs.hyprlock.importantPrefixes ++ [ "source" ];
+  });
 in
 {
   standard.home.idleSuspend = golemIdleSuspend;
@@ -761,7 +861,7 @@ in
 
   programs.hyprlock = {
     enable = true;
-    settings = lockSettings;
+    settings = standardSettings;
   };
 
   # A switch under a locked screen (golem-lock-refresh above).

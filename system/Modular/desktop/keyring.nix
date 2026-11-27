@@ -58,6 +58,10 @@ in
       gnome_keyring.settings.auto_start = true;  # (12200: after the check)
       deny.enable = false;                       # (the check and pam_faillock are the verdict)
     };
+    # The fingerprint is hyprlock's own, beside the field (home/idle.nix,
+    # fingerLockConf): PAM's would ask for a finger BEFORE the password and
+    # hold the field until it gave up.
+    fprintAuth = false;
   };
   security.pam.services.greetd.enableGnomeKeyring = false;
   # Not its SSH agent (NixOS turns gcr's on with the keyring): it would put
