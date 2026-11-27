@@ -293,6 +293,20 @@ final: prev: {
   #                   plate of its colours turned over, beside the pointer
   #                   ("i want to see the text being dragged as i see on any
   #                   other place i drag from"). Standard's own; keep.
+  # THE LOCK SCREEN'S MOVING BACKGROUND (Max, 2026-11-26: "add support for
+  # live BG (GIFs, etc)"): hyprlock's background plays `video` (a GIF, a
+  # film) through an ffmpeg child, over its still `path`. Its own folder:
+  # hyprland-patches/ is read whole as HYPRLAND's patches by waveview's
+  # fallback build.
+  hyprlock = prev.hyprlock.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      ./hyprlock-patches/hyprlock-live-background.patch
+    ];
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace src/renderer/widgets/Background.cpp \
+        --replace-fail '@ffmpeg@' '${final.ffmpeg-headless}/bin/ffmpeg'
+    '';
+  });
   foot = prev.foot.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./foot-patches/foot-drag-selection.patch

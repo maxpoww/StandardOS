@@ -1,0 +1,276 @@
+diff -ru a/src/config/ConfigManager.cpp b/src/config/ConfigManager.cpp
+--- a/src/config/ConfigManager.cpp
++++ b/src/config/ConfigManager.cpp
+@@ -267,6 +267,8 @@
+     m_config.addSpecialConfigValue("background", "reload_time", Hyprlang::INT{-1});
+     m_config.addSpecialConfigValue("background", "reload_cmd", Hyprlang::STRING{""});
+     m_config.addSpecialConfigValue("background", "crossfade_time", Hyprlang::FLOAT{-1.0});
++    // Golem: a moving background (a GIF, a film), played by ffmpeg over `path`.
++    m_config.addSpecialConfigValue("background", "video", Hyprlang::STRING{""});
+ 
+     m_config.addSpecialCategory("shape", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
+     m_config.addSpecialConfigValue("shape", "monitor", Hyprlang::STRING{""});
+@@ -420,6 +422,7 @@
+                 {"reload_time", m_config.getSpecialConfigValue("background", "reload_time", k.c_str())},
+                 {"reload_cmd", m_config.getSpecialConfigValue("background", "reload_cmd", k.c_str())},
+                 {"crossfade_time", m_config.getSpecialConfigValue("background", "crossfade_time", k.c_str())},
++                {"video", m_config.getSpecialConfigValue("background", "video", k.c_str())},
+             }
+         });
+         // clang-format on
+diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background.cpp
+--- a/src/renderer/widgets/Background.cpp
++++ b/src/renderer/widgets/Background.cpp
+@@ -11,6 +11,17 @@
+ #include <hyprlang.hpp>
+ #include <filesystem>
+ #include <GLES3/gl32.h>
++#include <algorithm>
++#include <cerrno>
++#include <cstring>
++#include <format>
++#include <cmath>
++#include <fcntl.h>
++#include <signal.h>
++#include <sys/prctl.h>
++#include <sys/resource.h>
++#include <sys/wait.h>
++#include <unistd.h>
+ 
+ CBackground::CBackground() {
+     blurredFB        = makeUnique<CFramebuffer>();
+@@ -55,6 +66,7 @@
+         path              = std::any_cast<Hyprlang::STRING>(props.at("path"));
+         reloadCommand     = std::any_cast<Hyprlang::STRING>(props.at("reload_cmd"));
+         reloadTime        = std::any_cast<Hyprlang::INT>(props.at("reload_time"));
++        videoPath         = std::any_cast<Hyprlang::STRING>(props.at("video"));
+ 
+     } catch (const std::bad_any_cast& e) {
+         RASSERT(false, "Failed to construct CBackground: {}", e.what()); //
+@@ -89,6 +101,9 @@
+     } else if (!path.empty())
+         resourceID = g_asyncResourceManager->requestImage(path, m_imageRevision, nullptr);
+ 
++    if (!videoPath.empty() && !isScreenshot)
++        startVideo();
++
+     if (!reloadCommand.empty() && reloadTime > -1) {
+         try {
+             if (!isScreenshot)
+@@ -105,6 +120,8 @@
+         reloadTimer.reset();
+     }
+ 
++    stopVideo();
++
+     blurredFB->destroyBuffer();
+     pendingBlurredFB->destroyBuffer();
+ }
+@@ -229,6 +246,36 @@
+     updatePendingAsset();
+     updateScAsset();
+ 
++    // Golem: the moving background's newest frame, once there is one.
++    std::unique_lock videoLock(videoMutex);
++    if (videoFresh) {
++        const GLsizei W = videoSize.x, H = videoSize.y;
++        if (!videoTex) {
++            videoTex = makeAtomicShared<CTexture>();
++            videoTex->allocate();
++            videoTex->m_vSize = videoSize;
++            glBindTexture(GL_TEXTURE_2D, videoTex->m_iTexID);
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, videoBuf.data());
++        } else {
++            glBindTexture(GL_TEXTURE_2D, videoTex->m_iTexID);
++            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, videoBuf.data());
++        }
++        glBindTexture(GL_TEXTURE_2D, 0);
++        videoFresh = false;
++        videoLock.unlock();
++        videoCV.notify_all();
++    } else
++        videoLock.unlock();
++    if (videoTex) {
++        renderRect(color);
++        g_pRenderer->renderTexture(getScaledBoxForTextureSize(videoTex->m_vSize, viewport), *videoTex, 1, 0);
++        return false;
++    }
++
+     if (asset && asset->m_iType == TEXTURE_INVALID) {
+         g_asyncResourceManager->unload(asset);
+         resourceID = 0;
+@@ -341,3 +388,118 @@
+     AWP<IWidget> widget(m_self);
+     g_asyncResourceManager->requestImage(path, m_imageRevision, widget);
+ }
++
++// ---- Golem: the moving background -------------------------------------
++
++void CBackground::startVideo() {
++    // The frames at the screen's shape, at most 1280 px wide (the graphics
++    // card scales them up; a whole 4K frame 30 times a second would be about
++    // a gigabyte a second of uploads), each side even.
++    const double SCALE = viewport.x > 1280 ? 1280.0 / viewport.x : 1.0;
++    const int    W     = std::max(2, (int)std::lround(viewport.x * SCALE)) & ~1;
++    const int    H     = std::max(2, (int)std::lround(viewport.y * SCALE)) & ~1;
++    videoSize          = {W, H};
++    videoBuf.assign((size_t)W * H * 4, 0);
++    videoBack.assign((size_t)W * H * 4, 0);
++    videoFresh = false;
++    videoStop  = false;
++
++    const std::string VF = std::format("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}", W, H, W, H);
++    int               fds[2];
++    if (pipe2(fds, O_CLOEXEC) != 0) {
++        Log::logger->log(Log::ERR, "background video: no pipe: {}", strerror(errno));
++        return;
++    }
++    // (A bigger pipe: fewer wake-ups for a frame of megabytes.)
++    fcntl(fds[0], F_SETPIPE_SZ, 1 << 20);
++    const pid_t PID = fork();
++    if (PID < 0) {
++        Log::logger->log(Log::ERR, "background video: no fork: {}", strerror(errno));
++        close(fds[0]);
++        close(fds[1]);
++        return;
++    }
++    if (PID == 0) {
++        // (Only what is safe after a fork until the exec.) It dies with the
++        // lock screen, below it in priority so the keys stay quick.
++        prctl(PR_SET_PDEATHSIG, SIGKILL);
++        const int NUL = open("/dev/null", O_RDWR);
++        dup2(NUL, 0);
++        dup2(fds[1], 1);
++        dup2(NUL, 2);
++        setpriority(PRIO_PROCESS, 0, 10);
++        execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-stream_loop", "-1", "-i", videoPath.c_str(), "-an", "-sn", "-vf", VF.c_str(), "-pix_fmt", "rgba", "-f",
++              "rawvideo", "pipe:1", (char*)nullptr);
++        _exit(127);
++    }
++    close(fds[1]);
++    videoPid    = PID;
++    videoFd     = fds[0];
++    videoThread = std::thread([this] { readVideo(); });
++    Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {}", videoPath, W, H, outputPort);
++}
++
++void CBackground::stopVideo() {
++    {
++        std::lock_guard lg(videoMutex);
++        videoStop = true;
++    }
++    videoCV.notify_all();
++    // (The player killed, its pipe ends: a read waiting on it returns.)
++    if (videoPid > 0)
++        kill(videoPid, SIGKILL);
++    if (videoThread.joinable())
++        videoThread.join();
++    if (videoFd >= 0) {
++        close(videoFd);
++        videoFd = -1;
++    }
++    if (videoPid > 0) {
++        waitpid(videoPid, nullptr, 0);
++        videoPid = -1;
++    }
++}
++
++// The reader's thread: a whole frame read, then handed over when the last
++// was drawn and a 30th of a second has passed since the one before.
++void CBackground::readVideo() {
++    const auto STEP = std::chrono::microseconds(33333);
++    auto       due  = std::chrono::steady_clock::now();
++    while (true) {
++        size_t fill = 0;
++        while (fill < videoBack.size()) {
++            const ssize_t N = read(videoFd, videoBack.data() + fill, videoBack.size() - fill);
++            if (N > 0)
++                fill += N;
++            else if (N < 0 && errno == EINTR)
++                continue;
++            else
++                break;
++        }
++        if (fill < videoBack.size()) {
++            // The player ended (a file it cannot read, or it was stopped): the
++            // last frame stays, else the still under it.
++            Log::logger->log(Log::ERR, "background video: the player stopped ({})", videoPath);
++            return;
++        }
++        std::unique_lock lk(videoMutex);
++        if (!videoCV.wait_for(lk, std::chrono::hours(24 * 365), [this] { return videoStop || !videoFresh; }) || videoStop)
++            return;
++        due += STEP;
++        const auto NOW = std::chrono::steady_clock::now();
++        if (due < NOW)
++            due = NOW;
++        else if (videoCV.wait_until(lk, due, [this] { return videoStop; }))
++            return;
++        std::swap(videoBuf, videoBack);
++        videoFresh = true;
++        lk.unlock();
++        g_pHyprlock->addTimer(
++            std::chrono::milliseconds(0),
++            [REF = m_self](ASP<CTimer> self, void* data) {
++                if (const auto PSELF = REF.lock())
++                    g_pHyprlock->renderOutput(PSELF->outputPort);
++            },
++            nullptr);
++    }
++}
+diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background.hpp
+--- a/src/renderer/widgets/Background.hpp
++++ b/src/renderer/widgets/Background.hpp
+@@ -1,5 +1,11 @@
+ #pragma once
+ 
++#include <sys/types.h>
++#include <condition_variable>
++#include <mutex>
++#include <thread>
++#include <vector>
++
+ #include "IWidget.hpp"
+ #include "../../defines.hpp"
+ #include "../../helpers/AnimatedVariable.hpp"
+@@ -43,6 +49,18 @@
+     void            plantReloadTimer();
+     void            startCrossFade();
+ 
++    // Golem: A MOVING BACKGROUND. `video` (a GIF, a film) is decoded by an
++    // ffmpeg child into raw frames at the screen's shape, at most 1280 px
++    // wide; a thread of its own reads them from the pipe (a whole frame is
++    // megabytes, the pipe holds 64 KB) and hands one over every 30th of a
++    // second, to be drawn over `path` (the still shown until the first frame,
++    // and kept if the player stops). The next is handed over only once the
++    // last was drawn: with the screen off nothing is drawn, the pipe fills
++    // and ffmpeg waits.
++    void            startVideo();
++    void            stopVideo();
++    void            readVideo();
++
+   private:
+     AWP<CBackground> m_self;
+ 
+@@ -82,4 +100,17 @@
+     ASP<CTimer>                     reloadTimer;
+     std::filesystem::file_time_type modificationTime;
+     size_t                          m_imageRevision = 0;
++
++    std::string                     videoPath;
++    pid_t                           videoPid   = -1;
++    int                             videoFd    = -1;
++    Vector2D                        videoSize;
++    std::vector<uint8_t>            videoBuf;  // the frame to draw (under videoMutex)
++    std::vector<uint8_t>            videoBack; // the one being read
++    bool                            videoFresh = false;
++    bool                            videoStop  = false;
++    std::mutex                      videoMutex;
++    std::condition_variable         videoCV;
++    std::thread                     videoThread;
++    ASP<CTexture>                   videoTex;
+ };

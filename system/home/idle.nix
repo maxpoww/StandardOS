@@ -658,6 +658,10 @@ let
     # hyprlock draws that colour by itself for a picture it cannot read, so a
     # bad file never stops a lock; the plain screen below never has one).
     "$golem_wallpaper" = "";
+    # A MOVING one (a GIF, a film; Max, 2026-11-26): played over the still by
+    # hyprlock itself (Golem's hyprlock patch, desktop/hyprlock-patches);
+    # none here.
+    "$golem_wallpaper_live" = "";
     "$golem_veil" = "rgba(00000000)";
     source = [ "${config.home.homeDirectory}/.local/state/golem/theme/hyprlock.conf" ];
     general = {
@@ -667,6 +671,7 @@ let
     background = [{
       monitor = "";
       path = "$golem_wallpaper";
+      video = "$golem_wallpaper_live";
       color = "$golem_bg";
       zindex = -2;
     }];

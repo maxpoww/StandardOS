@@ -280,6 +280,31 @@ pkgs.testers.runNixOSTest {
           machine.fail("pgrep -u ${owner} -f 'hyprlock.*hyprlock-plain.conf'")
           machine.succeed("cp /tmp/theme.keep " + theme)
 
+      with subtest("a moving background plays while locked, and its player goes with the lock"):
+          import time
+          ff = "${pkgs.ffmpeg-headless}/bin/ffmpeg"
+          # Red then blue, 0.4 s each, round and round.
+          machine.succeed(ff + " -loglevel error -f lavfi -i color=c=red:s=64x64:d=0.4 -f lavfi -i color=c=blue:s=64x64:d=0.4 -filter_complex '[0][1]concat=n=2:v=1' /home/${owner}/anim.gif && chown ${owner} /home/${owner}/anim.gif")
+          owner_file(theme, "$golem_wallpaper_live = /home/${owner}/anim.gif\n")
+          super_l()
+          machine.sleep(3)
+          machine.succeed("pgrep -u ${owner} -f 'ffmpeg.*anim.gif'")
+          seen = set()
+          for _ in range(14):
+              r, g, b = colour_left()
+              seen.add("red" if r > 150 and b < 90 else "blue" if b > 150 and r < 90 else "other")
+              time.sleep(0.15)
+          print("the moving background showed:", seen)
+          assert "red" in seen and "blue" in seen, ("the background does not move", seen)
+          unlock()
+          machine.wait_until_fails("pgrep -u ${owner} -f 'ffmpeg.*anim.gif'", timeout=10)
+          # Something that is no film: the ground, and the lock works as ever.
+          machine.succeed("echo 'not a picture' > /home/${owner}/broken.gif && chown ${owner} /home/${owner}/broken.gif")
+          r, g, b = locked_on("$golem_wallpaper_live = /home/${owner}/broken.gif\n")
+          assert r < 60 and g < 60 and b < 60, ("a broken film did not leave the ground", (r, g, b))
+          machine.fail("pgrep -u ${owner} -f 'ffmpeg.*broken.gif'")
+          machine.succeed("cp /tmp/theme.keep " + theme)
+
       with subtest("a switch to a newer system while locked: a new lock screen, still locked"):
           super_l()
           old = pid_of_lock()
