@@ -359,11 +359,11 @@ pkgs.testers.runNixOSTest {
           w, h = map(int, hdr[1].split())
           px = hdr[3]
           lit = 0
-          for y in range(h // 2 - 230, h // 2 - 150):
-              for x in range(w // 2 - 120, w // 2 + 120):
+          for y in range(240, 390):
+              for x in range(w // 2 - 150, w // 2 + 150):
                   i = (y * w + x) * 3
                   lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
-          assert lit > 150, ("no clock above the picture", lit)
+          assert lit > 150, ("no clock on the curtain", lit)
           # The file labels are hyprlock's own reading: no program a second.
           lp = pid_of_lock()
           kids = machine.succeed("{ ps -o pid= --ppid " + lp + " || true; } | wc -l").strip()
@@ -392,12 +392,12 @@ pkgs.testers.runNixOSTest {
           w, h = map(int, parts3[1].split())
           px = parts3[3]
           xs, ys = [], []
-          for y in range(h - 110, h - 20):
+          for y in range(436, 490):
               for x in range(w // 2 - 16, w // 2 + 16):
                   i = (y * w + x) * 3
                   if px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170:
                       xs.append(x); ys.append(y)
-          assert xs, "no play/pause sign at the foot of the screen"
+          assert xs, "no play/pause sign under the clock"
           cx, cy = (min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2
           print("the play/pause sign at", cx, cy, "of", w, h)
           # The pointer put there by the compositor (QEMU's monitor moves it
@@ -436,6 +436,42 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_succeeds("grep -q '18°' " + run + "/lock/weather", timeout=15)
           unlock()
           machine.succeed("cp /tmp/theme.keep2 " + theme)
+
+      with subtest("the curtain and the card: a key brings the card and is typed there; Escape, and 10 s with nothing typed, the curtain; the desktop's picture goes with the lock"):
+          import os, tempfile
+          def stage():
+              return machine.succeed("grep -a -o 'stage: [a-z]*' " + run + "/lock.log | tail -1").strip()
+          def centre(tag):
+              shot = os.path.join(tempfile.gettempdir(), "lock-" + tag + ".ppm")
+              machine.send_monitor_command("screendump " + shot)
+              data = open(shot, "rb").read()
+              hdr = data.split(b"\n", 3)
+              w, h = map(int, hdr[1].split())
+              px = hdr[3]
+              return [px[((h // 2 + dy) * w + w // 2 + dx) * 3 + c] for dy in range(-100, 100, 8) for dx in range(-180, 180, 12) for c in range(3)]
+          super_l()
+          machine.wait_until_succeeds("ls " + run + "/lock/desktop-*.png", timeout=10)
+          machine.sleep(3)
+          assert stage() == "stage: rest", stage()
+          rest = centre("rest")
+          machine.send_key("x")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + run + "/lock.log | tail -1)\" = 'stage: auth'", timeout=10)
+          machine.sleep(1)
+          card = centre("card")
+          diff = sum(abs(a - b) for a, b in zip(rest, card)) / len(rest)
+          print("the card against the curtain, mean difference in the middle:", diff)
+          assert diff > 4, "the card does not show"
+          # Nothing typed (the x taken back): the curtain after 10 s.
+          machine.send_key("backspace")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + run + "/lock.log | tail -1)\" = 'stage: rest'", timeout=25)
+          machine.send_key("y")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + run + "/lock.log | tail -1)\" = 'stage: auth'", timeout=10)
+          machine.send_key("esc")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + run + "/lock.log | tail -1)\" = 'stage: rest'", timeout=5)
+          # The password typed on the curtain: its first key brings the card
+          # and counts.
+          unlock()
+          machine.wait_until_fails("ls " + run + "/lock/desktop-*.png", timeout=10)
 
       with subtest("where fprintd is, the fingerprint stands beside the field: the password still opens it, a finger enrolled opens it, another does not"):
           # (Nowhere a session is opened: a finger opens the lock screen only,

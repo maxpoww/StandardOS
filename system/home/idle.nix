@@ -101,10 +101,15 @@ let
   # THE COUNTDOWN LOCK SCREEN (desktop/lockout.nix): the same screen, and in
   # the field's place why there is none and how long is left. (Its look is
   # for later; 2026-11-25.)
-  countdownOf = base: removeAttrs base [ "input-field" ] // {
+  # (With the curtain and the card: the countdown is on the card, in the
+  # field's place, and the card stays — nothing to type, nothing to hide.)
+  countdownOf = base: removeAttrs base [ "input-field" ] // lib.optionalAttrs (base ? stages) {
+    stages = base.stages // { start = "auth"; rest_after = 0; };
+  } // {
     label = base.label ++ [
       {
         monitor = "";
+        show = "auth";
         text = "cmd[update:60000] ${golemLockCountdown}/bin/golem-lock-countdown --why";
         font_size = 14;
         color = "$golem_ink";
@@ -114,6 +119,7 @@ let
       }
       {
         monitor = "";
+        show = "auth";
         text = "cmd[update:1000] ${golemLockCountdown}/bin/golem-lock-countdown";
         font_size = 20;
         color = "$golem_danger";
@@ -224,18 +230,38 @@ let
   # plays with its three buttons, and sleep. Laid out round the clock and the
   # field (the clock up, the field under the picture; the corners for the
   # machine's state; what plays at the foot). Not on the plain lock screen.
+  # THE CURTAIN AND THE CARD (Max, 2026-11-27: "show the desktop behind the
+  # blur … clock high on resting (and clicking) and go to card when a key is
+  # pressed"; lab "E", Standard Lock Looks). Two screens in one lock screen
+  # (Golem's hyprlock patch hyprlock-stages.patch: a widget's `show`):
+  #   rest  the curtain — the wallpaper, the day and a big thin clock high up,
+  #         what plays with its buttons, what came while away, the weather,
+  #         "Press any key to unlock". Clicks work here.
+  #   auth  the card — the desktop as it was, blurred and dimmed, one card with
+  #         the picture, the name, the field, Caps Lock, the fingerprint's line;
+  #         a small clock above. The first key brings it and is typed there;
+  #         Escape, or 10 s with nothing typed, the curtain again.
+  #   always  the network and the battery, Sleep.
+  # The curtain hangs from the top edge (px down), so it fits a short screen;
+  # the card stands in the middle.
   standardLabels = [
-    { text = "file[update:5000] ${feedPart "date"}"; font_size = 17; position = "0, 128"; }
-    { text = "file[update:60000] ${feedPart "name"}"; font_size = 15; position = "0, 0"; }
-    { text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -96"; }
-    { text = "$FPRINTPROMPT"; font_size = 13; position = "0, -120"; }
-    { text = "file[update:2000] ${feedPart "notes"}"; font_size = 13; position = "0, -172"; text_align = "center"; }
+    # rest
+    { show = "rest"; text = "file[update:5000] ${feedPart "date"}"; font_size = 17; position = "0, -200"; valign = "top"; }
+    { show = "rest"; text = "$golem_time"; font_size = 112; font_family = "DejaVu Sans ExtraLight"; position = "0, -228"; valign = "top"; shadow_size = 5; }
+    { show = "rest"; text = "file[update:1000] ${feedPart "media"}"; font_size = 14; position = "0, -410"; valign = "top"; }
+    { show = "rest"; text = "file[update:1000] ${feedPart "prev"}"; font_size = 16; position = "-56, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl previous"; }
+    { show = "rest"; text = "file[update:1000] ${feedPart "play"}"; font_size = 16; position = "0, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl play-pause"; }
+    { show = "rest"; text = "file[update:1000] ${feedPart "next"}"; font_size = 16; position = "56, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl next"; }
+    { show = "rest"; text = "file[update:2000] ${feedPart "notes"}"; font_size = 13; position = "0, -500"; valign = "top"; text_align = "center"; }
+    { show = "rest"; text = "file[update:5000] ${feedPart "weather"}"; font_size = 14; position = "28, -18"; halign = "left"; valign = "top"; }
+    { show = "rest"; text = "<span alpha='55%'>$golem_hint</span>"; font_size = 13; position = "0, 60"; valign = "bottom"; }
+    # auth
+    { show = "auth"; text = "$golem_time"; font_size = 40; font_family = "DejaVu Sans ExtraLight"; position = "0, -90"; valign = "top"; }
+    { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 15; position = "0, 8"; }
+    { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -96"; }
+    { show = "auth"; text = "$FPRINTPROMPT"; font_size = 13; position = "0, -120"; }
+    # always
     { text = "file[update:5000] ${feedPart "status"}"; font_size = 14; position = "-28, -18"; halign = "right"; valign = "top"; }
-    { text = "file[update:5000] ${feedPart "weather"}"; font_size = 14; position = "28, -18"; halign = "left"; valign = "top"; }
-    { text = "file[update:1000] ${feedPart "media"}"; font_size = 14; position = "0, 96"; valign = "bottom"; }
-    { text = "file[update:1000] ${feedPart "prev"}"; font_size = 18; position = "-56, 48"; valign = "bottom"; onclick = "${pkgs.playerctl}/bin/playerctl previous"; }
-    { text = "file[update:1000] ${feedPart "play"}"; font_size = 18; position = "0, 48"; valign = "bottom"; onclick = "${pkgs.playerctl}/bin/playerctl play-pause"; }
-    { text = "file[update:1000] ${feedPart "next"}"; font_size = 18; position = "56, 48"; valign = "bottom"; onclick = "${pkgs.playerctl}/bin/playerctl next"; }
     # (Sleep, not restart: a restart from here would end the owner's open work.)
     { text = "<span font_family='${icons}'>󰤄</span>  $golem_sleep"; font_size = 13; position = "-28, 22"; halign = "right"; valign = "bottom"; onclick = "systemctl suspend"; }
   ];
@@ -253,13 +279,14 @@ let
   lockFace = "${config.home.homeDirectory}/.cache/golem/lock-face";
   standardImages = [{
     monitor = "";
+    show = "auth";
     # Round, a hair of a ring.
     path = lockFace;
-    size = 76;
+    size = 64;
     rounding = -1;
     border_size = 1;
     border_color = "rgba(ffffff38)";
-    position = "0, 66";
+    position = "0, 58";
     halign = "center";
     valign = "center";
   }];
@@ -509,6 +536,27 @@ let
     else
       ${pkgs.coreutils}/bin/ln -sfn ${defaultFace} "${lockFace}"
     fi
+    # THE DESKTOP BEHIND THE CARD: a picture of each screen as it is, a
+    # quarter of its size, taken just before the lock comes up (hyprlock
+    # cannot: Golem locks at once, --immediate-render, and once locked the
+    # desktop can no longer be captured). Not at the login (no desktop yet),
+    # not when the session is locked already (a lock screen started again
+    # would picture itself): the card stands on the wallpaper then. Kept in
+    # the runtime dir only, and gone at the unlock.
+    ${pkgs.coreutils}/bin/mkdir -p "$run/lock"
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.png
+    if [ "''${1:-}" != --login ] && [ "$(hyprctl locked 2>/dev/null)" != true ]; then
+      shots=()
+      for o in $(hyprctl monitors -j 2>/dev/null | ${pkgs.jq}/bin/jq -r '.[].name' 2>/dev/null); do
+        case $o in *[!A-Za-z0-9_.-]*) continue ;; esac
+        ${pkgs.coreutils}/bin/timeout 2 ${pkgs.grim}/bin/grim -l 1 -s 0.25 -o "$o" "$run/lock/desktop-$o.png" 9>&- 2>/dev/null &
+        shots+=($!)
+      done
+      [ ''${#shots[@]} -gt 0 ] && wait "''${shots[@]}"
+    fi
+    # (Gone on every way out, the keymap's hand-back kept: exec below does not
+    # run this, the end removes them itself.)
+    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.png; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
     # What the lock screen shows that changes (golem-lock-feed above), for as
     # long as this runs; it empties its files as it ends.
     ${pkgs.util-linux}/bin/setpriv --pdeathsig TERM -- ${golemLockFeed} 9>&- 2>> "$run/lock-feed.log" &
@@ -566,6 +614,7 @@ let
     done
     kill "$feed" 2>/dev/null
     wait "$feed" 2>/dev/null
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.png
     # (exec ends the script without its EXIT trap: the keys first. And the
     # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
     # (Not when another lock screen took the session over and holds it: the
@@ -746,6 +795,11 @@ let
     "$golem_sleep" = "Sleep";
     "$golem_layout" = "";
     "$golem_fp" = "Or touch the fingerprint reader";
+    "$golem_hint" = "Press any key to unlock";
+    # The card: the palette's surface, see-through (the dock writes it), and
+    # its corners (0 with every corner square).
+    "$golem_card" = "rgba(1c1c2299)";
+    "$golem_card_rounding" = "22";
     # THE CORNERS (Controls → Rounded corners): the field and its dots are
     # hyprlock's own pill (-1); the dock's file says 0 while every corner
     # is off (2026-11-19, Max: "hacé los casos de golem").
@@ -818,8 +872,53 @@ let
   };
   # The lock screen as the owner sees it: the base and the Standard's parts.
   standardSettings = lockSettings // {
-    label = lockSettings.label ++ map standardLabel standardLabels;
+    stages = { enabled = 1; start = "rest"; rest_after = 10; };
+    label = map standardLabel standardLabels;
     image = standardImages;
+    background = [
+      ((builtins.head lockSettings.background) // { zindex = -3; })
+      {
+        # The desktop as it was a moment before the lock (`lock` takes it, a
+        # quarter of its size, into the runtime dir; gone at the unlock).
+        # None (the login, a lock screen started again while locked): no
+        # picture, nothing drawn — the wallpaper under the dim shows.
+        monitor = "";
+        show = "auth";
+        path = "golem/lock/desktop-{output}.png";
+        color = "rgba(00000000)";
+        blur_passes = 3;
+        blur_size = 10;
+        brightness = 0.72;
+        vibrancy = 0.12;
+        noise = 0.01;
+        zindex = -2;
+      }
+    ];
+    shape = lockSettings.shape ++ [
+      # The card's ground a little dimmer, whatever is under it.
+      { monitor = ""; show = "auth"; size = "100%, 100%"; position = "0, 0"; color = "rgba(00000030)"; halign = "center"; valign = "center"; zindex = -1; }
+      # The card: the dock boxes' material (the palette's surface, see
+      # through), a hair of an edge, the corners from Rounded corners.
+      {
+        monitor = "";
+        show = "auth";
+        size = "400, 262";
+        position = "0, -14";
+        color = "$golem_card";
+        rounding = "$golem_card_rounding";
+        border_size = 1;
+        border_color = "rgba(ffffff1c)";
+        halign = "center";
+        valign = "center";
+      }
+    ];
+    input-field = [((builtins.head lockSettings.input-field) // {
+      show = "auth";
+      size = "300, 40";
+      position = "0, -50";
+      # (In the card it is always there: the card IS the place to type.)
+      fade_on_empty = false;
+    })];
     # The pointer shows: the music's buttons and Sleep are clicked here (every
     # desktop's lock screen shows it).
     general = lockSettings.general // { hide_cursor = false; };

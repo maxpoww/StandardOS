@@ -305,6 +305,12 @@ final: prev: {
       # (`file[update:N] path`, read in place: no program a second), what
       # golem-lock-feed writes while the screen is locked (home/idle.nix).
       ./hyprlock-patches/hyprlock-file-labels.patch
+      # THE CURTAIN AND THE CARD (Max, 2026-11-27): a widget's `show` says
+      # its screen (rest / auth / always); a key brings the card, Escape or
+      # `stages:rest_after` seconds with nothing typed the curtain, with a
+      # 0.2 s fade; clicks reach only what shows. A background path may name
+      # "{output}" and lie under the runtime dir (the desktop's picture).
+      ./hyprlock-patches/hyprlock-stages.patch
     ];
     postPatch = (old.postPatch or "") + ''
       substituteInPlace src/renderer/widgets/Background.cpp \

@@ -1,0 +1,290 @@
+--- a/src/config/ConfigManager.cpp	2026-11-27 21:01:19.157960764 +0000
++++ b/src/config/ConfigManager.cpp	2026-11-27 21:01:53.050116923 +0000
+@@ -242,6 +242,13 @@
+     m_config.addConfigValue("general:fractional_scaling", Hyprlang::INT{2});
+     m_config.addConfigValue("general:screencopy_mode", Hyprlang::INT{0});
+     m_config.addConfigValue("general:fail_timeout", Hyprlang::INT{2000});
++    // GOLEM: THE CURTAIN AND THE CARD. With stages on, a widget's `show` says
++    // which screen it belongs to: "rest" (the curtain: what you see and click
++    // while nobody types), "auth" (the card: reached by a key, left by Escape
++    // or `rest_after` seconds with nothing typed), "always" (both).
++    m_config.addConfigValue("stages:enabled", Hyprlang::INT{0});
++    m_config.addConfigValue("stages:start", Hyprlang::STRING{"rest"});
++    m_config.addConfigValue("stages:rest_after", Hyprlang::INT{10});
+ 
+     m_config.addConfigValue("auth:pam:enabled", Hyprlang::INT{1});
+     m_config.addConfigValue("auth:pam:module", Hyprlang::STRING{"hyprlock"});
+@@ -254,6 +261,7 @@
+ 
+     m_config.addSpecialCategory("background", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
+     m_config.addSpecialConfigValue("background", "monitor", Hyprlang::STRING{""});
++    m_config.addSpecialConfigValue("background", "show", Hyprlang::STRING{"always"}); // GOLEM: always | rest | auth
+     m_config.addSpecialConfigValue("background", "path", Hyprlang::STRING{""});
+     m_config.addSpecialConfigValue("background", "color", Hyprlang::INT{0xFF111111});
+     m_config.addSpecialConfigValue("background", "blur_size", Hyprlang::INT{8});
+@@ -272,6 +280,7 @@
+ 
+     m_config.addSpecialCategory("shape", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
+     m_config.addSpecialConfigValue("shape", "monitor", Hyprlang::STRING{""});
++    m_config.addSpecialConfigValue("shape", "show", Hyprlang::STRING{"always"}); // GOLEM: always | rest | auth
+     m_config.addSpecialConfigValue("shape", "size", LAYOUTCONFIG("100,100"));
+     m_config.addSpecialConfigValue("shape", "rounding", Hyprlang::INT{0});
+     m_config.addSpecialConfigValue("shape", "border_size", Hyprlang::INT{0});
+@@ -288,6 +297,7 @@
+ 
+     m_config.addSpecialCategory("image", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
+     m_config.addSpecialConfigValue("image", "monitor", Hyprlang::STRING{""});
++    m_config.addSpecialConfigValue("image", "show", Hyprlang::STRING{"always"}); // GOLEM: always | rest | auth
+     m_config.addSpecialConfigValue("image", "path", Hyprlang::STRING{""});
+     m_config.addSpecialConfigValue("image", "size", Hyprlang::INT{150});
+     m_config.addSpecialConfigValue("image", "rounding", Hyprlang::INT{-1});
+@@ -305,6 +315,7 @@
+ 
+     m_config.addSpecialCategory("input-field", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
+     m_config.addSpecialConfigValue("input-field", "monitor", Hyprlang::STRING{""});
++    m_config.addSpecialConfigValue("input-field", "show", Hyprlang::STRING{"always"}); // GOLEM: always | rest | auth
+     m_config.addSpecialConfigValue("input-field", "size", LAYOUTCONFIG("400,90"));
+     m_config.addSpecialConfigValue("input-field", "inner_color", Hyprlang::INT{0xFFDDDDDD});
+     m_config.addSpecialConfigValue("input-field", "outer_color", GRADIENTCONFIG("0xFF111111"));
+@@ -339,6 +350,7 @@
+ 
+     m_config.addSpecialCategory("label", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
+     m_config.addSpecialConfigValue("label", "monitor", Hyprlang::STRING{""});
++    m_config.addSpecialConfigValue("label", "show", Hyprlang::STRING{"always"}); // GOLEM: always | rest | auth
+     m_config.addSpecialConfigValue("label", "position", LAYOUTCONFIG("0,0"));
+     m_config.addSpecialConfigValue("label", "color", Hyprlang::INT{0xFFFFFFFF});
+     m_config.addSpecialConfigValue("label", "font_size", Hyprlang::INT{16});
+@@ -409,6 +421,7 @@
+             .type = "background",
+             .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("background", "monitor", k.c_str())),
+             .values = {
++                {"show", m_config.getSpecialConfigValue("background", "show", k.c_str())},
+                 {"path", m_config.getSpecialConfigValue("background", "path", k.c_str())},
+                 {"color", m_config.getSpecialConfigValue("background", "color", k.c_str())},
+                 {"blur_size", m_config.getSpecialConfigValue("background", "blur_size", k.c_str())},
+@@ -436,6 +449,7 @@
+             .type = "shape",
+             .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("shape", "monitor", k.c_str())),
+             .values = {
++                {"show", m_config.getSpecialConfigValue("shape", "show", k.c_str())},
+                 {"size", m_config.getSpecialConfigValue("shape", "size", k.c_str())},
+                 {"rounding", m_config.getSpecialConfigValue("shape", "rounding", k.c_str())},
+                 {"border_size", m_config.getSpecialConfigValue("shape", "border_size", k.c_str())},
+@@ -462,6 +476,7 @@
+             .type = "image",
+             .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("image", "monitor", k.c_str())),
+             .values = {
++                {"show", m_config.getSpecialConfigValue("image", "show", k.c_str())},
+                 {"path", m_config.getSpecialConfigValue("image", "path", k.c_str())},
+                 {"size", m_config.getSpecialConfigValue("image", "size", k.c_str())},
+                 {"rounding", m_config.getSpecialConfigValue("image", "rounding", k.c_str())},
+@@ -488,6 +503,7 @@
+             .type = "input-field",
+             .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("input-field", "monitor", k.c_str())),
+             .values = {
++                {"show", m_config.getSpecialConfigValue("input-field", "show", k.c_str())},
+                 {"size", m_config.getSpecialConfigValue("input-field", "size", k.c_str())},
+                 {"inner_color", m_config.getSpecialConfigValue("input-field", "inner_color", k.c_str())},
+                 {"outer_color", m_config.getSpecialConfigValue("input-field", "outer_color", k.c_str())},
+@@ -531,6 +547,7 @@
+             .type = "label",
+             .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("label", "monitor", k.c_str())),
+             .values = {
++                {"show", m_config.getSpecialConfigValue("label", "show", k.c_str())},
+                 {"position", m_config.getSpecialConfigValue("label", "position", k.c_str())},
+                 {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
+                 {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
+--- a/src/renderer/widgets/IWidget.hpp	2026-11-27 21:01:19.158543785 +0000
++++ b/src/renderer/widgets/IWidget.hpp	2026-11-27 21:01:53.050196530 +0000
+@@ -38,6 +38,11 @@
+     virtual void onHover(const Vector2D& pos) {}
+     bool         containsPoint(const Vector2D& pos) const;
+ 
++    // GOLEM: the screen it belongs to (stages: "always", "rest", "auth").
++    std::string m_show = "always";
++    // How much of it shows now (0 hidden … 1 whole), with the screens' fade.
++    float stageAlpha() const;
++
+     struct SFormatResult {
+         std::string formatted;
+         float       updateEveryMs    = 0; // 0 means don't (static)
+--- a/src/renderer/widgets/IWidget.cpp	2026-11-27 21:01:19.160198447 +0000
++++ b/src/renderer/widgets/IWidget.cpp	2026-11-27 21:03:15.714400295 +0000
+@@ -325,6 +325,16 @@
+     return hovered;
+ }
+ 
++float IWidget::stageAlpha() const {
++    if (!g_pHyprlock->stagesEnabled())
++        return 1.F; // (no stages: every part, as before)
++    if (m_show == "rest")
++        return 1.F - g_pHyprlock->stageAuthFactor();
++    if (m_show == "auth")
++        return g_pHyprlock->stageAuthFactor();
++    return 1.F;
++}
++
+ bool IWidget::containsPoint(const Vector2D& pos) const {
+     return getBoundingBoxWl().containsPoint(pos);
+ }
+--- a/src/renderer/Renderer.cpp	2026-11-27 21:01:19.158355432 +0000
++++ b/src/renderer/Renderer.cpp	2026-11-27 21:01:53.050305814 +0000
+@@ -219,8 +219,14 @@
+     // render widgets
+     const auto WIDGETS = getOrCreateWidgetsFor(surf);
+     for (auto& w : WIDGETS) {
+-        feedback.needsFrame = w->draw({opacity->value()}) || feedback.needsFrame;
++        const float STAGE = w->stageAlpha();
++        if (STAGE <= 0.001F)
++            continue;
++        feedback.needsFrame = w->draw({opacity->value() * STAGE}) || feedback.needsFrame;
+     }
++    // (The screens' fade wants frames until it ends.)
++    if (g_pHyprlock->stageAnimating())
++        feedback.needsFrame = true;
+ 
+     glDisable(GL_BLEND);
+ 
+@@ -419,6 +425,7 @@
+             }
+ 
+             widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
++            widgets[surf.m_outputID].back()->m_show = std::any_cast<Hyprlang::STRING>(c.values.at("show"));
+         }
+     }
+ 
+--- a/src/core/hyprlock.hpp	2026-11-27 21:01:19.158173029 +0000
++++ b/src/core/hyprlock.hpp	2026-11-27 21:01:53.050384921 +0000
+@@ -35,6 +35,16 @@
+     void                       unlock();
+     bool                       isUnlocked();
+ 
++    // GOLEM: THE CURTAIN AND THE CARD (stages:*).
++    bool                       stagesEnabled() const;
++    void                       setStage(bool auth);
++    float                      stageAuthFactor() const;
++    bool                       stageAnimating() const;
++    void                       stageIdleCheck();
++    bool                                  m_bStageAuth = true;
++    std::chrono::steady_clock::time_point m_tStageChanged = std::chrono::steady_clock::now() - std::chrono::seconds(10);
++    std::chrono::steady_clock::time_point m_tLastInput    = std::chrono::steady_clock::now();
++
+     ASP<CTimer>                addTimer(const std::chrono::system_clock::duration& timeout, std::function<void(ASP<CTimer> self, void* data)> cb_, void* data, bool force = false);
+     void                       processTimers();
+ 
+--- a/src/core/hyprlock.cpp	2026-11-27 21:01:19.158151725 +0000
++++ b/src/core/hyprlock.cpp	2026-11-27 21:01:53.050572386 +0000
+@@ -352,6 +352,15 @@
+     g_pAuth                = makeUnique<CAuth>();
+     g_pAuth->start();
+ 
++    // GOLEM: the screen it opens on, at once (no fade), and the look for the
++    // idle return to the curtain.
++    if (stagesEnabled()) {
++        static const auto START = g_pConfigManager->getValue<Hyprlang::STRING>("stages:start");
++        m_bStageAuth            = std::string{*START} == "auth";
++        Log::logger->log(Log::INFO, "stage: {}", m_bStageAuth ? "auth" : "rest");
++        addTimer(std::chrono::seconds(1), [](ASP<CTimer> self, void* data) { g_pHyprlock->stageIdleCheck(); }, nullptr);
++    }
++
+     Log::logger->log(Log::INFO, "Running on {}", m_sCurrentDesktop);
+ 
+     g_asyncResourceManager->enqueueStaticAssets();
+@@ -635,6 +644,12 @@
+             composeStatus = xkb_compose_state_get_status(g_pSeatManager->m_pXKBComposeState);
+         }
+ 
++        // GOLEM: a key brings the card (and is typed there); Escape the curtain.
++        if (stagesEnabled()) {
++            m_tLastInput = std::chrono::steady_clock::now();
++            setStage(SYM != XKB_KEY_Escape);
++        }
++
+         handleKeySym(SYM, composeStatus == XKB_COMPOSE_COMPOSED);
+ 
+         if (SYM == XKB_KEY_BackSpace || SYM == XKB_KEY_Delete) // keys allowed to repeat
+@@ -685,6 +700,47 @@
+     }
+ }
+ 
++// GOLEM: THE CURTAIN AND THE CARD.
++bool CHyprlock::stagesEnabled() const {
++    static const auto ENABLED = g_pConfigManager->getValue<Hyprlang::INT>("stages:enabled");
++    return *ENABLED;
++}
++
++void CHyprlock::setStage(bool auth) {
++    if (!stagesEnabled() || auth == m_bStageAuth)
++        return;
++    // (Turned back half way: the fade goes on from where it stands.)
++    const auto  NOW  = std::chrono::steady_clock::now();
++    const float DONE = std::clamp(std::chrono::duration<float>(NOW - m_tStageChanged).count() / 0.2F, 0.F, 1.F);
++    m_tStageChanged  = NOW - std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<float>(0.2F * (1.F - DONE)));
++    m_bStageAuth     = auth;
++    Log::logger->log(Log::INFO, "stage: {}", auth ? "auth" : "rest");
++    renderAllOutputs();
++}
++
++float CHyprlock::stageAuthFactor() const {
++    if (!stagesEnabled())
++        return 1.F;
++    const float T = std::clamp(std::chrono::duration<float>(std::chrono::steady_clock::now() - m_tStageChanged).count() / 0.2F, 0.F, 1.F);
++    const float E = T * T * (3.F - 2.F * T);
++    return m_bStageAuth ? E : 1.F - E;
++}
++
++bool CHyprlock::stageAnimating() const {
++    return stagesEnabled() && std::chrono::steady_clock::now() - m_tStageChanged < std::chrono::milliseconds(220);
++}
++
++// Back to the curtain after `rest_after` seconds with nothing typed (not
++// while a password is being checked).
++void CHyprlock::stageIdleCheck() {
++    static const auto AFTER = g_pConfigManager->getValue<Hyprlang::INT>("stages:rest_after");
++    if (*AFTER > 0 && m_bStageAuth && m_sPasswordState.passBuffer.empty() && !g_pAuth->checkWaiting() &&
++        std::chrono::steady_clock::now() - m_tLastInput > std::chrono::seconds(*AFTER))
++        setStage(false);
++    if (!m_bTerminate)
++        addTimer(std::chrono::seconds(1), [](ASP<CTimer> self, void* data) { g_pHyprlock->stageIdleCheck(); }, nullptr);
++}
++
+ void CHyprlock::onClick(uint32_t button, bool down, const Vector2D& pos) {
+     if (!down)
+         return;
+@@ -699,7 +755,7 @@
+     const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
+     const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
+     for (const auto& widget : widgets) {
+-        if (widget->containsPoint(SCALEDPOS))
++        if (widget->containsPoint(SCALEDPOS) && widget->stageAlpha() > 0.5F) // GOLEM: only what shows
+             widget->onClick(button, down, pos);
+     }
+ }
+@@ -717,7 +773,7 @@
+     const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
+     const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
+     for (const auto& widget : widgets) {
+-        const bool CONTAINSPOINT = widget->containsPoint(SCALEDPOS);
++        const bool CONTAINSPOINT = widget->containsPoint(SCALEDPOS) && widget->stageAlpha() > 0.5F; // GOLEM
+         const bool HOVERED       = widget->isHovered();
+ 
+         if (CONTAINSPOINT) {
+--- a/src/renderer/widgets/Background.cpp	2026-11-27 21:01:19.158503613 +0000
++++ b/src/renderer/widgets/Background.cpp	2026-11-27 21:01:53.050654266 +0000
+@@ -74,6 +74,16 @@
+         RASSERT(false, "Missing propperty for CBackground: {}", e.what()); //
+     }
+ 
++    // GOLEM: "{output}" in the path is the screen's name, and a path that is
++    // not absolute (nor ~, nor "screenshot") lies under $XDG_RUNTIME_DIR —
++    // the lock's own pictures (a picture of the desktop a screen).
++    if (const auto AT = path.find("{output}"); AT != std::string::npos)
++        path.replace(AT, 8, pOutput->stringPort);
++    if (!path.empty() && path != "screenshot" && !path.starts_with('/') && !path.starts_with('~')) {
++        const char* RUN = getenv("XDG_RUNTIME_DIR");
++        path            = std::string{RUN ? RUN : "/tmp"} + "/" + path;
++    }
++
+     isScreenshot = path == "screenshot";
+ 
+     viewport     = pOutput->getViewport();
