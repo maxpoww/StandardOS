@@ -549,7 +549,11 @@ pkgs.testers.runNixOSTest {
           super_l()
           machine.sleep(8)
           wrong(10)
-          machine.wait_until_succeeds(countdown_up, timeout=30)
+          try:
+              machine.wait_until_succeeds(countdown_up, timeout=30)
+          except Exception:
+              print(machine.execute("t=$(runuser -u ${owner} -- /etc/profiles/per-user/${owner}/bin/golem-lock-countdown --file); echo tally=$t; ls -la $t; echo left=$(runuser -u ${owner} -- /etc/profiles/per-user/${owner}/bin/golem-lock-countdown --left); ps -u ${owner} -o pid,args | grep -E 'lock|inotify|sleep' | grep -v grep; echo --- lock.log; tail -15 " + run + "/lock.log; echo --- countdown; tail -15 " + run + "/lock-countdown.log; echo --- journal; journalctl -b --since -3min -o cat | grep -E '^lock:|faillock' | tail -20")[1])
+              raise
           machine.wait_until_succeeds(field_up, timeout=90)
           machine.wait_until_fails(countdown_up, timeout=30)
           ok2 = first_try_opens()

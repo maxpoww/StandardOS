@@ -455,7 +455,10 @@ let
         ${pkgs.coreutils}/bin/sleep "$(( $($countdown --left) + 1 ))" 9>&- &
         wpid=$!
       elif [ -n "$tally" ] && [ -e "$tally" ]; then
-        ${pkgs.inotify-tools}/bin/inotifywait -qq -e modify,close_write,attrib "$tally" 9>&- &
+        # (Every 10 s at the latest too: a change between the last look and
+        # this watch would be missed — the lockout's countdown did not come,
+        # once in a lock-test run, 2026-11-27.)
+        ${pkgs.inotify-tools}/bin/inotifywait -qq -t 10 -e modify,close_write,attrib "$tally" 9>&- &
         wpid=$!
       fi
     }
@@ -514,6 +517,13 @@ let
     hint true
     while :; do
       watch
+      # (One more look now that it watches: a wrong password counted in
+      # between is acted on at once.)
+      if [ "$mode" = field ] && [ -n "$wpid" ] && lockedout; then
+        unwatch
+        swap countdown
+        continue
+      fi
       if [ -n "$wpid" ]; then
         wait -n -p ended "$hl" "$wpid"
         rc=$?
