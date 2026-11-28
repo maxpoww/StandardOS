@@ -359,6 +359,8 @@ pkgs.testers.runNixOSTest {
               for x in range(w // 2 - 150, w // 2 + 150):
                   i = (y * w + x) * 3
                   lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
+          if lit <= 150:
+              print(machine.succeed("grep -a -E 'stage:|key|Authenticat|onLock|gathered' " + run + "/lock.log | tail -20; ls -la " + run + "/lock/"))
           assert lit > 150, ("no clock on the curtain", lit)
           assert part("caps") == ""
           machine.send_key("caps_lock")
