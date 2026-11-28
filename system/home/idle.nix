@@ -218,16 +218,16 @@ let
   # hyprlock's labels read those files themselves (Golem's hyprlock patch,
   # desktop/hyprlock-patches/hyprlock-file-labels.patch).
   golemLockFeed = pkgs.writeShellScript "golem-lock-feed" (''
-    export PATH=${lib.makeBinPath (with pkgs; [ coreutils util-linux playerctl curl jq ])}''${PATH:+:$PATH}
-    export TZTAB=${pkgs.tzdata}/share/zoneinfo/zone1970.tab
+    export PATH=${lib.makeBinPath (with pkgs; [ coreutils util-linux playerctl ])}''${PATH:+:$PATH}
   '' + builtins.readFile ./golem-lock-feed.sh);
   # Its parts' files, as hyprlock names them (relative: the runtime dir's).
   feedPart = part: "golem/lock/${part}";
   icons = "JetBrainsMono Nerd Font Propo";
   # THE STANDARD'S PARTS (the study's nine; what every desktop's lock screen
   # shows): the day, whose computer, Caps Lock, the fingerprint's words, the
-  # notifications that came, the network and the battery, the weather, what
-  # plays with its three buttons, and sleep. Laid out round the clock and the
+  # notifications that came, the network and the battery, what plays with
+  # its three buttons, and sleep (the weather was one, then gone: Max,
+  # 2026-11-28, "get rid of the weather"). Laid out round the clock and the
   # field (the clock up, the field under the picture; the corners for the
   # machine's state; what plays at the foot). Not on the plain lock screen.
   # THE CURTAIN AND THE CARD (Max, 2026-11-27: "show the desktop behind the
@@ -235,7 +235,7 @@ let
   # pressed"; lab "E", Standard Lock Looks). Two screens in one lock screen
   # (Golem's hyprlock patch hyprlock-stages.patch: a widget's `show`):
   #   rest  the curtain — the wallpaper, the day and a big thin clock high up,
-  #         what plays with its buttons, what came while away, the weather,
+  #         what plays with its buttons, what came while away,
   #         "Press any key to unlock". Clicks work here.
   #   auth  the card — the desktop as it was, blurred and dimmed, one card with
   #         the picture, the name, the field, Caps Lock, the fingerprint's line;
@@ -254,15 +254,15 @@ let
     { show = "rest"; text = "file[update:1000] ${feedPart "play"}"; font_size = 16; position = "0, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl play-pause"; }
     { show = "rest"; text = "file[update:1000] ${feedPart "next"}"; font_size = 16; position = "56, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl next"; }
     { show = "rest"; text = "file[update:2000] ${feedPart "notes"}"; font_size = 13; position = "0, -500"; valign = "top"; text_align = "center"; }
-    { show = "rest"; text = "file[update:5000] ${feedPart "weather"}"; font_size = 14; position = "28, -18"; halign = "left"; valign = "top"; }
     { show = "rest"; text = "<span alpha='55%'>$golem_hint</span>"; font_size = 13; position = "0, 60"; valign = "bottom"; }
     # auth
     { show = "auth"; text = "$golem_time"; font_size = 40; font_family = "DejaVu Sans ExtraLight"; position = "0, -90"; valign = "top"; }
     { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
     { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
     { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
-    # always
-    { text = "file[update:5000] ${feedPart "status"}"; font_size = 14; position = "-28, -18"; halign = "right"; valign = "top"; }
+    # always — the network and the battery top left (Max, 2026-11-28: "move
+    # battery and wifi to the left"), Sleep bottom right.
+    { text = "file[update:5000] ${feedPart "status"}"; font_size = 14; position = "28, -18"; halign = "left"; valign = "top"; }
     # (Sleep, not restart: a restart from here would end the owner's open work.)
     { text = "<span font_family='${icons}'>󰤄</span>  $golem_sleep"; font_size = 13; position = "-28, 22"; halign = "right"; valign = "bottom"; onclick = "systemctl suspend"; }
   ];

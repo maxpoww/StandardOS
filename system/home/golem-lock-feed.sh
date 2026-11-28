@@ -5,8 +5,8 @@
 # those files themselves (`file[update:N] golem/lock/<part>`, Golem's hyprlock
 # patch): no program is started by the lock screen while it stands. This loop
 # is bash builtins only (reads of /sys and /proc), a quarter of a second a
-# turn; the music is told by playerctl as it changes, the weather asked every
-# 30 minutes, only when its switch is on.
+# turn; the music is told by playerctl as it changes. Nothing asked of the
+# network (the weather it once asked for is gone: Max, 2026-11-28).
 #
 #   date      the day, in the owner's language
 #   name      whose computer it is
@@ -14,12 +14,11 @@
 #   caps      "Caps Lock is on", while it is
 #   media     what plays (title · artist); prev, play, next: its buttons' signs
 #   notes     the notifications that came while locked: app · count, never text
-#   weather   the sky and the temperature (switch off: nothing)
 #
 # Words and switches come from the dock's file for the lock screen
 # (~/.local/state/golem/theme/hyprlock.conf, the `$golem_*` lines); with none,
-# English and the Standard's own defaults (music and notifications on, the
-# weather off). Every file is emptied when it ends.
+# English and the Standard's own defaults (music and notifications on).
+# Every file is emptied when it ends.
 
 set -u
 shopt -u patsub_replacement 2>/dev/null   # (& in a replacement is a plain &)
@@ -29,17 +28,15 @@ out=$run/lock
 mkdir -p "$out" || exit 1
 conf="${XDG_STATE_HOME:-$HOME/.local/state}/golem/theme/hyprlock.conf"
 arrived=$run/notified
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/golem"
 icons="JetBrainsMono Nerd Font Propo"
 
-caps_word="Caps Lock is on" media=1 notes=1 weather=0 locale=
+caps_word="Caps Lock is on" media=1 notes=1 locale=
 if [ -r "$conf" ]; then
   while IFS= read -r line; do
     case $line in
       '$golem_caps = '*) caps_word=${line#*= } ;;
       '$golem_lock_media = '*) media=${line#*= } ;;
       '$golem_lock_notes = '*) notes=${line#*= } ;;
-      '$golem_lock_weather = '*) weather=${line#*= } ;;
       '$golem_locale = '*) locale=${line#*= } ;;
     esac
   done < "$conf"
@@ -67,7 +64,7 @@ esc() {
 # small for their size.)
 sign() { printf -v "$1" "<span font_family='%s' size='larger'>%s</span>" "$icons" "$2"; }
 
-parts=(date name status caps media prev play next notes weather)
+parts=(date name status caps media prev play next notes)
 finish() {
   for p in "${parts[@]}"; do : > "$out/$p"; done
   [ -n "${MEDIA_PID:-}" ] && kill "$MEDIA_PID" 2>/dev/null
@@ -199,89 +196,8 @@ notes() {
   put notes "$lines"
 }
 
-# ------------------------------------------------------------- the weather
-# Where: the time zone's own city (tzdata's zone1970.tab), never looked up
-# from the network or a device. Asked of Open-Meteo (no key, no account) at
-# most every 30 minutes, and only while locked with the switch on.
-weather_at=0
-weather_show() {
-  local t code day g
-  [ -r "$cache/lock-weather" ] || return
-  read -r t code day _ < "$cache/lock-weather" || return
-  [[ $t =~ ^-?[0-9]+$ ]] || return
-  case $code in
-    0 | 1) if [ "$day" = 0 ]; then g='󰖔'; else g='󰖙'; fi ;;
-    2) g='󰖕' ;;
-    3) g='󰖐' ;;
-    45 | 48) g='󰖑' ;;
-    65 | 67 | 82) g='󰖖' ;;
-    5[1-7] | 6[0-6] | 80 | 81) g='󰖗' ;;
-    7[1-7] | 85 | 86) g='󰖘' ;;
-    9[5-9]) g='󰖓' ;;
-    *) g='󰖐' ;;
-  esac
-  sign g "$g"
-  put weather "$g  $t°"
-}
-coords() {
-  local zone line cc at z sign_la la lo d m
-  zone=${TZ#:}
-  if [ -z "$zone" ]; then
-    zone=$(readlink -f /etc/localtime 2>/dev/null)
-  fi
-  zone=${zone#*zoneinfo/}
-  [ -n "$zone" ] && [ -r "${TZTAB:-}" ] || return 1
-  while IFS=$'\t' read -r cc at z _; do
-    [ "$z" = "$zone" ] && break
-  done < "$TZTAB"
-  [ "$z" = "$zone" ] || return 1
-  # ISO 6709: ±DDMM[SS]±DDDMM[SS] → degrees with two decimals.
-  if [[ $at =~ ^([+-])([0-9]{2})([0-9]{2})[0-9]*([+-])([0-9]{3})([0-9]{2})[0-9]*$ ]]; then
-    d=$((10#${BASH_REMATCH[2]})) m=$((10#${BASH_REMATCH[3]}))
-    la=$(( d * 100 + m * 100 / 60 ))
-    d=$((10#${BASH_REMATCH[5]})) m=$((10#${BASH_REMATCH[6]}))
-    lo=$(( d * 100 + m * 100 / 60 ))
-    printf '%s%d.%02d %s%d.%02d %s' "${BASH_REMATCH[1]/+/}" $((la / 100)) $((la % 100)) "${BASH_REMATCH[4]/+/}" $((lo / 100)) $((lo % 100)) "${cc%%,*}"
-    return 0
-  fi
-  return 1
-}
-# Where, once: the zone's city and its country; the degrees are that
-# country's (Fahrenheit in the United States and the few that use it), not
-# the language's — an owner in Argentina with an English desktop reads °C.
-lat= lon= country= unit=celsius
-if where=$(coords); then
-  read -r lat lon country <<< "$where"
-  case $country in US | PR | GU | VI | AS | MP | UM | LR | BS | BZ | KY | PW | FM | MH) unit=fahrenheit ;; esac
-fi
-weather_ask() {
-  [ -n "$lat" ] || return
-  mkdir -p "$cache"
-  (
-    got=$(curl -sf --max-time 8 \
-      "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code,is_day&temperature_unit=$unit" \
-      | jq -r '[(.current.temperature_2m | round), .current.weather_code, .current.is_day] | @tsv' 2>/dev/null)
-    [ -n "$got" ] && printf '%s\t%s\t%s\n' "$got" "$EPOCHSECONDS" "$unit" > "$cache/lock-weather.part" \
-      && mv -f "$cache/lock-weather.part" "$cache/lock-weather"
-  ) &
-}
-weather() {
-  [ "$weather" = 1 ] || { put weather ""; return; }
-  local t c d at=0 u=
-  [ -r "$cache/lock-weather" ] && read -r t c d at u < "$cache/lock-weather"
-  [[ $at =~ ^[0-9]+$ ]] || at=0
-  # (A reading in other degrees is no reading.)
-  [ "$u" = "$unit" ] || at=0
-  # Shown while under three hours old; asked again past thirty minutes.
-  if (( EPOCHSECONDS - at < 10800 )); then weather_show; else put weather ""; fi
-  if (( EPOCHSECONDS - at >= 1800 && EPOCHSECONDS - weather_at >= 300 )); then
-    weather_at=$EPOCHSECONDS
-    weather_ask
-  fi
-}
-
 # -------------------------------------------------------------------- run
-name; day; status; caps; notes; weather
+name; day; status; caps; notes
 put media ""; put prev ""; put play ""; put next ""
 if [ "$media" = 1 ] && command -v playerctl >/dev/null; then
   # (Told as it changes: one line a change, an empty one when the player goes.)
@@ -301,6 +217,6 @@ while :; do
   fi
   caps
   (( ++tick % 8 == 0 )) && notes
-  (( tick % 20 == 0 )) && { status; weather; }
+  (( tick % 20 == 0 )) && status
   (( tick % 120 == 0 )) && day
 done

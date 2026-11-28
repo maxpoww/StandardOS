@@ -46,8 +46,6 @@ pkgs.testers.runNixOSTest {
     standard.lockout.seconds = 45;
     # fprintd, with no reader: the lock screen with the fingerprint beside
     # the field must still open with the password.
-    # (The weather's degrees follow the zone's country: Celsius here.)
-    time.timeZone = lib.mkForce "America/Argentina/Buenos_Aires";
     services.fprintd.enable = true;
     # Its reader: libfprint's virtual one, fed through a socket by the test.
     systemd.services.fprintd.environment.FP_VIRTUAL_DEVICE = "/run/fp-virtual.sock";
@@ -438,7 +436,7 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_fails("pgrep -u ${owner} -f 'playerctl --follow'", timeout=10)
           machine.succeed("pkill -u ${owner} -x mpv || true")
 
-      with subtest("notifications that came while locked: app and count, newest first; the weather only when switched on"):
+      with subtest("notifications that came while locked: app and count, newest first; no weather (gone)"):
           theme = "/home/${owner}/.local/state/golem/theme/hyprlock.conf"
           machine.succeed("cp " + theme + " /tmp/theme.keep2")
           owner_file(run + "/notified", "1\tOld news")
@@ -451,15 +449,8 @@ pkgs.testers.runNixOSTest {
           print("notes:", notes)
           assert len(notes) == 2 and notes[0].startswith("Signal") and "2" in notes[0] and notes[1].startswith("Mail"), notes
           assert "Old" not in part("notes")
-          assert part("weather") == "", "the weather shows with its switch off"
-          unlock()
-          # Switched on (the dock's line), with a reading kept from before:
-          # shown at once; no network here, so nothing new is asked. (Degrees
-          # of the zone's country: Buenos Aires, below — Celsius.)
-          machine.succeed("echo '$golem_lock_weather = 1' >> " + theme)
-          machine.succeed("mkdir -p /home/${owner}/.cache/golem && printf '18\\t3\\t1\\t%s\\tcelsius\\n' $(date +%s) > /home/${owner}/.cache/golem/lock-weather && chown -R ${owner}: /home/${owner}/.cache/golem")
-          super_l()
-          machine.wait_until_succeeds("grep -q '18°' " + run + "/lock/weather", timeout=15)
+          # No weather: no part, no label.
+          machine.fail("test -e " + run + "/lock/weather")
           unlock()
           machine.succeed("cp /tmp/theme.keep2 " + theme)
 
