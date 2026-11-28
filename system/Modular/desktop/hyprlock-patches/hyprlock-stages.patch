@@ -162,32 +162,47 @@
      return getBoundingBoxWl().containsPoint(pos);
  }
 --- a/src/renderer/Renderer.cpp	2026-11-27 21:01:19.158355432 +0000
-+++ b/src/renderer/Renderer.cpp	2026-11-28 00:54:32.097384381 +0000
-@@ -219,8 +219,22 @@
++++ b/src/renderer/Renderer.cpp	2026-11-28 01:58:27.098871802 +0000
+@@ -218,9 +218,37 @@
+     SRenderFeedback feedback;
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
++    std::vector<ASP<IWidget>> cold;
      for (auto& w : WIDGETS) {
 -        feedback.needsFrame = w->draw({opacity->value()}) || feedback.needsFrame;
 +        const float STAGE = w->stageAlpha();
 +        if (STAGE <= 0.001F) {
-+            // GOLEM: made once while hidden — the blurred desktop, the card,
-+            // their shadows — so the motion's first frame does not stall.
-+            if (!w->m_bWarmed) {
-+                w->m_bWarmed        = true;
-+                feedback.needsFrame = w->draw({0.F}) || feedback.needsFrame;
-+            }
++            if (!w->m_bWarmed)
++                cold.emplace_back(w);
 +            continue;
 +        }
-+        w->m_bWarmed = true;
++        w->m_bWarmed        = true;
 +        feedback.needsFrame = w->draw({opacity->value() * STAGE}) || feedback.needsFrame;
++    }
++    // GOLEM: the hidden parts made once — the blurred desktop, the card, their
++    // shadows — so the motion's first frame does not stall; AFTER everything
++    // shown (making them binds framebuffers and turns blending off: a curtain
++    // drawn after them came out empty), then the state put back and one clean
++    // frame more asked for.
++    if (!cold.empty()) {
++        for (auto& w : cold) {
++            w->m_bWarmed = true;
++            w->draw({0.F});
++        }
++        glBindFramebuffer(GL_FRAMEBUFFER, fb);
++        glViewport(0, 0, surf.size.x, surf.size.y);
++        glDisable(GL_SCISSOR_TEST);
++        glEnable(GL_BLEND);
++        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
++        feedback.needsFrame = true;
      }
-+    // (The screens' fade wants frames until it ends.)
++    // (The screens' motion wants frames until it ends.)
 +    if (g_pHyprlock->stageAnimating())
 +        feedback.needsFrame = true;
  
      glDisable(GL_BLEND);
  
-@@ -419,6 +433,7 @@
+@@ -419,6 +447,7 @@
              }
  
              widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
@@ -384,7 +399,7 @@
      return crossFadeProgress->isBeingAnimated() || data.opacity < 1.0;
  }
 --- a/src/renderer/widgets/Label.cpp	2026-11-27 21:01:19.158572610 +0000
-+++ b/src/renderer/widgets/Label.cpp	2026-11-28 00:42:46.219528360 +0000
++++ b/src/renderer/widgets/Label.cpp	2026-11-28 01:58:17.231885821 +0000
 @@ -143,7 +143,7 @@
      shadow.draw(data);
  
@@ -394,6 +409,14 @@
  
      CBox box = {pos.x, pos.y, asset->m_vSize.x, asset->m_vSize.y};
      box.rot  = m_angle;
+@@ -167,6 +167,7 @@
+         asset        = newAsset;
+         resourceID   = id;
+         updateShadow = true;
++        m_bWarmed    = false; // GOLEM: made again while hidden (its shadow)
+     }
+ }
+ 
 --- a/src/renderer/widgets/Shape.cpp	2026-11-27 21:01:19.158631363 +0000
 +++ b/src/renderer/widgets/Shape.cpp	2026-11-28 00:42:46.219602431 +0000
 @@ -95,7 +95,7 @@
@@ -406,7 +429,7 @@
      texbox.round();
      texbox.rot = angle;
 --- a/src/renderer/widgets/Image.cpp	2026-11-27 21:01:19.158553255 +0000
-+++ b/src/renderer/widgets/Image.cpp	2026-11-28 00:42:46.219643740 +0000
++++ b/src/renderer/widgets/Image.cpp	2026-11-28 01:58:27.098132911 +0000
 @@ -197,7 +197,7 @@
  
      shadow.draw(data);
@@ -416,6 +439,14 @@
  
      texbox.x = pos.x;
      texbox.y = pos.y;
+@@ -224,6 +224,7 @@
+         asset       = newAsset;
+         resourceID  = id;
+         firstRender = true;
++        m_bWarmed   = false; // GOLEM: made again while hidden
+     }
+ }
+ 
 --- a/src/renderer/widgets/PasswordInputField.cpp	2026-11-27 21:01:19.158592535 +0000
 +++ b/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 00:42:46.219702109 +0000
 @@ -60,6 +60,7 @@

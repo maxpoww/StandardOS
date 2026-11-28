@@ -360,6 +360,10 @@ pkgs.testers.runNixOSTest {
                   i = (y * w + x) * 3
                   lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
           if lit <= 150:
+              # What stood (a half-size grey picture, base64, for a person to look at).
+              import base64
+              g = bytes(max(px[(y * w + x) * 3:(y * w + x) * 3 + 3]) for y in range(0, h, 2) for x in range(0, w, 2))
+              print("CURTAIN-PGM", base64.b64encode(b"P5\n%d %d\n255\n" % (w // 2, h // 2) + g).decode())
               print(machine.succeed("grep -a -E 'stage:|key|Authenticat|onLock|gathered' " + run + "/lock.log | tail -20; ls -la " + run + "/lock/"))
           assert lit > 150, ("no clock on the curtain", lit)
           assert part("caps") == ""
