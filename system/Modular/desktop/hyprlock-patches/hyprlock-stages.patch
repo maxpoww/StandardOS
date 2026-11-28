@@ -1,5 +1,5 @@
 --- a/src/config/ConfigManager.cpp	2026-11-27 21:01:19.157960764 +0000
-+++ b/src/config/ConfigManager.cpp	2026-11-27 22:19:33.552733988 +0000
++++ b/src/config/ConfigManager.cpp	2026-11-28 00:42:46.219814275 +0000
 @@ -242,6 +242,13 @@
      m_config.addConfigValue("general:fractional_scaling", Hyprlang::INT{2});
      m_config.addConfigValue("general:screencopy_mode", Hyprlang::INT{0});
@@ -46,7 +46,15 @@
      m_config.addSpecialConfigValue("input-field", "size", LAYOUTCONFIG("400,90"));
      m_config.addSpecialConfigValue("input-field", "inner_color", Hyprlang::INT{0xFFDDDDDD});
      m_config.addSpecialConfigValue("input-field", "outer_color", GRADIENTCONFIG("0xFF111111"));
-@@ -339,6 +350,7 @@
+@@ -332,6 +343,7 @@
+     m_config.addSpecialConfigValue("input-field", "capslock_color", GRADIENTCONFIG(""));
+     m_config.addSpecialConfigValue("input-field", "numlock_color", GRADIENTCONFIG(""));
+     m_config.addSpecialConfigValue("input-field", "bothlock_color", GRADIENTCONFIG(""));
++    m_config.addSpecialConfigValue("input-field", "typing_color", GRADIENTCONFIG("")); // GOLEM
+     m_config.addSpecialConfigValue("input-field", "invert_numlock", Hyprlang::INT{0});
+     m_config.addSpecialConfigValue("input-field", "swap_font_color", Hyprlang::INT{0});
+     m_config.addSpecialConfigValue("input-field", "zindex", Hyprlang::INT{0});
+@@ -339,6 +351,7 @@
  
      m_config.addSpecialCategory("label", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("label", "monitor", Hyprlang::STRING{""});
@@ -54,7 +62,7 @@
      m_config.addSpecialConfigValue("label", "position", LAYOUTCONFIG("0,0"));
      m_config.addSpecialConfigValue("label", "color", Hyprlang::INT{0xFFFFFFFF});
      m_config.addSpecialConfigValue("label", "font_size", Hyprlang::INT{16});
-@@ -409,6 +421,7 @@
+@@ -409,6 +422,7 @@
              .type = "background",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("background", "monitor", k.c_str())),
              .values = {
@@ -62,7 +70,7 @@
                  {"path", m_config.getSpecialConfigValue("background", "path", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("background", "color", k.c_str())},
                  {"blur_size", m_config.getSpecialConfigValue("background", "blur_size", k.c_str())},
-@@ -436,6 +449,7 @@
+@@ -436,6 +450,7 @@
              .type = "shape",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("shape", "monitor", k.c_str())),
              .values = {
@@ -70,7 +78,7 @@
                  {"size", m_config.getSpecialConfigValue("shape", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("shape", "rounding", k.c_str())},
                  {"border_size", m_config.getSpecialConfigValue("shape", "border_size", k.c_str())},
-@@ -462,6 +476,7 @@
+@@ -462,6 +477,7 @@
              .type = "image",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("image", "monitor", k.c_str())),
              .values = {
@@ -78,7 +86,7 @@
                  {"path", m_config.getSpecialConfigValue("image", "path", k.c_str())},
                  {"size", m_config.getSpecialConfigValue("image", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("image", "rounding", k.c_str())},
-@@ -488,6 +503,7 @@
+@@ -488,6 +504,7 @@
              .type = "input-field",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("input-field", "monitor", k.c_str())),
              .values = {
@@ -86,7 +94,15 @@
                  {"size", m_config.getSpecialConfigValue("input-field", "size", k.c_str())},
                  {"inner_color", m_config.getSpecialConfigValue("input-field", "inner_color", k.c_str())},
                  {"outer_color", m_config.getSpecialConfigValue("input-field", "outer_color", k.c_str())},
-@@ -531,6 +547,7 @@
+@@ -515,6 +532,7 @@
+                 {"capslock_color", m_config.getSpecialConfigValue("input-field", "capslock_color", k.c_str())},
+                 {"numlock_color", m_config.getSpecialConfigValue("input-field", "numlock_color", k.c_str())},
+                 {"bothlock_color", m_config.getSpecialConfigValue("input-field", "bothlock_color", k.c_str())},
++                {"typing_color", m_config.getSpecialConfigValue("input-field", "typing_color", k.c_str())},
+                 {"invert_numlock", m_config.getSpecialConfigValue("input-field", "invert_numlock", k.c_str())},
+                 {"swap_font_color", m_config.getSpecialConfigValue("input-field", "swap_font_color", k.c_str())},
+                 {"zindex", m_config.getSpecialConfigValue("input-field", "zindex", k.c_str())},
+@@ -531,6 +549,7 @@
              .type = "label",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("label", "monitor", k.c_str())),
              .values = {
@@ -95,8 +111,8 @@
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
 --- a/src/renderer/widgets/IWidget.hpp	2026-11-27 21:01:19.158543785 +0000
-+++ b/src/renderer/widgets/IWidget.hpp	2026-11-27 21:01:53.050196530 +0000
-@@ -38,6 +38,11 @@
++++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 00:42:46.219225648 +0000
+@@ -38,6 +38,14 @@
      virtual void onHover(const Vector2D& pos) {}
      bool         containsPoint(const Vector2D& pos) const;
  
@@ -104,13 +120,16 @@
 +    std::string m_show = "always";
 +    // How much of it shows now (0 hidden … 1 whole), with the screens' fade.
 +    float stageAlpha() const;
++    // Where it stands in the motion: the card's parts rise into place, the
++    // curtain's drift up as they go (0 while a shadow is made).
++    Vector2D stageShift(const Vector2D& viewport) const;
 +
      struct SFormatResult {
          std::string formatted;
          float       updateEveryMs    = 0; // 0 means don't (static)
 --- a/src/renderer/widgets/IWidget.cpp	2026-11-27 21:01:19.160198447 +0000
-+++ b/src/renderer/widgets/IWidget.cpp	2026-11-27 21:03:15.714400295 +0000
-@@ -325,6 +325,16 @@
++++ b/src/renderer/widgets/IWidget.cpp	2026-11-28 00:42:46.219327761 +0000
+@@ -325,6 +325,28 @@
      return hovered;
  }
  
@@ -122,6 +141,18 @@
 +    if (m_show == "auth")
 +        return g_pHyprlock->stageAuthFactor();
 +    return 1.F;
++}
++
++Vector2D IWidget::stageShift(const Vector2D& viewport) const {
++    if (!g_pHyprlock->stagesEnabled() || g_pHyprlock->m_bShadowPass)
++        return {};
++    // (24 and 12 px of a 1600 px tall screen: the lab's numbers, any screen.)
++    const double A = g_pHyprlock->stageAuthFactor();
++    if (m_show == "auth")
++        return {0.0, -0.015 * viewport.y * (1.0 - A)};
++    if (m_show == "rest")
++        return {0.0, 0.0075 * viewport.y * A};
++    return {};
 +}
 +
  bool IWidget::containsPoint(const Vector2D& pos) const {
@@ -154,8 +185,8 @@
      }
  
 --- a/src/core/hyprlock.hpp	2026-11-27 21:01:19.158173029 +0000
-+++ b/src/core/hyprlock.hpp	2026-11-27 22:19:33.552661368 +0000
-@@ -35,6 +35,15 @@
++++ b/src/core/hyprlock.hpp	2026-11-28 00:42:46.218498665 +0000
+@@ -35,6 +35,20 @@
      void                       unlock();
      bool                       isUnlocked();
  
@@ -166,14 +197,19 @@
 +    bool                       stageAnimating() const;
 +    void                       stageIdleCheck();
 +    bool                                  m_bStageAuth = true;
++    // The motion between the screens: where it started, when.
++    float                                 m_fStageFrom    = 1.F;
++    std::chrono::steady_clock::time_point m_tStageChanged = std::chrono::steady_clock::now() - std::chrono::seconds(10);
++    // (A shadow being made: the widgets where they rest.)
++    bool                                  m_bShadowPass = false;
 +    std::chrono::steady_clock::time_point m_tLastInput    = std::chrono::steady_clock::now();
 +
      ASP<CTimer>                addTimer(const std::chrono::system_clock::duration& timeout, std::function<void(ASP<CTimer> self, void* data)> cb_, void* data, bool force = false);
      void                       processTimers();
  
 --- a/src/core/hyprlock.cpp	2026-11-27 21:01:19.158151725 +0000
-+++ b/src/core/hyprlock.cpp	2026-11-27 22:19:33.552402681 +0000
-@@ -352,6 +352,15 @@
++++ b/src/core/hyprlock.cpp	2026-11-28 00:42:46.219015517 +0000
+@@ -352,6 +352,16 @@
      g_pAuth                = makeUnique<CAuth>();
      g_pAuth->start();
  
@@ -182,6 +218,7 @@
 +    if (stagesEnabled()) {
 +        static const auto START = g_pConfigManager->getValue<Hyprlang::STRING>("stages:start");
 +        m_bStageAuth            = std::string{*START} == "auth";
++        m_fStageFrom            = m_bStageAuth ? 1.F : 0.F;
 +        Log::logger->log(Log::INFO, "stage: {}", m_bStageAuth ? "auth" : "rest");
 +        addTimer(std::chrono::seconds(1), [](ASP<CTimer> self, void* data) { g_pHyprlock->stageIdleCheck(); }, nullptr);
 +    }
@@ -189,7 +226,7 @@
      Log::logger->log(Log::INFO, "Running on {}", m_sCurrentDesktop);
  
      g_asyncResourceManager->enqueueStaticAssets();
-@@ -635,6 +644,12 @@
+@@ -635,6 +645,12 @@
              composeStatus = xkb_compose_state_get_status(g_pSeatManager->m_pXKBComposeState);
          }
  
@@ -202,7 +239,7 @@
          handleKeySym(SYM, composeStatus == XKB_COMPOSE_COMPOSED);
  
          if (SYM == XKB_KEY_BackSpace || SYM == XKB_KEY_Delete) // keys allowed to repeat
-@@ -685,6 +700,43 @@
+@@ -685,6 +701,71 @@
      }
  }
  
@@ -212,12 +249,34 @@
 +    return *ENABLED;
 +}
 +
++// THE RISE (Max, 2026-11-27: "a nice animation for the card revealing and
++// hiding" → the lab's "Rise"): the card comes up 24 px into place as it
++// appears (260 ms, cubic-bezier(.2, .8, .2, 1)), the curtain's parts drift up
++// 12 px as they go; back, faster (180 ms, cubic-bezier(.4, 0, 1, 1)). Turned
++// back half way, it goes on from where it stands.
++static float cubicBezier(float x1, float y1, float x2, float y2, float x) {
++    auto bez = [](float a, float b, float u) { return 3.F * a * u * (1.F - u) * (1.F - u) + 3.F * b * u * u * (1.F - u) + u * u * u; };
++    float lo = 0.F, hi = 1.F, u = x;
++    for (int i = 0; i < 24; ++i) {
++        u = (lo + hi) / 2.F;
++        if (bez(x1, x2, u) < x)
++            lo = u;
++        else
++            hi = u;
++    }
++    return bez(y1, y2, u);
++}
++
++static float stageSeconds(bool auth) {
++    return auth ? 0.26F : 0.18F;
++}
++
 +void CHyprlock::setStage(bool auth) {
 +    if (!stagesEnabled() || auth == m_bStageAuth)
 +        return;
-+    // (At once: no fade — Max, 2026-11-27: "all of those animations are no
-+    // good".)
-+    m_bStageAuth = auth;
++    m_fStageFrom    = stageAuthFactor();
++    m_tStageChanged = std::chrono::steady_clock::now();
++    m_bStageAuth    = auth;
 +    Log::logger->log(Log::INFO, "stage: {}", auth ? "auth" : "rest");
 +    renderAllOutputs();
 +}
@@ -225,11 +284,17 @@
 +float CHyprlock::stageAuthFactor() const {
 +    if (!stagesEnabled())
 +        return 1.F;
-+    return m_bStageAuth ? 1.F : 0.F;
++    const float TARGET = m_bStageAuth ? 1.F : 0.F;
++    const float DUR    = stageSeconds(m_bStageAuth) * std::abs(TARGET - m_fStageFrom);
++    if (DUR <= 0.F)
++        return TARGET;
++    const float T = std::clamp(std::chrono::duration<float>(std::chrono::steady_clock::now() - m_tStageChanged).count() / DUR, 0.F, 1.F);
++    const float E = m_bStageAuth ? cubicBezier(.2F, .8F, .2F, 1.F, T) : cubicBezier(.4F, 0.F, 1.F, 1.F, T);
++    return m_fStageFrom + (TARGET - m_fStageFrom) * E;
 +}
 +
 +bool CHyprlock::stageAnimating() const {
-+    return false;
++    return stagesEnabled() && std::chrono::steady_clock::now() - m_tStageChanged < std::chrono::milliseconds(300);
 +}
 +
 +// Back to the curtain after `rest_after` seconds with nothing typed (not
@@ -246,7 +311,7 @@
  void CHyprlock::onClick(uint32_t button, bool down, const Vector2D& pos) {
      if (!down)
          return;
-@@ -699,7 +751,7 @@
+@@ -699,7 +780,7 @@
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
      for (const auto& widget : widgets) {
@@ -255,7 +320,7 @@
              widget->onClick(button, down, pos);
      }
  }
-@@ -717,7 +769,7 @@
+@@ -717,7 +798,7 @@
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
      for (const auto& widget : widgets) {
@@ -283,3 +348,112 @@
      isScreenshot = path == "screenshot";
  
      viewport     = pOutput->getViewport();
+--- a/src/renderer/widgets/Label.cpp	2026-11-27 21:01:19.158572610 +0000
++++ b/src/renderer/widgets/Label.cpp	2026-11-28 00:42:46.219528360 +0000
+@@ -143,7 +143,7 @@
+     shadow.draw(data);
+ 
+     // calc pos
+-    pos = posFromHVAlign(viewport, asset->m_vSize, configPos, halign, valign, m_angle);
++    pos = posFromHVAlign(viewport, asset->m_vSize, configPos, halign, valign, m_angle) + stageShift(viewport);
+ 
+     CBox box = {pos.x, pos.y, asset->m_vSize.x, asset->m_vSize.y};
+     box.rot  = m_angle;
+--- a/src/renderer/widgets/Shape.cpp	2026-11-27 21:01:19.158631363 +0000
++++ b/src/renderer/widgets/Shape.cpp	2026-11-28 00:42:46.219602431 +0000
+@@ -95,7 +95,7 @@
+     }
+ 
+     CTexture* tex    = &shapeFB.m_cTex;
+-    CBox      texbox = {pos, tex->m_vSize};
++    CBox      texbox = {pos + stageShift(viewport), tex->m_vSize};
+ 
+     texbox.round();
+     texbox.rot = angle;
+--- a/src/renderer/widgets/Image.cpp	2026-11-27 21:01:19.158553255 +0000
++++ b/src/renderer/widgets/Image.cpp	2026-11-28 00:42:46.219643740 +0000
+@@ -197,7 +197,7 @@
+ 
+     shadow.draw(data);
+ 
+-    pos = posFromHVAlign(viewport, tex->m_vSize, configPos, halign, valign, angle);
++    pos = posFromHVAlign(viewport, tex->m_vSize, configPos, halign, valign, angle) + stageShift(viewport);
+ 
+     texbox.x = pos.x;
+     texbox.y = pos.y;
+--- a/src/renderer/widgets/PasswordInputField.cpp	2026-11-27 21:01:19.158592535 +0000
++++ b/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 00:42:46.219702109 +0000
+@@ -60,6 +60,7 @@
+         colorConfig.both         = CGradientValueData::fromAnyPv(props.at("bothlock_color"));
+         colorConfig.caps         = CGradientValueData::fromAnyPv(props.at("capslock_color"));
+         colorConfig.num          = CGradientValueData::fromAnyPv(props.at("numlock_color"));
++        colorConfig.typing       = CGradientValueData::fromAnyPv(props.at("typing_color"));
+         colorConfig.invertNum    = std::any_cast<Hyprlang::INT>(props.at("invert_numlock"));
+         colorConfig.swapFont     = std::any_cast<Hyprlang::INT>(props.at("swap_font_color"));
+         colorConfig.hiddenBase   = std::any_cast<Hyprlang::INT>(props.at("hide_input_base_color"));
+@@ -193,8 +194,9 @@
+     updateWidth();
+     updateHiddenInputState();
+ 
+-    CBox        inputFieldBox = {pos, size->value()};
+-    CBox        outerBox      = {pos - Vector2D{outThick, outThick}, size->value() + Vector2D{outThick * 2, outThick * 2}};
++    const auto  SPOS          = pos + stageShift(viewport);
++    CBox        inputFieldBox = {SPOS, size->value()};
++    CBox        outerBox      = {SPOS - Vector2D{outThick, outThick}, size->value() + Vector2D{outThick * 2, outThick * 2}};
+ 
+     SRenderData shadowData = data;
+     shadowData.opacity *= fade.a->value();
+@@ -437,6 +439,8 @@
+         targetGrad = colorConfig.caps;
+     else if (NUMLOCK && !colorConfig.num->m_bIsFallback)
+         targetGrad = colorConfig.num;
++    else if (passwordLength > 0 && colorConfig.typing && !colorConfig.typing->m_bIsFallback)
++        targetGrad = colorConfig.typing; // GOLEM: the edge while something is typed
+ 
+     if (checkWaiting)
+         targetGrad = colorConfig.check;
+--- a/src/renderer/widgets/PasswordInputField.hpp	2026-11-27 21:01:19.158605526 +0000
++++ b/src/renderer/widgets/PasswordInputField.hpp	2026-11-28 00:42:46.219735677 +0000
+@@ -102,6 +102,7 @@
+         CGradientValueData* check = nullptr;
+         CGradientValueData* caps  = nullptr;
+         CGradientValueData* num   = nullptr;
++        CGradientValueData* typing = nullptr;
+         CGradientValueData* both  = nullptr;
+ 
+         CHyprColor          hiddenBase;
+--- a/src/renderer/widgets/Shadowable.cpp	2026-11-27 21:01:19.158613572 +0000
++++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 00:42:57.889823291 +0000
+@@ -1,5 +1,6 @@
+ #include "Shadowable.hpp"
+ #include "../Renderer.hpp"
++#include "../../core/hyprlock.hpp"
+ #include <hyprlang.hpp>
+ 
+ void CShadowable::configure(AWP<IWidget> widget_, const std::unordered_map<std::string, std::any>& props, const Vector2D& viewport_) {
+@@ -28,9 +29,11 @@
+     glClearColor(0.0, 0.0, 0.0, 0.0);
+     glClear(GL_COLOR_BUFFER_BIT);
+ 
+-    ignoreDraw = true;
++    ignoreDraw                  = true;
++    g_pHyprlock->m_bShadowPass = true;
+     WIDGET->draw(IWidget::SRenderData{.opacity = 1.0});
+-    ignoreDraw = false;
++    g_pHyprlock->m_bShadowPass = false;
++    ignoreDraw                  = false;
+ 
+     g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = size, .passes = passes, .colorize = color, .boostA = boostA});
+ 
+@@ -44,7 +47,10 @@
+     if (!shadowFB.isAllocated() || ignoreDraw)
+         return true;
+ 
+-    CBox box = {0, 0, viewport.x, viewport.y};
++    // (Drawn where its widget stands in the motion.)
++    const auto SHIFTW = m_widget.lock();
++    const auto SHIFT  = SHIFTW ? SHIFTW->stageShift(viewport) : Vector2D{};
++    CBox       box    = {SHIFT.x, SHIFT.y, viewport.x, viewport.y};
+     g_pRenderer->renderTexture(box, shadowFB.m_cTex, data.opacity, 0, HYPRUTILS_TRANSFORM_NORMAL);
+     return true;
+ }

@@ -258,9 +258,9 @@ let
     { show = "rest"; text = "<span alpha='55%'>$golem_hint</span>"; font_size = 13; position = "0, 60"; valign = "bottom"; }
     # auth
     { show = "auth"; text = "$golem_time"; font_size = 40; font_family = "DejaVu Sans ExtraLight"; position = "0, -90"; valign = "top"; }
-    { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 15; position = "0, 12"; }
-    { show = "auth"; text = "$FPRINTPROMPT"; font_size = 13; position = "0, -86"; }
-    { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -106"; }
+    { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
+    { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
+    { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
     # always
     { text = "file[update:5000] ${feedPart "status"}"; font_size = 14; position = "-28, -18"; halign = "right"; valign = "top"; }
     # (Sleep, not restart: a restart from here would end the owner's open work.)
@@ -283,11 +283,11 @@ let
     show = "auth";
     # Round, a hair of a ring.
     path = lockFace;
-    size = 64;
+    size = 96;
     rounding = -1;
     border_size = 1;
-    border_color = "rgba(ffffff38)";
-    position = "0, 62";
+    border_color = "rgba(ffffff4d)";
+    position = "0, 100";
     halign = "center";
     valign = "center";
   }];
@@ -804,10 +804,13 @@ let
     "$golem_layout" = "";
     "$golem_fp" = "Or touch the fingerprint reader";
     "$golem_hint" = "Press any key to unlock";
-    # The card: the palette's surface, see-through (the dock writes it), and
-    # its corners (0 with every corner square).
-    "$golem_card" = "rgba(1c1c2299)";
-    "$golem_card_rounding" = "22";
+    # The card (glass): its fill and edge, its field's, for the look (the dock
+    # writes them), and its corners (0 with every corner square).
+    "$golem_card" = "rgba(ffffff14)";
+    "$golem_card_edge" = "rgba(ffffff2e)";
+    "$golem_card_rounding" = "28";
+    "$golem_field_fill" = "rgba(0000002e)";
+    "$golem_field_edge" = "rgba(ffffff38)";
     # THE CORNERS (Controls → Rounded corners): the field and its dots are
     # hyprlock's own pill (-1); the dock's file says 0 while every corner
     # is off (2026-11-19, Max: "hacé los casos de golem").
@@ -911,25 +914,41 @@ let
     shape = lockSettings.shape ++ [
       # The card's ground a little dimmer, whatever is under it.
       { monitor = ""; show = "auth"; size = "100%, 100%"; position = "0, 0"; color = "rgba(00000020)"; halign = "center"; valign = "center"; zindex = -1; }
-      # The card: the dock boxes' material (the palette's surface, see
-      # through), a hair of an edge, the corners from Rounded corners.
+      # THE CARD: GLASS (Max, 2026-11-27, "2, the glass, with rise"; lab
+      # Lock Card Options): an upright pane of frosted glass — white, nearly
+      # clear on the dark look, milky on the light (the dock writes both), a
+      # hair of an edge, round corners (square with every corner square), a
+      # soft shadow.
       {
         monitor = "";
         show = "auth";
-        size = "400, 236";
+        size = "330, 400";
         position = "0, 0";
         color = "$golem_card";
         rounding = "$golem_card_rounding";
         border_size = 1;
-        border_color = "rgba(ffffff1c)";
+        border_color = "$golem_card_edge";
+        shadow_passes = 2;
+        shadow_size = 10;
+        shadow_color = "rgba(00000038)";
+        shadow_boost = 1.0;
         halign = "center";
         valign = "center";
       }
     ];
     input-field = [((builtins.head lockSettings.input-field) // {
       show = "auth";
-      size = "300, 40";
-      position = "0, -42";
+      # A soft well in the glass: a faint fill, a hair of an edge that takes
+      # the accent while something is typed (Golem's hyprlock patch:
+      # typing_color), the palette's danger when it was wrong.
+      size = "250, 40";
+      position = "0, -40";
+      rounding = 12;
+      outline_thickness = 1;
+      inner_color = "$golem_field_fill";
+      outer_color = "$golem_field_edge";
+      typing_color = "$golem_accent";
+      placeholder_text = "<i><span alpha='60%'>$golem_password</span></i>$golem_layout";
       # (In the card it is always there: the card IS the place to type.)
       fade_on_empty = false;
     })];
