@@ -15,6 +15,10 @@
 { config, lib, ... }:
 
 {
+  # A sleep on a nearly empty battery wakes to hibernate (2026-11-28). It acts
+  # only where a battery is, so it needs no chassis gate of its own.
+  imports = [ ../Modular/power/low-battery.nix ];
+
   config = lib.mkIf (config.standard.hardware.chassis == "laptop") (lib.mkMerge [
     {
       # Battery state on DBus — what any battery pill/indicator reads.
