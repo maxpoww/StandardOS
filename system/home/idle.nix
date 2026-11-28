@@ -954,7 +954,11 @@ let
     })];
     # The pointer shows: the music's buttons and Sleep are clicked here (every
     # desktop's lock screen shows it).
-    general = lockSettings.general // { hide_cursor = false; };
+    # Every length here is for a 1440×900 screen (Golem's hyprlock patch,
+    # general:design_height): any other shows the same look at its own size
+    # (2026-11-28, Max: on his 3200×2000 laptop it was all less than half as
+    # big as on the MacBook).
+    general = lockSettings.general // { hide_cursor = false; design_height = 900; };
   };
   # THE FINGERPRINT (the Standard's "other ways in"): hyprlock's own, beside
   # the field (not PAM's, which asks for a finger BEFORE the password:

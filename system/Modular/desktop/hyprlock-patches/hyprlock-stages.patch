@@ -1,6 +1,6 @@
 --- a/src/config/ConfigManager.cpp	2026-11-27 21:01:19.157960764 +0000
-+++ b/src/config/ConfigManager.cpp	2026-11-28 00:42:46.219814275 +0000
-@@ -242,6 +242,13 @@
++++ b/src/config/ConfigManager.cpp	2026-11-28 16:44:51.793916459 +0000
+@@ -242,6 +242,16 @@
      m_config.addConfigValue("general:fractional_scaling", Hyprlang::INT{2});
      m_config.addConfigValue("general:screencopy_mode", Hyprlang::INT{0});
      m_config.addConfigValue("general:fail_timeout", Hyprlang::INT{2000});
@@ -8,13 +8,16 @@
 +    // which screen it belongs to: "rest" (the curtain: what you see and click
 +    // while nobody types), "auth" (the card: reached by a key, left by Escape
 +    // or `rest_after` seconds with nothing typed; at once), "always" (both).
++    // GOLEM: the screen the look is drawn for (its height; 16:10). 0 = every
++    // length as written, in the screen's pixels (as before).
++    m_config.addConfigValue("general:design_height", Hyprlang::INT{0});
 +    m_config.addConfigValue("stages:enabled", Hyprlang::INT{0});
 +    m_config.addConfigValue("stages:start", Hyprlang::STRING{"rest"});
 +    m_config.addConfigValue("stages:rest_after", Hyprlang::INT{10});
  
      m_config.addConfigValue("auth:pam:enabled", Hyprlang::INT{1});
      m_config.addConfigValue("auth:pam:module", Hyprlang::STRING{"hyprlock"});
-@@ -254,6 +261,7 @@
+@@ -254,6 +264,7 @@
  
      m_config.addSpecialCategory("background", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("background", "monitor", Hyprlang::STRING{""});
@@ -22,7 +25,7 @@
      m_config.addSpecialConfigValue("background", "path", Hyprlang::STRING{""});
      m_config.addSpecialConfigValue("background", "color", Hyprlang::INT{0xFF111111});
      m_config.addSpecialConfigValue("background", "blur_size", Hyprlang::INT{8});
-@@ -272,6 +280,7 @@
+@@ -272,6 +283,7 @@
  
      m_config.addSpecialCategory("shape", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("shape", "monitor", Hyprlang::STRING{""});
@@ -30,7 +33,7 @@
      m_config.addSpecialConfigValue("shape", "size", LAYOUTCONFIG("100,100"));
      m_config.addSpecialConfigValue("shape", "rounding", Hyprlang::INT{0});
      m_config.addSpecialConfigValue("shape", "border_size", Hyprlang::INT{0});
-@@ -288,6 +297,7 @@
+@@ -288,6 +300,7 @@
  
      m_config.addSpecialCategory("image", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("image", "monitor", Hyprlang::STRING{""});
@@ -38,7 +41,7 @@
      m_config.addSpecialConfigValue("image", "path", Hyprlang::STRING{""});
      m_config.addSpecialConfigValue("image", "size", Hyprlang::INT{150});
      m_config.addSpecialConfigValue("image", "rounding", Hyprlang::INT{-1});
-@@ -305,6 +315,7 @@
+@@ -305,6 +318,7 @@
  
      m_config.addSpecialCategory("input-field", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("input-field", "monitor", Hyprlang::STRING{""});
@@ -46,7 +49,7 @@
      m_config.addSpecialConfigValue("input-field", "size", LAYOUTCONFIG("400,90"));
      m_config.addSpecialConfigValue("input-field", "inner_color", Hyprlang::INT{0xFFDDDDDD});
      m_config.addSpecialConfigValue("input-field", "outer_color", GRADIENTCONFIG("0xFF111111"));
-@@ -332,6 +343,7 @@
+@@ -332,6 +346,7 @@
      m_config.addSpecialConfigValue("input-field", "capslock_color", GRADIENTCONFIG(""));
      m_config.addSpecialConfigValue("input-field", "numlock_color", GRADIENTCONFIG(""));
      m_config.addSpecialConfigValue("input-field", "bothlock_color", GRADIENTCONFIG(""));
@@ -54,7 +57,7 @@
      m_config.addSpecialConfigValue("input-field", "invert_numlock", Hyprlang::INT{0});
      m_config.addSpecialConfigValue("input-field", "swap_font_color", Hyprlang::INT{0});
      m_config.addSpecialConfigValue("input-field", "zindex", Hyprlang::INT{0});
-@@ -339,6 +351,7 @@
+@@ -339,6 +354,7 @@
  
      m_config.addSpecialCategory("label", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("label", "monitor", Hyprlang::STRING{""});
@@ -62,7 +65,7 @@
      m_config.addSpecialConfigValue("label", "position", LAYOUTCONFIG("0,0"));
      m_config.addSpecialConfigValue("label", "color", Hyprlang::INT{0xFFFFFFFF});
      m_config.addSpecialConfigValue("label", "font_size", Hyprlang::INT{16});
-@@ -409,6 +422,7 @@
+@@ -409,6 +425,7 @@
              .type = "background",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("background", "monitor", k.c_str())),
              .values = {
@@ -70,7 +73,7 @@
                  {"path", m_config.getSpecialConfigValue("background", "path", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("background", "color", k.c_str())},
                  {"blur_size", m_config.getSpecialConfigValue("background", "blur_size", k.c_str())},
-@@ -436,6 +450,7 @@
+@@ -436,6 +453,7 @@
              .type = "shape",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("shape", "monitor", k.c_str())),
              .values = {
@@ -78,7 +81,7 @@
                  {"size", m_config.getSpecialConfigValue("shape", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("shape", "rounding", k.c_str())},
                  {"border_size", m_config.getSpecialConfigValue("shape", "border_size", k.c_str())},
-@@ -462,6 +477,7 @@
+@@ -462,6 +480,7 @@
              .type = "image",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("image", "monitor", k.c_str())),
              .values = {
@@ -86,7 +89,7 @@
                  {"path", m_config.getSpecialConfigValue("image", "path", k.c_str())},
                  {"size", m_config.getSpecialConfigValue("image", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("image", "rounding", k.c_str())},
-@@ -488,6 +504,7 @@
+@@ -488,6 +507,7 @@
              .type = "input-field",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("input-field", "monitor", k.c_str())),
              .values = {
@@ -94,7 +97,7 @@
                  {"size", m_config.getSpecialConfigValue("input-field", "size", k.c_str())},
                  {"inner_color", m_config.getSpecialConfigValue("input-field", "inner_color", k.c_str())},
                  {"outer_color", m_config.getSpecialConfigValue("input-field", "outer_color", k.c_str())},
-@@ -515,6 +532,7 @@
+@@ -515,6 +535,7 @@
                  {"capslock_color", m_config.getSpecialConfigValue("input-field", "capslock_color", k.c_str())},
                  {"numlock_color", m_config.getSpecialConfigValue("input-field", "numlock_color", k.c_str())},
                  {"bothlock_color", m_config.getSpecialConfigValue("input-field", "bothlock_color", k.c_str())},
@@ -102,7 +105,7 @@
                  {"invert_numlock", m_config.getSpecialConfigValue("input-field", "invert_numlock", k.c_str())},
                  {"swap_font_color", m_config.getSpecialConfigValue("input-field", "swap_font_color", k.c_str())},
                  {"zindex", m_config.getSpecialConfigValue("input-field", "zindex", k.c_str())},
-@@ -531,6 +549,7 @@
+@@ -531,6 +552,7 @@
              .type = "label",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("label", "monitor", k.c_str())),
              .values = {
@@ -168,8 +171,18 @@
      return getBoundingBoxWl().containsPoint(pos);
  }
 --- a/src/renderer/Renderer.cpp	2026-11-27 21:01:19.158355432 +0000
-+++ b/src/renderer/Renderer.cpp	2026-11-28 02:42:45.322959326 +0000
-@@ -218,9 +218,52 @@
++++ b/src/renderer/Renderer.cpp	2026-11-28 16:45:04.965772433 +0000
+@@ -12,6 +12,9 @@
+ #include <GLES3/gl3ext.h>
+ #include <GLES2/gl2ext.h>
+ #include <algorithm>
++#include <cmath>
++#include <memory>
++#include "../config/ConfigDataValues.hpp"
+ #include "widgets/PasswordInputField.hpp"
+ #include "widgets/Background.hpp"
+ #include "widgets/Label.hpp"
+@@ -218,9 +221,52 @@
      SRenderFeedback feedback;
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
@@ -202,7 +215,7 @@
 +            next = w;
 +        else
 +            more = true;
-+    }
+     }
 +    if (next && FIRST)
 +        feedback.needsFrame = true;
 +    else if (next) {
@@ -216,16 +229,78 @@
 +        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 +        if (more)
 +            feedback.needsFrame = true;
-     }
++    }
 +    // (The screens' motion wants frames until it ends.)
 +    if (g_pHyprlock->stageAnimating())
 +        feedback.needsFrame = true;
  
      glDisable(GL_BLEND);
  
-@@ -419,6 +462,7 @@
+@@ -387,6 +433,42 @@
+     widgets.emplace_back(W);
+ }
+ 
++// GOLEM: THE LOCK FOLLOWS ITS SCREEN (general:design_height). The look is
++// drawn for one screen (1440×900: what Max liked on the MacBook); on any other
++// every length — sizes, places, words, corners, edges, shadows, blur — is that
++// screen's share of it (the smaller of its width's and its height's, so it
++// always fits): a 3200×2000 laptop shows what a 1440×900 one shows, not the
++// same pixels at less than half the size (2026-11-28, Max: "it looks better
++// on the macbook, bigger clock"). Shares (%) are left as they are.
++static std::vector<std::unique_ptr<CLayoutValueData>> golemScaledLayouts;
++static void golemScaleProps(std::unordered_map<std::string, std::any>& props, double F) {
++    for (const char* K : {"font_size", "border_size", "outline_thickness", "shadow_size", "rounding", "dots_rounding", "blur_size", "size"}) {
++        auto it = props.find(K);
++        if (it == props.end() || it->second.type() != typeid(Hyprlang::INT))
++            continue;
++        const auto N = std::any_cast<Hyprlang::INT>(it->second);
++        if (N > 0) // (-1 = round, -2 = the field's: no lengths)
++            it->second = Hyprlang::INT{std::max<Hyprlang::INT>(1, std::lround(N * F))};
++    }
++    for (const char* K : {"size", "position"}) {
++        auto it = props.find(K);
++        if (it == props.end() || it->second.type() != typeid(void*))
++            continue;
++        const auto* P = (CLayoutValueData*)std::any_cast<void*>(it->second);
++        if (!P)
++            continue;
++        auto S            = std::make_unique<CLayoutValueData>();
++        S->m_vValues      = P->m_vValues;
++        S->m_sIsRelative  = P->m_sIsRelative;
++        if (!S->m_sIsRelative.x)
++            S->m_vValues.x *= F;
++        if (!S->m_sIsRelative.y)
++            S->m_vValues.y *= F;
++        it->second = (void*)S.get();
++        golemScaledLayouts.emplace_back(std::move(S));
++    }
++}
++
+ std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSurface& surf) {
+     RASSERT(surf.m_outputID != OUTPUT_INVALID, "Invalid output ID!");
+ 
+@@ -398,6 +480,15 @@
+         });
+ 
+         const auto POUTPUT = surf.m_outputRef.lock();
++        static const auto DESIGNH = g_pConfigManager->getValue<Hyprlang::INT>("general:design_height");
++        double            golemF  = 1.0;
++        if (*DESIGNH > 0) {
++            const auto VP = POUTPUT->getViewport();
++            golemF        = std::min(VP.x / (*DESIGNH * 1.6), VP.y / (double)*DESIGNH);
++            if (!(golemF > 0.1 && golemF < 20.0)) // (a screen not known yet: as written)
++                golemF = 1.0;
++            Log::logger->log(Log::INFO, "design_height {}: {}x{} draws at {:.3f}", *DESIGNH, VP.x, VP.y, golemF);
++        }
+         for (auto& c : CWIDGETS) {
+             if (!c.monitor.empty() && c.monitor != POUTPUT->stringPort && !POUTPUT->stringDesc.starts_with(c.monitor) && !("desc:" + POUTPUT->stringDesc).starts_with(c.monitor))
+                 continue;
+@@ -418,7 +509,10 @@
+                 continue;
              }
  
++            if (golemF != 1.0)
++                golemScaleProps(c.values, golemF);
              widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
 +            widgets[surf.m_outputID].back()->m_show = std::any_cast<Hyprlang::STRING>(c.values.at("show"));
          }

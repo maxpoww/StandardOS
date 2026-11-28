@@ -357,7 +357,9 @@ pkgs.testers.runNixOSTest {
               w, h = map(int, hdr[1].split())
               px = hdr[3]
               lit = 0
-              for y in range(240, 390):
+              # (The look is drawn for 1440×900: this screen shows it at its share.)
+              F = min(w / 1440.0, h / 900.0)
+              for y in range(int(240 * F), int(390 * F)):
                   for x in range(w // 2 - 150, w // 2 + 150):
                       i = (y * w + x) * 3
                       lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
@@ -409,7 +411,8 @@ pkgs.testers.runNixOSTest {
           w, h = map(int, parts3[1].split())
           px = parts3[3]
           xs, ys = [], []
-          for y in range(436, 490):
+          F = min(w / 1440.0, h / 900.0)
+          for y in range(int(436 * F), int(490 * F)):
               for x in range(w // 2 - 16, w // 2 + 16):
                   i = (y * w + x) * 3
                   if px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170:
