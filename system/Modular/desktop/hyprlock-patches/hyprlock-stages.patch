@@ -341,7 +341,7 @@
  
          if (CONTAINSPOINT) {
 --- a/src/renderer/widgets/Background.cpp	2026-11-27 21:01:19.158503613 +0000
-+++ b/src/renderer/widgets/Background.cpp	2026-11-27 21:01:53.050654266 +0000
++++ b/src/renderer/widgets/Background.cpp	2026-11-28 00:56:49.511457030 +0000
 @@ -74,6 +74,16 @@
          RASSERT(false, "Missing propperty for CBackground: {}", e.what()); //
      }
@@ -359,6 +359,30 @@
      isScreenshot = path == "screenshot";
  
      viewport     = pOutput->getViewport();
+@@ -271,8 +281,10 @@
+     } else
+         videoLock.unlock();
+     if (videoTex) {
+-        renderRect(color);
+-        g_pRenderer->renderTexture(getScaledBoxForTextureSize(videoTex->m_vSize, viewport), *videoTex, 1, 0);
++        CHyprColor col = color; // GOLEM: as much as its screen shows (stages)
++        col.a *= data.opacity;
++        renderRect(col);
++        g_pRenderer->renderTexture(getScaledBoxForTextureSize(videoTex->m_vSize, viewport), *videoTex, data.opacity, 0);
+         return false;
+     }
+ 
+@@ -308,7 +320,9 @@
+         const auto& PENDINGTEX = getPendingAssetTex();
+         g_pRenderer->renderTextureMix(TEXBOX, TEX, PENDINGTEX, 1.0, crossFadeProgress->value(), 0);
+     } else
+-        g_pRenderer->renderTexture(TEXBOX, TEX, 1, 0);
++        // GOLEM: as much as its screen shows (stages: the desktop behind the
++        // card fades in and out with it; it popped at once).
++        g_pRenderer->renderTexture(TEXBOX, TEX, data.opacity, 0);
+ 
+     return crossFadeProgress->isBeingAnimated() || data.opacity < 1.0;
+ }
 --- a/src/renderer/widgets/Label.cpp	2026-11-27 21:01:19.158572610 +0000
 +++ b/src/renderer/widgets/Label.cpp	2026-11-28 00:42:46.219528360 +0000
 @@ -143,7 +143,7 @@
