@@ -497,6 +497,9 @@ let
         (ex "headphones that connect take the sound (golem/follow.lua is a required WirePlumber component)"
           (c.services.pipewire.wireplumber.extraScripts ? "golem/follow.lua"
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.follow" == "required"))
+        (ex "a headset is shown at its music link (WirePlumber's PipeWire carries pipewire-music-first.patch)"
+          (lib.any (d: lib.any (p: lib.hasSuffix "pipewire-music-first.patch" (toString p)) (d.patches or [ ]))
+             (c.services.pipewire.wireplumber.package.buildInputs or [ ])))
         (ex "the music never pauses by itself (headphones leaving hand it on), and headsets keep their mic and battery (no roles override)"
           ((lib.any (f: (f."wireplumber.settings" or { })."linking.pause-playback" or true == false)
                 (lib.attrValues c.services.pipewire.wireplumber.extraConfig))

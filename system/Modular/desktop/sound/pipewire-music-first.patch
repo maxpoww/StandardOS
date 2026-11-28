@@ -1,0 +1,15 @@
+--- a/spa/plugins/bluez5/bluez5-dbus.c
++++ b/spa/plugins/bluez5/bluez5-dbus.c
+@@ -2317,8 +2317,11 @@
+ 	uint32_t connected_profiles = device->connected_profiles;
+ 	uint32_t connectable_profiles =
+ 		device->adapter ? adapter_connectable_profiles(device->adapter) : 0;
++	/* Golem: a headset is shown as soon as its music link is up; its
++	 * calls link joins when it comes (the path a late one took anyway,
++	 * after DEVICE_RECONNECT_TIMEOUT_SEC). */
+ 	uint32_t direction_masks[4] = {
+-		SPA_BT_PROFILE_MEDIA_SINK | SPA_BT_PROFILE_HEADSET_HEAD_UNIT,
++		SPA_BT_PROFILE_MEDIA_SINK,
+ 		SPA_BT_PROFILE_MEDIA_SOURCE,
+ 		SPA_BT_PROFILE_HEADSET_AUDIO_GATEWAY,
+ 		SPA_BT_PROFILE_ASHA_SINK,

@@ -4,12 +4,32 @@
 # follow.lua: headphones or a speaker that connect take the sound (Bluetooth,
 # USB, wired headphones in the jack); a screen or the laptop's own speaker
 # only if chosen once before; the first headset mic never becomes the default
-# mic by itself. WirePlumber's own rules do the rest: players pause when the
-# output they play on leaves (linking.pause-playback, its default), and the
-# output chosen before takes the sound back.
-{ ... }:
+# mic by itself. WirePlumber's own rules do the rest: the output chosen before
+# takes the sound back when headphones leave, and the music plays on there
+# (nothing pauses by itself: linking.pause-playback is off, ../audio.nix).
+#
+# HEADSETS SHOWN AT THEIR MUSIC LINK (pipewire-music-first.patch). A headset
+# (music AND calls: A2DP + HFP) has two links, and PipeWire showed it only
+# once BOTH were up, or 2 s after the first. AirPods out of their case bring
+# up music themselves 1.3 s in and leave calls to the computer, so the sound
+# moved 3.4 s after they connected, the calls link 6 s in (dev box,
+# 2026-11-28 21:52, spa.bluez5 at debug; Max: "it seems to work but slow").
+# Patched: shown as soon as the music link is up; the calls link joins when it
+# comes — the very path a late calls link took after the 2 s anyway, so
+# nothing new runs, only the wait is gone. The dock asks for both links
+# 0.4 s after a headset connects (bt_reach.rs, "THE SECOND LINK"). Only
+# WirePlumber's PipeWire is patched (its Bluetooth monitor is the one place
+# this code runs): the daemon and every app keep nixpkgs' own.
+{ pkgs, ... }:
 
+let
+  pipewireMusicFirst = pkgs.pipewire.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./pipewire-music-first.patch ];
+  });
+in
 {
+  services.pipewire.wireplumber.package = pkgs.wireplumber.override { pipewire = pipewireMusicFirst; };
+
   services.pipewire.wireplumber.extraScripts."golem/follow.lua" = builtins.readFile ./follow.lua;
 
   services.pipewire.wireplumber.extraConfig."62-golem-follow" = {
