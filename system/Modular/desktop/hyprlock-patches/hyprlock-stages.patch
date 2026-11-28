@@ -114,8 +114,8 @@
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
 --- a/src/renderer/widgets/IWidget.hpp	2026-11-28 18:22:00.431766312 +0000
-+++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 18:22:00.439174451 +0000
-@@ -38,6 +38,23 @@
++++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 19:54:22.166001019 +0000
+@@ -38,6 +38,25 @@
      virtual void onHover(const Vector2D& pos) {}
      bool         containsPoint(const Vector2D& pos) const;
  
@@ -128,6 +128,8 @@
 +    Vector2D stageShift(const Vector2D& viewport) const;
 +    // Drawn once while hidden (its pictures, its shadow made then), so its
 +    // first showing does not stall the motion.
++    // The screen's share of the design (general:design_height), 1 without.
++    double m_fGolemScale = 1.0;
 +    bool m_bWarmed    = false;
 +    int  m_iWarmTries = 0;
 +    // Its content is there to be made with (a picture or a text still
@@ -171,7 +173,7 @@
      return getBoundingBoxWl().containsPoint(pos);
  }
 --- a/src/renderer/Renderer.cpp	2026-11-28 18:22:00.431349586 +0000
-+++ b/src/renderer/Renderer.cpp	2026-11-28 18:22:00.438849365 +0000
++++ b/src/renderer/Renderer.cpp	2026-11-28 19:55:11.929538630 +0000
 @@ -12,6 +12,9 @@
  #include <GLES3/gl3ext.h>
  #include <GLES2/gl2ext.h>
@@ -182,7 +184,31 @@
  #include "widgets/PasswordInputField.hpp"
  #include "widgets/Background.hpp"
  #include "widgets/Label.hpp"
-@@ -218,9 +221,52 @@
+@@ -200,6 +203,23 @@
+ 
+ //
+ CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf) {
++    // GOLEM: the lock's first seconds told (its log): a frame that took long
++    // to make, a long wait between two — what holds a moving background still.
++    struct SGolemPace {
++        std::chrono::steady_clock::time_point first, last;
++        int                                   told = 0;
++    };
++    static std::unordered_map<OUTPUTID, SGolemPace> golemPace;
++    const auto                                      GOLEMT0 = std::chrono::steady_clock::now();
++    auto&                                           pace    = golemPace[surf.m_outputID];
++    if (pace.first == std::chrono::steady_clock::time_point{})
++        pace.first = pace.last = GOLEMT0;
++    const auto GOLEMMS = [](auto a, auto b) { return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count(); };
++    if (GOLEMMS(pace.last, GOLEMT0) > 50 && GOLEMMS(pace.first, GOLEMT0) < 4000 && pace.told < 30) {
++        ++pace.told;
++        Log::logger->log(Log::INFO, "pace: {} ms without a frame, {} ms in", GOLEMMS(pace.last, GOLEMT0), GOLEMMS(pace.first, GOLEMT0));
++    }
++
+     projection = Mat3x3::outputProjection(surf.size, HYPRUTILS_TRANSFORM_NORMAL);
+ 
+     g_pEGL->makeCurrent(surf.eglSurface);
+@@ -218,12 +238,61 @@
      SRenderFeedback feedback;
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
@@ -197,7 +223,7 @@
 +        }
 +        w->m_bWarmed        = true;
 +        feedback.needsFrame = w->draw({opacity->value() * STAGE}) || feedback.needsFrame;
-+    }
+     }
 +    // GOLEM: the hidden parts made ahead — the blurred desktop, the card,
 +    // their shadows — so the motion's first frame does not stall. Never on a
 +    // screen's first frame (the curtain comes at once: all of them at once
@@ -215,7 +241,7 @@
 +            next = w;
 +        else
 +            more = true;
-     }
++    }
 +    if (next && FIRST)
 +        feedback.needsFrame = true;
 +    else if (next) {
@@ -236,7 +262,16 @@
  
      glDisable(GL_BLEND);
  
-@@ -387,6 +433,42 @@
++    pace.last = std::chrono::steady_clock::now();
++    if (GOLEMMS(GOLEMT0, pace.last) > 25 && GOLEMMS(pace.first, pace.last) < 4000 && pace.told < 30) {
++        ++pace.told;
++        Log::logger->log(Log::INFO, "pace: a frame made in {} ms, {} ms in", GOLEMMS(GOLEMT0, pace.last), GOLEMMS(pace.first, pace.last));
++    }
++
+     return feedback;
+ }
+ 
+@@ -387,6 +456,42 @@
      widgets.emplace_back(W);
  }
  
@@ -279,7 +314,7 @@
  std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSurface& surf) {
      RASSERT(surf.m_outputID != OUTPUT_INVALID, "Invalid output ID!");
  
-@@ -398,6 +480,15 @@
+@@ -398,6 +503,15 @@
          });
  
          const auto POUTPUT = surf.m_outputRef.lock();
@@ -295,16 +330,33 @@
          for (auto& c : CWIDGETS) {
              if (!c.monitor.empty() && c.monitor != POUTPUT->stringPort && !POUTPUT->stringDesc.starts_with(c.monitor) && !("desc:" + POUTPUT->stringDesc).starts_with(c.monitor))
                  continue;
-@@ -418,7 +509,10 @@
+@@ -418,7 +532,11 @@
                  continue;
              }
  
 +            if (golemF != 1.0)
 +                golemScaleProps(c.values, golemF);
++            widgets[surf.m_outputID].back()->m_fGolemScale = golemF;
              widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
 +            widgets[surf.m_outputID].back()->m_show = std::any_cast<Hyprlang::STRING>(c.values.at("show"));
          }
      }
+ 
+--- a/src/renderer/Renderer.hpp	2026-11-28 18:22:00.431377639 +0000
++++ b/src/renderer/Renderer.hpp	2026-11-28 19:54:22.166061465 +0000
+@@ -35,6 +35,13 @@
+     void            renderTexture(const CBox& box, const CTexture& tex, float a = 1.0, int rounding = 0, std::optional<eTransform> tr = {});
+     void renderTextureMix(const CBox& box, const CTexture& tex, const CTexture& tex2, float a = 1.0, float mixFactor = 0.0, int rounding = 0, std::optional<eTransform> tr = {});
+     void blurFB(const CFramebuffer& outfb, SBlurParams params);
++    // GOLEM: a shadow made at another size than the screen's.
++    const Mat3x3& getProjection() const {
++        return projection;
++    }
++    void setProjection(const Mat3x3& p) {
++        projection = p;
++    }
+ 
+     std::chrono::system_clock::time_point firstFullFrameTime;
  
 --- a/src/core/hyprlock.hpp	2026-11-28 18:22:00.430994737 +0000
 +++ b/src/core/hyprlock.hpp	2026-11-28 18:22:00.438444100 +0000
@@ -552,8 +604,24 @@
  
      virtual CBox getBoundingBoxWl() const;
 --- a/src/renderer/widgets/Shape.cpp	2026-11-28 18:22:00.431953823 +0000
-+++ b/src/renderer/widgets/Shape.cpp	2026-11-28 18:22:00.439315975 +0000
-@@ -95,7 +95,7 @@
++++ b/src/renderer/widgets/Shape.cpp	2026-11-28 19:54:59.035990897 +0000
+@@ -83,6 +83,11 @@
+         Log::logger->log(Log::INFO, "round: {}, borderround: {}", ROUND, BORDERROUND);
+ 
+         shapeFB.alloc(borderBox.width + (borderBox.x * 2.0), borderBox.height + (borderBox.y * 2.0), true);
++        // GOLEM: made at the screen's size, also when its shadow (made
++        // smaller) is what draws it first.
++        GLint vpS[4];
++        glGetIntegerv(GL_VIEWPORT, vpS);
++        glViewport(0, 0, viewport.x, viewport.y);
+         g_pRenderer->pushFb(shapeFB.m_iFb);
+         glClearColor(0.0, 0.0, 0.0, 0.0);
+         glClear(GL_COLOR_BUFFER_BIT);
+@@ -92,10 +97,11 @@
+ 
+         g_pRenderer->renderRect(shapeBox, color, ROUND);
+         g_pRenderer->popFb();
++        glViewport(vpS[0], vpS[1], vpS[2], vpS[3]);
      }
  
      CTexture* tex    = &shapeFB.m_cTex;
@@ -563,8 +631,28 @@
      texbox.round();
      texbox.rot = angle;
 --- a/src/renderer/widgets/Image.cpp	2026-11-28 18:22:00.431785826 +0000
-+++ b/src/renderer/widgets/Image.cpp	2026-11-28 18:22:00.439336677 +0000
-@@ -197,7 +197,7 @@
++++ b/src/renderer/widgets/Image.cpp	2026-11-28 19:54:59.036132396 +0000
+@@ -175,6 +175,11 @@
+         const int      BORDERROUND = roundingForBorderBox(borderBox, rounding, border);
+ 
+         imageFB.alloc(FBSIZE.x, FBSIZE.y, true);
++        // GOLEM: made at the screen's size, also when its shadow (made
++        // smaller) is what draws it first.
++        GLint vpS[4];
++        glGetIntegerv(GL_VIEWPORT, vpS);
++        glViewport(0, 0, viewport.x, viewport.y);
+         g_pRenderer->pushFb(imageFB.m_iFb);
+         glClearColor(0.0, 0.0, 0.0, 0.0);
+         glClear(GL_COLOR_BUFFER_BIT);
+@@ -185,6 +190,7 @@
+         texbox.round();
+         g_pRenderer->renderTexture(texbox, *asset, 1.0, ROUND, HYPRUTILS_TRANSFORM_NORMAL);
+         g_pRenderer->popFb();
++        glViewport(vpS[0], vpS[1], vpS[2], vpS[3]);
+     }
+ 
+     CTexture* tex    = &imageFB.m_cTex;
+@@ -197,7 +203,7 @@
  
      shadow.draw(data);
  
@@ -573,7 +661,7 @@
  
      texbox.x = pos.x;
      texbox.y = pos.y;
-@@ -224,6 +224,7 @@
+@@ -224,6 +230,7 @@
          asset       = newAsset;
          resourceID  = id;
          firstRender = true;
@@ -581,7 +669,7 @@
      }
  }
  
-@@ -246,3 +247,8 @@
+@@ -246,3 +253,8 @@
      if (!onclickCommand.empty())
          g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER);
  }
@@ -642,7 +730,7 @@
  
          CHyprColor          hiddenBase;
 --- a/src/renderer/widgets/Shadowable.cpp	2026-11-28 18:22:00.431915611 +0000
-+++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 18:22:00.439440408 +0000
++++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 19:54:22.166333793 +0000
 @@ -1,6 +1,8 @@
  #include "Shadowable.hpp"
  #include "../Renderer.hpp"
@@ -652,7 +740,25 @@
  
  void CShadowable::configure(AWP<IWidget> widget_, const std::unordered_map<std::string, std::any>& props, const Vector2D& viewport_) {
      m_widget = widget_;
-@@ -28,9 +30,11 @@
+@@ -21,20 +23,36 @@
+     if (passes == 0)
+         return;
+ 
++    // GOLEM: made at the design's size (general:design_height) and
++    // stretched to the screen — a blur has nothing finer to lose, and the
++    // words in it are the size they were drawn for. At the screen's size, a
++    // 3200×2000 one, the dozen shadows made as the lock comes up held the
++    // moving background still for half a second (Max, 2026-11-28).
++    const double   F     = std::max(1.0, WIDGET->m_fGolemScale);
++    const Vector2D SMALL = {std::max(1.0, std::ceil(viewport.x / F)), std::max(1.0, std::ceil(viewport.y / F))};
+     if (!shadowFB.isAllocated())
+-        shadowFB.alloc(viewport.x, viewport.y, true);
++        shadowFB.alloc(SMALL.x, SMALL.y, true);
+ 
++    GLint vp[4];
++    glGetIntegerv(GL_VIEWPORT, vp);
+     g_pRenderer->pushFb(shadowFB.m_iFb);
++    glViewport(0, 0, SMALL.x, SMALL.y); // (the screen's projection: drawn smaller)
      glClearColor(0.0, 0.0, 0.0, 0.0);
      glClear(GL_COLOR_BUFFER_BIT);
  
@@ -664,9 +770,18 @@
 +    g_pHyprlock->m_bShadowPass = false;
 +    ignoreDraw                  = false;
  
-     g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = size, .passes = passes, .colorize = color, .boostA = boostA});
+-    g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = size, .passes = passes, .colorize = color, .boostA = boostA});
++    const Mat3x3 FULL = g_pRenderer->getProjection();
++    g_pRenderer->setProjection(Mat3x3::outputProjection(SMALL, HYPRUTILS_TRANSFORM_NORMAL));
++    g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = std::max(1, (int)std::lround(size / F)), .passes = passes, .colorize = color, .boostA = boostA});
++    g_pRenderer->setProjection(FULL);
  
-@@ -44,7 +48,20 @@
+     g_pRenderer->popFb();
++    glViewport(vp[0], vp[1], vp[2], vp[3]);
+ }
+ 
+ bool CShadowable::draw(const IWidget::SRenderData& data) {
+@@ -44,7 +62,20 @@
      if (!shadowFB.isAllocated() || ignoreDraw)
          return true;
  
