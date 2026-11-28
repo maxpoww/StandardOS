@@ -111,8 +111,8 @@
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
 --- a/src/renderer/widgets/IWidget.hpp	2026-11-27 21:01:19.158543785 +0000
-+++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 00:54:32.096702313 +0000
-@@ -38,6 +38,17 @@
++++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 02:42:45.322035400 +0000
+@@ -38,6 +38,23 @@
      virtual void onHover(const Vector2D& pos) {}
      bool         containsPoint(const Vector2D& pos) const;
  
@@ -125,7 +125,13 @@
 +    Vector2D stageShift(const Vector2D& viewport) const;
 +    // Drawn once while hidden (its pictures, its shadow made then), so its
 +    // first showing does not stall the motion.
-+    bool m_bWarmed = false;
++    bool m_bWarmed    = false;
++    int  m_iWarmTries = 0;
++    // Its content is there to be made with (a picture or a text still
++    // loading is made again once it is in).
++    virtual bool warmReady() const {
++        return true;
++    }
 +
      struct SFormatResult {
          std::string formatted;
@@ -162,8 +168,8 @@
      return getBoundingBoxWl().containsPoint(pos);
  }
 --- a/src/renderer/Renderer.cpp	2026-11-27 21:01:19.158355432 +0000
-+++ b/src/renderer/Renderer.cpp	2026-11-28 01:58:27.098871802 +0000
-@@ -218,9 +218,37 @@
++++ b/src/renderer/Renderer.cpp	2026-11-28 02:42:45.322959326 +0000
+@@ -218,9 +218,52 @@
      SRenderFeedback feedback;
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
@@ -179,22 +185,37 @@
 +        w->m_bWarmed        = true;
 +        feedback.needsFrame = w->draw({opacity->value() * STAGE}) || feedback.needsFrame;
 +    }
-+    // GOLEM: the hidden parts made once — the blurred desktop, the card, their
-+    // shadows — so the motion's first frame does not stall; AFTER everything
-+    // shown (making them binds framebuffers and turns blending off: a curtain
-+    // drawn after them came out empty), then the state put back and one clean
-+    // frame more asked for.
-+    if (!cold.empty()) {
-+        for (auto& w : cold) {
-+            w->m_bWarmed = true;
-+            w->draw({0.F});
-+        }
++    // GOLEM: the hidden parts made ahead — the blurred desktop, the card,
++    // their shadows — so the motion's first frame does not stall. Never on a
++    // screen's first frame (the curtain comes at once: all of them at once
++    // held it back), then one a frame, after everything shown, the screen's
++    // state put back after. One whose picture or text is still loading is
++    // tried once, then again once it is in (its arrival brings a frame).
++    static std::unordered_map<OUTPUTID, uint32_t> framesOf;
++    const bool   FIRST = framesOf[surf.m_outputID]++ == 0;
++    ASP<IWidget> next;
++    bool         more = false;
++    for (auto& w : cold) {
++        if (w->m_iWarmTries > 0 && !w->warmReady())
++            continue;
++        if (!next)
++            next = w;
++        else
++            more = true;
++    }
++    if (next && FIRST)
++        feedback.needsFrame = true;
++    else if (next) {
++        next->draw({0.F});
++        ++next->m_iWarmTries;
++        next->m_bWarmed = next->warmReady();
 +        glBindFramebuffer(GL_FRAMEBUFFER, fb);
 +        glViewport(0, 0, surf.size.x, surf.size.y);
 +        glDisable(GL_SCISSOR_TEST);
 +        glEnable(GL_BLEND);
 +        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-+        feedback.needsFrame = true;
++        if (more)
++            feedback.needsFrame = true;
      }
 +    // (The screens' motion wants frames until it ends.)
 +    if (g_pHyprlock->stageAnimating())
@@ -202,7 +223,7 @@
  
      glDisable(GL_BLEND);
  
-@@ -419,6 +447,7 @@
+@@ -419,6 +462,7 @@
              }
  
              widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
@@ -356,7 +377,7 @@
  
          if (CONTAINSPOINT) {
 --- a/src/renderer/widgets/Background.cpp	2026-11-27 21:01:19.158503613 +0000
-+++ b/src/renderer/widgets/Background.cpp	2026-11-28 00:56:49.511457030 +0000
++++ b/src/renderer/widgets/Background.cpp	2026-11-28 02:42:53.852576482 +0000
 @@ -74,6 +74,16 @@
          RASSERT(false, "Missing propperty for CBackground: {}", e.what()); //
      }
@@ -398,8 +419,27 @@
  
      return crossFadeProgress->isBeingAnimated() || data.opacity < 1.0;
  }
+@@ -562,3 +576,8 @@
+             nullptr);
+     }
+ }
++
++// GOLEM (stages): its content is there to be made ahead with.
++bool CBackground::warmReady() const {
++    return asset != nullptr || resourceID == 0 || videoTex != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
++}
+--- a/src/renderer/widgets/Background.hpp	2026-11-27 21:01:19.158520341 +0000
++++ b/src/renderer/widgets/Background.hpp	2026-11-28 02:42:53.852079821 +0000
+@@ -30,6 +30,7 @@
+ 
+     virtual void    configure(const std::unordered_map<std::string, std::any>& props, const SP<COutput>& pOutput);
+     virtual bool    draw(const SRenderData& data);
++    virtual bool warmReady() const; // GOLEM (stages)
+     virtual void    onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
+ 
+     void            reset(); // Unload assets, remove timers, etc.
 --- a/src/renderer/widgets/Label.cpp	2026-11-27 21:01:19.158572610 +0000
-+++ b/src/renderer/widgets/Label.cpp	2026-11-28 01:58:17.231885821 +0000
++++ b/src/renderer/widgets/Label.cpp	2026-11-28 02:42:53.852961084 +0000
 @@ -143,7 +143,7 @@
      shadow.draw(data);
  
@@ -417,6 +457,25 @@
      }
  }
  
+@@ -189,3 +190,8 @@
+     if (!onclickCommand.empty())
+         g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER);
+ }
++
++// GOLEM (stages): its content is there to be made ahead with.
++bool CLabel::warmReady() const {
++    return asset != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
++}
+--- a/src/renderer/widgets/Label.hpp	2026-11-27 21:01:19.158582768 +0000
++++ b/src/renderer/widgets/Label.hpp	2026-11-28 02:42:53.852823634 +0000
+@@ -22,6 +22,7 @@
+ 
+     virtual void configure(const std::unordered_map<std::string, std::any>& prop, const SP<COutput>& pOutput);
+     virtual bool draw(const SRenderData& data);
++    virtual bool warmReady() const; // GOLEM (stages)
+     virtual void onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
+ 
+     virtual CBox getBoundingBoxWl() const;
 --- a/src/renderer/widgets/Shape.cpp	2026-11-27 21:01:19.158631363 +0000
 +++ b/src/renderer/widgets/Shape.cpp	2026-11-28 00:42:46.219602431 +0000
 @@ -95,7 +95,7 @@
@@ -429,7 +488,7 @@
      texbox.round();
      texbox.rot = angle;
 --- a/src/renderer/widgets/Image.cpp	2026-11-27 21:01:19.158553255 +0000
-+++ b/src/renderer/widgets/Image.cpp	2026-11-28 01:58:27.098132911 +0000
++++ b/src/renderer/widgets/Image.cpp	2026-11-28 02:42:53.853245042 +0000
 @@ -197,7 +197,7 @@
  
      shadow.draw(data);
@@ -447,6 +506,25 @@
      }
  }
  
+@@ -246,3 +247,8 @@
+     if (!onclickCommand.empty())
+         g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER);
+ }
++
++// GOLEM (stages): its content is there to be made ahead with.
++bool CImage::warmReady() const {
++    return asset != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
++}
+--- a/src/renderer/widgets/Image.hpp	2026-11-27 21:01:19.158563811 +0000
++++ b/src/renderer/widgets/Image.hpp	2026-11-28 02:42:53.853087905 +0000
+@@ -24,6 +24,7 @@
+ 
+     virtual void configure(const std::unordered_map<std::string, std::any>& props, const SP<COutput>& pOutput);
+     virtual bool draw(const SRenderData& data);
++    virtual bool warmReady() const; // GOLEM (stages)
+     virtual void onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
+ 
+     virtual CBox getBoundingBoxWl() const;
 --- a/src/renderer/widgets/PasswordInputField.cpp	2026-11-27 21:01:19.158592535 +0000
 +++ b/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 00:42:46.219702109 +0000
 @@ -60,6 +60,7 @@

@@ -349,22 +349,30 @@ pkgs.testers.runNixOSTest {
           # `$golem_time`); before any key (a key brings the card).
           import os, tempfile
           shot = os.path.join(tempfile.gettempdir(), "lock-clock.ppm")
-          machine.send_monitor_command("screendump " + shot)
-          data = open(shot, "rb").read()
-          hdr = data.split(b"\n", 3)
-          w, h = map(int, hdr[1].split())
-          px = hdr[3]
-          lit = 0
-          for y in range(240, 390):
-              for x in range(w // 2 - 150, w // 2 + 150):
-                  i = (y * w + x) * 3
-                  lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
+          t0 = time.time()
+          while True:
+              machine.send_monitor_command("screendump " + shot)
+              data = open(shot, "rb").read()
+              hdr = data.split(b"\n", 3)
+              w, h = map(int, hdr[1].split())
+              px = hdr[3]
+              lit = 0
+              for y in range(240, 390):
+                  for x in range(w // 2 - 150, w // 2 + 150):
+                      i = (y * w + x) * 3
+                      lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
+              # (This VM draws in software: a frame making the words' soft
+              # shadows takes seconds here.)
+              if lit > 150 or time.time() - t0 > 15:
+                  break
+              time.sleep(1)
+          print("the curtain's clock after", round(time.time() - t0, 1), "s")
           if lit <= 150:
               # What stood (a half-size grey picture, base64, for a person to look at).
               import base64
               g = bytes(max(px[(y * w + x) * 3:(y * w + x) * 3 + 3]) for y in range(0, h, 2) for x in range(0, w, 2))
               print("CURTAIN-PGM", base64.b64encode(b"P5\n%d %d\n255\n" % (w // 2, h // 2) + g).decode())
-              print(machine.succeed("grep -a -E 'stage:|key|Authenticat|onLock|gathered' " + run + "/lock.log | tail -20; ls -la " + run + "/lock/"))
+              print(machine.succeed("(grep -a -E 'stage:|onLock|gathered|ERR' " + run + "/lock.log | tail -20) 2>&1 || true"))
           assert lit > 150, ("no clock on the curtain", lit)
           assert part("caps") == ""
           machine.send_key("caps_lock")
