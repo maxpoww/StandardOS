@@ -445,7 +445,7 @@
          handleKeySym(SYM, composeStatus == XKB_COMPOSE_COMPOSED);
  
          if (SYM == XKB_KEY_BackSpace || SYM == XKB_KEY_Delete) // keys allowed to repeat
-@@ -685,6 +708,80 @@
+@@ -685,6 +708,84 @@
      }
  }
  
@@ -484,6 +484,10 @@
 +    m_tStageChanged = std::chrono::steady_clock::now();
 +    m_bStageAuth    = auth;
 +    Log::logger->log(Log::INFO, "stage: {}", auth ? "auth" : "rest");
++    // (What the pointer is over now: the curtain's buttons gone under it
++    // give back the arrow at once, not at its next move.)
++    if (m_focusedOutput.lock())
++        onHover(m_vMouseLocation);
 +    renderAllOutputs();
 +}
 +
@@ -526,7 +530,7 @@
  void CHyprlock::onClick(uint32_t button, bool down, const Vector2D& pos) {
      if (!down)
          return;
-@@ -698,9 +795,19 @@
+@@ -698,9 +799,19 @@
  
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
@@ -547,7 +551,7 @@
      }
  }
  
-@@ -714,10 +821,14 @@
+@@ -714,10 +825,14 @@
      bool       outputNeedsRedraw = false;
      bool       cursorChanged     = false;
  
@@ -927,7 +931,7 @@
 -    g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = size, .passes = passes, .colorize = color, .boostA = boostA});
 +    const Mat3x3 FULL = g_pRenderer->getProjection();
 +    g_pRenderer->setProjection(Mat3x3::outputProjection(SMALL, HYPRUTILS_TRANSFORM_NORMAL));
-+    g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = std::max(1, (int)std::lround(size / F)), .passes = passes, .colorize = color, .boostA = boostA});
++    g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = size > 0 ? std::max(1, (int)std::lround(size / F)) : 0, .passes = passes, .colorize = color, .boostA = boostA});
 +    g_pRenderer->setProjection(FULL);
  
      g_pRenderer->popFb();

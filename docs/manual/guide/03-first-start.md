@@ -4,7 +4,7 @@ The first time StandardOS starts, the desktop is ready at once, in your language
 
 ## The lock screen is the door
 
-Every time the computer starts, the first screen is the lock screen: a clock and a password field. Type the password you chose during the installation and press <kbd>Enter</kbd>. The same password also opens your *keyring*, where apps keep your saved passwords — you will not be asked twice.
+Every time the computer starts, the first screen is the lock screen: the clock, the day, and what is playing. Press any key or click, and your picture and the password field come up — or just start typing the password you chose during the installation, and press <kbd>Enter</kbd>. The same password also opens your *keyring*, where apps keep your saved passwords — you will not be asked twice.
 
 ## What happens in the background
 
