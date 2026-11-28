@@ -1,5 +1,5 @@
---- a/src/config/ConfigManager.cpp	2026-11-27 21:01:19.157960764 +0000
-+++ b/src/config/ConfigManager.cpp	2026-11-28 16:44:51.793916459 +0000
+--- a/src/config/ConfigManager.cpp	2026-11-28 18:22:00.430564450 +0000
++++ b/src/config/ConfigManager.cpp	2026-11-28 18:22:00.438106167 +0000
 @@ -242,6 +242,16 @@
      m_config.addConfigValue("general:fractional_scaling", Hyprlang::INT{2});
      m_config.addConfigValue("general:screencopy_mode", Hyprlang::INT{0});
@@ -113,8 +113,8 @@
                  {"position", m_config.getSpecialConfigValue("label", "position", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
---- a/src/renderer/widgets/IWidget.hpp	2026-11-27 21:01:19.158543785 +0000
-+++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 02:42:45.322035400 +0000
+--- a/src/renderer/widgets/IWidget.hpp	2026-11-28 18:22:00.431766312 +0000
++++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 18:22:00.439174451 +0000
 @@ -38,6 +38,23 @@
      virtual void onHover(const Vector2D& pos) {}
      bool         containsPoint(const Vector2D& pos) const;
@@ -139,8 +139,8 @@
      struct SFormatResult {
          std::string formatted;
          float       updateEveryMs    = 0; // 0 means don't (static)
---- a/src/renderer/widgets/IWidget.cpp	2026-11-27 21:01:19.160198447 +0000
-+++ b/src/renderer/widgets/IWidget.cpp	2026-11-28 00:42:46.219327761 +0000
+--- a/src/renderer/widgets/IWidget.cpp	2026-11-28 18:22:00.431743075 +0000
++++ b/src/renderer/widgets/IWidget.cpp	2026-11-28 18:22:00.439200450 +0000
 @@ -325,6 +325,28 @@
      return hovered;
  }
@@ -170,8 +170,8 @@
  bool IWidget::containsPoint(const Vector2D& pos) const {
      return getBoundingBoxWl().containsPoint(pos);
  }
---- a/src/renderer/Renderer.cpp	2026-11-27 21:01:19.158355432 +0000
-+++ b/src/renderer/Renderer.cpp	2026-11-28 16:45:04.965772433 +0000
+--- a/src/renderer/Renderer.cpp	2026-11-28 18:22:00.431349586 +0000
++++ b/src/renderer/Renderer.cpp	2026-11-28 18:22:00.438849365 +0000
 @@ -12,6 +12,9 @@
  #include <GLES3/gl3ext.h>
  #include <GLES2/gl2ext.h>
@@ -306,8 +306,8 @@
          }
      }
  
---- a/src/core/hyprlock.hpp	2026-11-27 21:01:19.158173029 +0000
-+++ b/src/core/hyprlock.hpp	2026-11-28 00:42:46.218498665 +0000
+--- a/src/core/hyprlock.hpp	2026-11-28 18:22:00.430994737 +0000
++++ b/src/core/hyprlock.hpp	2026-11-28 18:22:00.438444100 +0000
 @@ -35,6 +35,20 @@
      void                       unlock();
      bool                       isUnlocked();
@@ -329,8 +329,8 @@
      ASP<CTimer>                addTimer(const std::chrono::system_clock::duration& timeout, std::function<void(ASP<CTimer> self, void* data)> cb_, void* data, bool force = false);
      void                       processTimers();
  
---- a/src/core/hyprlock.cpp	2026-11-27 21:01:19.158151725 +0000
-+++ b/src/core/hyprlock.cpp	2026-11-28 00:42:46.219015517 +0000
+--- a/src/core/hyprlock.cpp	2026-11-28 18:22:00.430961144 +0000
++++ b/src/core/hyprlock.cpp	2026-11-28 18:22:00.438466826 +0000
 @@ -352,6 +352,16 @@
      g_pAuth                = makeUnique<CAuth>();
      g_pAuth->start();
@@ -451,9 +451,9 @@
          const bool HOVERED       = widget->isHovered();
  
          if (CONTAINSPOINT) {
---- a/src/renderer/widgets/Background.cpp	2026-11-27 21:01:19.158503613 +0000
-+++ b/src/renderer/widgets/Background.cpp	2026-11-28 02:42:53.852576482 +0000
-@@ -74,6 +74,16 @@
+--- a/src/renderer/widgets/Background.cpp	2026-11-28 18:22:00.431680048 +0000
++++ b/src/renderer/widgets/Background.cpp	2026-11-28 18:22:00.439225152 +0000
+@@ -76,6 +76,16 @@
          RASSERT(false, "Missing propperty for CBackground: {}", e.what()); //
      }
  
@@ -470,7 +470,7 @@
      isScreenshot = path == "screenshot";
  
      viewport     = pOutput->getViewport();
-@@ -271,8 +281,10 @@
+@@ -273,8 +283,10 @@
      } else
          videoLock.unlock();
      if (videoTex) {
@@ -483,7 +483,7 @@
          return false;
      }
  
-@@ -308,7 +320,9 @@
+@@ -310,7 +322,9 @@
          const auto& PENDINGTEX = getPendingAssetTex();
          g_pRenderer->renderTextureMix(TEXBOX, TEX, PENDINGTEX, 1.0, crossFadeProgress->value(), 0);
      } else
@@ -494,7 +494,7 @@
  
      return crossFadeProgress->isBeingAnimated() || data.opacity < 1.0;
  }
-@@ -562,3 +576,8 @@
+@@ -743,3 +757,8 @@
              nullptr);
      }
  }
@@ -503,9 +503,9 @@
 +bool CBackground::warmReady() const {
 +    return asset != nullptr || resourceID == 0 || videoTex != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
 +}
---- a/src/renderer/widgets/Background.hpp	2026-11-27 21:01:19.158520341 +0000
-+++ b/src/renderer/widgets/Background.hpp	2026-11-28 02:42:53.852079821 +0000
-@@ -30,6 +30,7 @@
+--- a/src/renderer/widgets/Background.hpp	2026-11-28 18:22:00.431719759 +0000
++++ b/src/renderer/widgets/Background.hpp	2026-11-28 18:22:00.439254765 +0000
+@@ -31,6 +31,7 @@
  
      virtual void    configure(const std::unordered_map<std::string, std::any>& props, const SP<COutput>& pOutput);
      virtual bool    draw(const SRenderData& data);
@@ -513,8 +513,8 @@
      virtual void    onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
  
      void            reset(); // Unload assets, remove timers, etc.
---- a/src/renderer/widgets/Label.cpp	2026-11-27 21:01:19.158572610 +0000
-+++ b/src/renderer/widgets/Label.cpp	2026-11-28 02:42:53.852961084 +0000
+--- a/src/renderer/widgets/Label.cpp	2026-11-28 18:22:00.431828754 +0000
++++ b/src/renderer/widgets/Label.cpp	2026-11-28 18:22:00.439275744 +0000
 @@ -143,7 +143,7 @@
      shadow.draw(data);
  
@@ -541,8 +541,8 @@
 +bool CLabel::warmReady() const {
 +    return asset != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
 +}
---- a/src/renderer/widgets/Label.hpp	2026-11-27 21:01:19.158582768 +0000
-+++ b/src/renderer/widgets/Label.hpp	2026-11-28 02:42:53.852823634 +0000
+--- a/src/renderer/widgets/Label.hpp	2026-11-28 18:22:00.431850743 +0000
++++ b/src/renderer/widgets/Label.hpp	2026-11-28 18:22:00.439296851 +0000
 @@ -22,6 +22,7 @@
  
      virtual void configure(const std::unordered_map<std::string, std::any>& prop, const SP<COutput>& pOutput);
@@ -551,8 +551,8 @@
      virtual void onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
  
      virtual CBox getBoundingBoxWl() const;
---- a/src/renderer/widgets/Shape.cpp	2026-11-27 21:01:19.158631363 +0000
-+++ b/src/renderer/widgets/Shape.cpp	2026-11-28 00:42:46.219602431 +0000
+--- a/src/renderer/widgets/Shape.cpp	2026-11-28 18:22:00.431953823 +0000
++++ b/src/renderer/widgets/Shape.cpp	2026-11-28 18:22:00.439315975 +0000
 @@ -95,7 +95,7 @@
      }
  
@@ -562,8 +562,8 @@
  
      texbox.round();
      texbox.rot = angle;
---- a/src/renderer/widgets/Image.cpp	2026-11-27 21:01:19.158553255 +0000
-+++ b/src/renderer/widgets/Image.cpp	2026-11-28 02:42:53.853245042 +0000
+--- a/src/renderer/widgets/Image.cpp	2026-11-28 18:22:00.431785826 +0000
++++ b/src/renderer/widgets/Image.cpp	2026-11-28 18:22:00.439336677 +0000
 @@ -197,7 +197,7 @@
  
      shadow.draw(data);
@@ -590,8 +590,8 @@
 +bool CImage::warmReady() const {
 +    return asset != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
 +}
---- a/src/renderer/widgets/Image.hpp	2026-11-27 21:01:19.158563811 +0000
-+++ b/src/renderer/widgets/Image.hpp	2026-11-28 02:42:53.853087905 +0000
+--- a/src/renderer/widgets/Image.hpp	2026-11-28 18:22:00.431808913 +0000
++++ b/src/renderer/widgets/Image.hpp	2026-11-28 18:22:00.439357657 +0000
 @@ -24,6 +24,7 @@
  
      virtual void configure(const std::unordered_map<std::string, std::any>& props, const SP<COutput>& pOutput);
@@ -600,8 +600,8 @@
      virtual void onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
  
      virtual CBox getBoundingBoxWl() const;
---- a/src/renderer/widgets/PasswordInputField.cpp	2026-11-27 21:01:19.158592535 +0000
-+++ b/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 00:42:46.219702109 +0000
+--- a/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 18:22:00.431870721 +0000
++++ b/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 18:22:00.439376914 +0000
 @@ -60,6 +60,7 @@
          colorConfig.both         = CGradientValueData::fromAnyPv(props.at("bothlock_color"));
          colorConfig.caps         = CGradientValueData::fromAnyPv(props.at("capslock_color"));
@@ -631,8 +631,8 @@
  
      if (checkWaiting)
          targetGrad = colorConfig.check;
---- a/src/renderer/widgets/PasswordInputField.hpp	2026-11-27 21:01:19.158605526 +0000
-+++ b/src/renderer/widgets/PasswordInputField.hpp	2026-11-28 00:42:46.219735677 +0000
+--- a/src/renderer/widgets/PasswordInputField.hpp	2026-11-28 18:22:00.431895874 +0000
++++ b/src/renderer/widgets/PasswordInputField.hpp	2026-11-28 18:22:00.439400760 +0000
 @@ -102,6 +102,7 @@
          CGradientValueData* check = nullptr;
          CGradientValueData* caps  = nullptr;
@@ -641,8 +641,8 @@
          CGradientValueData* both  = nullptr;
  
          CHyprColor          hiddenBase;
---- a/src/renderer/widgets/Shadowable.cpp	2026-11-27 21:01:19.158613572 +0000
-+++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 00:54:45.889333628 +0000
+--- a/src/renderer/widgets/Shadowable.cpp	2026-11-28 18:22:00.431915611 +0000
++++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 18:22:00.439440408 +0000
 @@ -1,6 +1,8 @@
  #include "Shadowable.hpp"
  #include "../Renderer.hpp"

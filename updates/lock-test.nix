@@ -296,6 +296,12 @@ pkgs.testers.runNixOSTest {
           super_l()
           machine.sleep(3)
           machine.succeed("pgrep -u ${owner} -f 'ffmpeg.*anim.gif'")
+          # Moving from the lock's first frame (2026-11-28, Max: "it takes
+          # half a second for the BG to start moving"): its player started
+          # before the lock showed, its first frame on the lock's first.
+          print(machine.succeed("grep -a 'background video' " + run + "/lock.log | head -6"))
+          machine.succeed("grep -q 'background video: started early' " + run + "/lock.log")
+          machine.succeed("grep -q \"first frame .* on the lock's first\" " + run + "/lock.log")
           seen = set()
           for _ in range(14):
               r, g, b = colour_left()

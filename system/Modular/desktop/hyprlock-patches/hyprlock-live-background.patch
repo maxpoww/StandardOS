@@ -18,10 +18,44 @@ diff -ru a/src/config/ConfigManager.cpp b/src/config/ConfigManager.cpp
              }
          });
          // clang-format on
+diff -ru a/src/renderer/AsyncResourceManager.cpp b/src/renderer/AsyncResourceManager.cpp
+--- a/src/renderer/AsyncResourceManager.cpp
++++ b/src/renderer/AsyncResourceManager.cpp
+@@ -6,6 +6,7 @@
+ #include "../core/hyprlock.hpp"
+ #include "../config/ConfigManager.hpp"
+ #include "../core/Egl.hpp"
++#include "widgets/Background.hpp"
+ 
+ #include <algorithm>
+ #include <cstdint>
+@@ -101,6 +102,11 @@
+         if (c.type == "background" || c.type == "image") {
+             std::string path = std::any_cast<Hyprlang::STRING>(c.values.at("path"));
+ 
++            // Golem: a moving background's player started now, before the
++            // lock shows (its first frame is there for the lock's first).
++            if (c.type == "background" && path != "screenshot")
++                CBackground::startEarly(std::any_cast<Hyprlang::STRING>(c.values.at("video")), c.monitor);
++
+             if (path.empty() || path == "screenshot")
+                 continue;
+ 
+@@ -189,6 +195,10 @@
+ 
+     Log::logger->log(Log::INFO, "Resources gathered after {} milliseconds",
+                      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now() - STARTGATHERTP).count());
++
++    // Golem: a moving background's first frame, too (at most half a second
++    // from its player's start), so the lock shows it already moving.
++    CBackground::waitEarly(500);
+ }
+ 
+ bool CAsyncResourceManager::checkIdPresent(ResourceID id) {
 diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background.cpp
 --- a/src/renderer/widgets/Background.cpp
 +++ b/src/renderer/widgets/Background.cpp
-@@ -11,6 +11,17 @@
+@@ -11,6 +11,19 @@
  #include <hyprlang.hpp>
  #include <filesystem>
  #include <GLES3/gl32.h>
@@ -36,10 +70,12 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +#include <sys/resource.h>
 +#include <sys/wait.h>
 +#include <unistd.h>
++#include <poll.h>
++#include "../../core/Output.hpp"
  
  CBackground::CBackground() {
      blurredFB        = makeUnique<CFramebuffer>();
-@@ -55,6 +66,7 @@
+@@ -55,6 +68,7 @@
          path              = std::any_cast<Hyprlang::STRING>(props.at("path"));
          reloadCommand     = std::any_cast<Hyprlang::STRING>(props.at("reload_cmd"));
          reloadTime        = std::any_cast<Hyprlang::INT>(props.at("reload_time"));
@@ -47,7 +83,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
  
      } catch (const std::bad_any_cast& e) {
          RASSERT(false, "Failed to construct CBackground: {}", e.what()); //
-@@ -89,6 +101,9 @@
+@@ -89,6 +103,9 @@
      } else if (!path.empty())
          resourceID = g_asyncResourceManager->requestImage(path, m_imageRevision, nullptr);
  
@@ -57,7 +93,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      if (!reloadCommand.empty() && reloadTime > -1) {
          try {
              if (!isScreenshot)
-@@ -105,6 +120,8 @@
+@@ -105,6 +122,8 @@
          reloadTimer.reset();
      }
  
@@ -66,7 +102,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      blurredFB->destroyBuffer();
      pendingBlurredFB->destroyBuffer();
  }
-@@ -229,6 +246,36 @@
+@@ -229,6 +248,36 @@
      updatePendingAsset();
      updateScAsset();
  
@@ -103,99 +139,270 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      if (asset && asset->m_iType == TEXTURE_INVALID) {
          g_asyncResourceManager->unload(asset);
          resourceID = 0;
-@@ -341,3 +388,177 @@
+@@ -341,3 +390,356 @@
      AWP<IWidget> widget(m_self);
      g_asyncResourceManager->requestImage(path, m_imageRevision, widget);
  }
 +
 +// ---- Golem: the moving background -------------------------------------
 +
-+void CBackground::startVideo() {
-+    // The frames at the screen's shape, at most 1280 px wide (the graphics
-+    // card scales them up; a whole 4K frame 30 times a second would be about
-+    // a gigabyte a second of uploads), each side even.
-+    const double SCALE = viewport.x > 1280 ? 1280.0 / viewport.x : 1.0;
-+    const int    W     = std::max(2, (int)std::lround(viewport.x * SCALE)) & ~1;
-+    const int    H     = std::max(2, (int)std::lround(viewport.y * SCALE)) & ~1;
-+    videoSize          = {W, H};
-+    videoBuf.assign((size_t)W * H * 4, 0);
-+    videoBack.assign((size_t)W * H * 4, 0);
-+    videoFresh = false;
-+    videoStop  = false;
-+    videoFilterSw = std::format("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}", W, H, W, H);
-+    // A FILM through the graphics chip (VA-API: decoded, scaled and made
-+    // RGBA there — measured on a 4K HEVC film at 1280x800, 2026-11-27: 108 %
-+    // of a core in software, 18 % this way), in software if that gives no
-+    // first frame; a GIF in software (no chip decodes one). The chip is the
-+    // first render node that is not NVIDIA's (its driver has no video
-+    // processing: on a laptop with both it is often renderD128).
-+    videoFilterHw = std::format("fps=30,scale_vaapi=w={}:h={}:force_original_aspect_ratio=increase:format=rgba,hwdownload,format=rgba,crop={}:{}", W, H, W, H);
-+    videoNode.clear();
-+    try {
-+        std::vector<std::string> nodes;
-+        for (const auto& e : std::filesystem::directory_iterator("/sys/class/drm")) {
-+            const auto NAME = e.path().filename().string();
-+            if (NAME.starts_with("renderD"))
-+                nodes.push_back(NAME);
++namespace {
++    // A film's frames for one screen: its shape, at most 1280 px wide (the
++    // graphics card scales them up; a whole 4K frame 30 times a second would
++    // be about a gigabyte a second of uploads), each side even.
++    struct SFilmPlan {
++        int         w = 2, h = 2;
++        std::string filterSw, filterHw, node;
++        bool        hardwareFirst = false;
++    };
++
++    SFilmPlan planFilm(const Vector2D& viewport, const std::string& path) {
++        SFilmPlan    p;
++        const double SCALE = viewport.x > 1280 ? 1280.0 / viewport.x : 1.0;
++        p.w                = std::max(2, (int)std::lround(viewport.x * SCALE)) & ~1;
++        p.h                = std::max(2, (int)std::lround(viewport.y * SCALE)) & ~1;
++        p.filterSw         = std::format("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}", p.w, p.h, p.w, p.h);
++        // A FILM through the graphics chip (VA-API: decoded, scaled and made
++        // RGBA there — measured on a 4K HEVC film at 1280x800, 2026-11-27: 108 %
++        // of a core in software, 18 % this way), in software if that gives no
++        // first frame; a GIF in software (no chip decodes one). The chip is the
++        // first render node that is not NVIDIA's (its driver has no video
++        // processing: on a laptop with both it is often renderD128).
++        p.filterHw = std::format("fps=30,scale_vaapi=w={}:h={}:force_original_aspect_ratio=increase:format=rgba,hwdownload,format=rgba,crop={}:{}", p.w, p.h, p.w, p.h);
++        try {
++            std::vector<std::string> nodes;
++            for (const auto& e : std::filesystem::directory_iterator("/sys/class/drm")) {
++                const auto NAME = e.path().filename().string();
++                if (NAME.starts_with("renderD"))
++                    nodes.push_back(NAME);
++            }
++            std::ranges::sort(nodes);
++            for (const auto& n : nodes) {
++                std::error_code ec;
++                const auto      DRIVER = std::filesystem::read_symlink("/sys/class/drm/" + n + "/device/driver", ec).filename().string();
++                if (!ec && DRIVER != "nvidia") {
++                    p.node = "/dev/dri/" + n;
++                    break;
++                }
++            }
++        } catch (std::exception& e) { Log::logger->log(Log::WARN, "background video: no render node: {}", e.what()); }
++        std::string ext = std::filesystem::path(path).extension().string();
++        std::ranges::transform(ext, ext.begin(), ::tolower);
++        p.hardwareFirst = ext != ".gif" && !p.node.empty();
++        return p;
++    }
++
++    // The player: an ffmpeg child writing raw RGBA frames into a pipe.
++    // `quick`: it reads only the file's head to know it (32 KiB, no look
++    // further in) — its first frame 210-245 → 63-70 ms (a 1080p H.264 film on
++    // Max's laptop, 2026-11-28: what ffmpeg spent was finding out what the
++    // file is); a file that needs more is played again without.
++    bool spawnFilm(const SFilmPlan& p, const std::string& path, bool hardware, bool quick, pid_t& pidOut, int& fdOut) {
++        int fds[2];
++        if (pipe2(fds, O_CLOEXEC) != 0) {
++            Log::logger->log(Log::ERR, "background video: no pipe: {}", strerror(errno));
++            return false;
 +        }
-+        std::ranges::sort(nodes);
-+        for (const auto& n : nodes) {
-+            std::error_code ec;
-+            const auto      DRIVER = std::filesystem::read_symlink("/sys/class/drm/" + n + "/device/driver", ec).filename().string();
-+            if (!ec && DRIVER != "nvidia") {
-+                videoNode = "/dev/dri/" + n;
-+                break;
++        // (A bigger pipe: fewer wake-ups for a frame of megabytes.)
++        fcntl(fds[0], F_SETPIPE_SZ, 1 << 20);
++        // (Everything the child needs is made before the fork: after it, only
++        // what is safe until the exec.)
++        std::vector<std::string> args = {"ffmpeg", "-nostdin", "-loglevel", "error"};
++        if (hardware)
++            args.insert(args.end(), {"-hwaccel", "vaapi", "-hwaccel_device", p.node, "-hwaccel_output_format", "vaapi"});
++        if (quick)
++            args.insert(args.end(), {"-probesize", "32768", "-analyzeduration", "0"});
++        args.insert(args.end(),
++                    {"-stream_loop", "-1", "-i", path, "-an", "-sn", "-vf", hardware ? p.filterHw : p.filterSw, "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1"});
++        std::vector<char*> argv;
++        for (auto& a : args)
++            argv.push_back(a.data());
++        argv.push_back(nullptr);
++        const pid_t PID = fork();
++        if (PID < 0) {
++            Log::logger->log(Log::ERR, "background video: no fork: {}", strerror(errno));
++            close(fds[0]);
++            close(fds[1]);
++            return false;
++        }
++        if (PID == 0) {
++            // It dies with the lock screen (with the thread that started it),
++            // below it in priority so the keys stay quick.
++            prctl(PR_SET_PDEATHSIG, SIGKILL);
++            const int NUL = open("/dev/null", O_RDWR);
++            dup2(NUL, 0);
++            dup2(fds[1], 1);
++            dup2(NUL, 2);
++            setpriority(PRIO_PROCESS, 0, 10);
++            execv("@ffmpeg@", argv.data());
++            _exit(127);
++        }
++        close(fds[1]);
++        pidOut = PID;
++        fdOut  = fds[0];
++        return true;
++    }
++
++    // Players started before the lock shows, waiting to be taken by their
++    // screen's background (main thread only).
++    struct SEarlyFilm {
++        std::string                           path, port;
++        int                                   w = 0, h = 0;
++        pid_t                                 pid = -1;
++        int                                   fd  = -1;
++        bool                                  hw  = false;
++        std::chrono::steady_clock::time_point started;
++    };
++    std::vector<SEarlyFilm> earlyFilms;
++
++    long msSince(std::chrono::steady_clock::time_point t) {
++        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t).count();
++    }
++}
++
++// THE FILM FROM THE LOCK'S FIRST FRAME (2026-11-28, Max: "it takes half a
++// second for the BG to start moving when i lock it. it should be instant").
++// Started from the widget, the player began with the lock's first frame and
++// the still stood until it had decoded its first. Now every screen's player
++// is started as soon as the screens are known — while the lock gathers its
++// pictures, before it shows — and the background takes it over.
++void CBackground::startEarly(const std::string& path, const std::string& monitor) {
++    if (path.empty() || !g_pHyprlock)
++        return;
++    for (const auto& MON : g_pHyprlock->m_vOutputs) {
++        if (!monitor.empty() && monitor != MON->stringPort && !MON->stringDesc.starts_with(monitor) && !("desc:" + MON->stringDesc).starts_with(monitor))
++            continue;
++        const auto VP = MON->getViewport();
++        if (VP.x < 2 || VP.y < 2)
++            continue;
++        const auto PLAN = planFilm(VP, path);
++        SEarlyFilm f{.path = path, .port = MON->stringPort, .w = PLAN.w, .h = PLAN.h, .hw = PLAN.hardwareFirst, .started = std::chrono::steady_clock::now()};
++        if (!spawnFilm(PLAN, path, f.hw, true, f.pid, f.fd))
++            continue;
++        Log::logger->log(Log::INFO, "background video: started early for {} at {}x{} ({})", f.port, f.w, f.h, f.hw ? "the graphics chip" : "software");
++        earlyFilms.push_back(std::move(f));
++    }
++}
++
++// Before the lock shows: the players started early given until their first
++// frame is out (at most `maxMs` after the first was started), so the lock's
++// first frame is the film's, moving — waited for HERE, while the desktop
++// still shows: waited for after the lock, the screen would stand empty.
++// (A 1080p film: ~70 ms, inside the lock's own gathering; a 4K one: 220-350
++// ms on Max's laptop, 2026-11-28.)
++void CBackground::waitEarly(int maxMs) {
++    if (earlyFilms.empty())
++        return;
++    auto first = earlyFilms.front().started;
++    for (const auto& f : earlyFilms)
++        first = std::min(first, f.started);
++    const auto         DEADLINE = first + std::chrono::milliseconds(maxMs);
++    std::vector<pollfd> fds;
++    for (const auto& f : earlyFilms)
++        fds.push_back({.fd = f.fd, .events = POLLIN, .revents = 0});
++    size_t waiting = fds.size();
++    while (waiting > 0) {
++        const auto LEFT = std::chrono::duration_cast<std::chrono::milliseconds>(DEADLINE - std::chrono::steady_clock::now()).count();
++        if (LEFT <= 0)
++            break;
++        if (poll(fds.data(), fds.size(), (int)LEFT) < 0) {
++            if (errno == EINTR)
++                continue;
++            break;
++        }
++        for (auto& p : fds) {
++            if (p.fd >= 0 && p.revents) {
++                p.fd = -1; // (out, or ended: poll leaves it alone now)
++                --waiting;
 +            }
 +        }
-+    } catch (std::exception& e) { Log::logger->log(Log::WARN, "background video: no render node: {}", e.what()); }
-+    std::string ext = std::filesystem::path(videoPath).extension().string();
-+    std::ranges::transform(ext, ext.begin(), ::tolower);
++    }
++    Log::logger->log(Log::INFO, "background video: {} {} ms after the first player's start", waiting == 0 ? "every first frame out" : "a first frame still not out",
++                     msSince(first));
++}
++
++void CBackground::startVideo() {
++    const auto PLAN = planFilm(viewport, videoPath);
++    videoSize       = {PLAN.w, PLAN.h};
++    videoBuf.assign((size_t)PLAN.w * PLAN.h * 4, 0);
++    videoBack.assign((size_t)PLAN.w * PLAN.h * 4, 0);
++    videoFresh    = false;
++    videoStop     = false;
++    videoPrimed   = false;
++    videoFilterSw = PLAN.filterSw;
++    videoFilterHw = PLAN.filterHw;
++    videoNode     = PLAN.node;
 +
 +    std::lock_guard lg(videoMutex);
-+    if (!spawnPlayer(ext != ".gif" && !videoNode.empty()) && !spawnPlayer(false))
++    // The player started for this screen before the lock showed, if its
++    // frames are this screen's shape (else it is let go).
++    bool adopted = false;
++    for (auto it = earlyFilms.begin(); it != earlyFilms.end(); ++it) {
++        if (it->path != videoPath || it->port != outputPort)
++            continue;
++        if (it->w == PLAN.w && it->h == PLAN.h) {
++            videoPid     = it->pid;
++            videoFd      = it->fd;
++            videoHw      = it->hw;
++            videoQuick   = true;
++            videoStarted = it->started;
++            adopted      = true;
++            Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {} ({}), started {} ms ago", videoPath, PLAN.w, PLAN.h, outputPort,
++                             videoHw ? "the graphics chip, " + videoNode : std::string{"software"}, msSince(videoStarted));
++        } else {
++            kill(it->pid, SIGKILL);
++            close(it->fd);
++            waitpid(it->pid, nullptr, 0);
++        }
++        earlyFilms.erase(it);
++        break;
++    }
++    if (!adopted && !spawnPlayer(PLAN.hardwareFirst, true) && !spawnPlayer(false, true))
 +        return;
++    primeVideo();
 +    videoThread = std::thread([this] { readVideo(); });
 +}
 +
-+bool CBackground::spawnPlayer(bool hardware) {
-+    int fds[2];
-+    if (pipe2(fds, O_CLOEXEC) != 0) {
-+        Log::logger->log(Log::ERR, "background video: no pipe: {}", strerror(errno));
-+        return false;
++// Its first frame taken now if it is out, before the reader starts (never
++// waited for: the lock is up, a wait would be a screen standing empty): the
++// lock's first frame is the film's, already moving.
++void CBackground::primeVideo() {
++    pollfd pfd{.fd = videoFd, .events = POLLIN, .revents = 0};
++    if (poll(&pfd, 1, 0) <= 0 || !(pfd.revents & POLLIN)) {
++        Log::logger->log(Log::INFO, "background video: no frame yet {} ms after the start", msSince(videoStarted));
++        return;
 +    }
-+    // (A bigger pipe: fewer wake-ups for a frame of megabytes.)
-+    fcntl(fds[0], F_SETPIPE_SZ, 1 << 20);
-+    const char* VF  = hardware ? videoFilterHw.c_str() : videoFilterSw.c_str();
-+    const pid_t PID = fork();
-+    if (PID < 0) {
-+        Log::logger->log(Log::ERR, "background video: no fork: {}", strerror(errno));
-+        close(fds[0]);
-+        close(fds[1]);
-+        return false;
-+    }
-+    if (PID == 0) {
-+        // (Only what is safe after a fork until the exec.) It dies with the
-+        // lock screen, below it in priority so the keys stay quick.
-+        prctl(PR_SET_PDEATHSIG, SIGKILL);
-+        const int NUL = open("/dev/null", O_RDWR);
-+        dup2(NUL, 0);
-+        dup2(fds[1], 1);
-+        dup2(NUL, 2);
-+        setpriority(PRIO_PROCESS, 0, 10);
-+        if (hardware)
-+            execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-hwaccel", "vaapi", "-hwaccel_device", videoNode.c_str(), "-hwaccel_output_format", "vaapi",
-+                  "-stream_loop", "-1", "-i", videoPath.c_str(), "-an", "-sn", "-vf", VF, "-pix_fmt", "rgba", "-f", "rawvideo", "pipe:1", (char*)nullptr);
++    // (Readable: ffmpeg writes a frame whole, the rest follows at once.)
++    size_t fill = 0;
++    while (fill < videoBuf.size()) {
++        const ssize_t N = read(videoFd, videoBuf.data() + fill, videoBuf.size() - fill);
++        if (N > 0)
++            fill += N;
++        else if (N < 0 && errno == EINTR)
++            continue;
 +        else
-+            execl("@ffmpeg@", "ffmpeg", "-nostdin", "-loglevel", "error", "-stream_loop", "-1", "-i", videoPath.c_str(), "-an", "-sn", "-vf", VF, "-pix_fmt", "rgba", "-f",
-+                  "rawvideo", "pipe:1", (char*)nullptr);
-+        _exit(127);
++            break;
 +    }
-+    close(fds[1]);
-+    videoPid = PID;
-+    videoFd  = fds[0];
-+    videoHw  = hardware;
-+    Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {} ({})", videoPath, (int)videoSize.x, (int)videoSize.y, outputPort,
-+                     hardware ? "the graphics chip, " + videoNode : std::string{"software"});
++    if (fill < videoBuf.size())
++        return; // (it ended: the reader finds the end and plays it another way)
++    videoFresh  = true;
++    videoPrimed = true;
++    Log::logger->log(Log::INFO, "background video: first frame {} ms after the start, on the lock's first", msSince(videoStarted));
++}
++
++bool CBackground::spawnPlayer(bool hardware, bool quick) {
++    const SFilmPlan PLAN{.w = (int)videoSize.x, .h = (int)videoSize.y, .filterSw = videoFilterSw, .filterHw = videoFilterHw, .node = videoNode};
++    pid_t           pid = -1;
++    int             fd  = -1;
++    if (!spawnFilm(PLAN, videoPath, hardware, quick, pid, fd))
++        return false;
++    videoPid     = pid;
++    videoFd      = fd;
++    videoHw      = hardware;
++    videoQuick   = quick;
++    videoStarted = std::chrono::steady_clock::now();
++    Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {} ({}{})", videoPath, (int)videoSize.x, (int)videoSize.y, outputPort,
++                     hardware ? "the graphics chip, " + videoNode : std::string{"software"}, quick ? "" : ", reading more of the file");
 +    return true;
 +}
 +
@@ -227,7 +434,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +void CBackground::readVideo() {
 +    const auto STEP  = std::chrono::microseconds(33333);
 +    auto       due   = std::chrono::steady_clock::now();
-+    bool       shown = false;
++    bool       shown = videoPrimed;
 +    while (true) {
 +        size_t fill = 0;
 +        while (fill < videoBack.size()) {
@@ -243,14 +450,20 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +            std::lock_guard lg(videoMutex);
 +            if (videoStop)
 +                return;
-+            if (!shown && videoHw) {
-+                // The graphics chip gave no first frame: in software.
-+                Log::logger->log(Log::WARN, "background video: the graphics chip could not play {}; in software", videoPath);
++            if (!shown && (videoHw || videoQuick)) {
++                // No first frame: the graphics chip could not play it (then in
++                // software), or the file's head was not enough to know it
++                // (then read further in).
++                const bool HW = videoHw;
++                if (HW)
++                    Log::logger->log(Log::WARN, "background video: the graphics chip could not play {}; in software", videoPath);
++                else
++                    Log::logger->log(Log::WARN, "background video: {} was not known from its head; reading more of it", videoPath);
 +                close(videoFd);
 +                waitpid(videoPid, nullptr, 0);
 +                videoFd  = -1;
 +                videoPid = -1;
-+                if (!spawnPlayer(false))
++                if (!spawnPlayer(false, HW))
 +                    return;
 +                continue;
 +            }
@@ -259,6 +472,8 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +            Log::logger->log(Log::ERR, "background video: the player stopped ({})", videoPath);
 +            return;
 +        }
++        if (!shown)
++            Log::logger->log(Log::INFO, "background video: first frame {} ms after the start", msSince(videoStarted));
 +        shown = true;
 +        std::unique_lock lk(videoMutex);
 +        if (!videoCV.wait_for(lk, std::chrono::hours(24 * 365), [this] { return videoStop || !videoFresh; }) || videoStop)
@@ -284,10 +499,11 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background.hpp
 --- a/src/renderer/widgets/Background.hpp
 +++ b/src/renderer/widgets/Background.hpp
-@@ -1,5 +1,11 @@
+@@ -1,5 +1,12 @@
  #pragma once
  
 +#include <sys/types.h>
++#include <chrono>
 +#include <condition_variable>
 +#include <mutex>
 +#include <thread>
@@ -296,7 +512,7 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
  #include "IWidget.hpp"
  #include "../../defines.hpp"
  #include "../../helpers/AnimatedVariable.hpp"
-@@ -43,6 +49,19 @@
+@@ -43,6 +50,24 @@
      void            plantReloadTimer();
      void            startCrossFade();
  
@@ -308,15 +524,20 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
 +    // and kept if the player stops). The next is handed over only once the
 +    // last was drawn: with the screen off nothing is drawn, the pipe fills
 +    // and ffmpeg waits.
++    // Every screen's player started before the lock shows (the resource
++    // manager, as it gathers the pictures); startVideo takes its own over.
++    static void     startEarly(const std::string& path, const std::string& monitor);
++    static void     waitEarly(int maxMs);
 +    void            startVideo();
 +    void            stopVideo();
 +    void            readVideo();
-+    bool            spawnPlayer(bool hardware); // (under videoMutex)
++    void            primeVideo();
++    bool            spawnPlayer(bool hardware, bool quick); // (under videoMutex)
 +
    private:
      AWP<CBackground> m_self;
  
-@@ -82,4 +101,19 @@
+@@ -82,4 +107,22 @@
      ASP<CTimer>                     reloadTimer;
      std::filesystem::file_time_type modificationTime;
      size_t                          m_imageRevision = 0;
@@ -330,6 +551,9 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
 +    bool                            videoFresh = false;
 +    bool                            videoStop  = false;
 +    bool                            videoHw    = false; // decoded by the graphics chip (VA-API)
++    bool                            videoQuick  = false; // known from the file's head only
++    bool                            videoPrimed = false; // its first frame taken before the reader
++    std::chrono::steady_clock::time_point videoStarted;
 +    std::string                     videoFilterSw, videoFilterHw, videoNode;
 +    std::mutex                      videoMutex;
 +    std::condition_variable         videoCV;
