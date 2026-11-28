@@ -15,7 +15,8 @@
 -- falls back on its own to the output chosen before them.
 --
 --   • Bluetooth outputs, and USB ones, when their device appears.
---   • Wired headphones, when the jack says they were plugged in.
+--   • Wired headphones, when the jack says they were plugged in — and a
+--     wired headset's own mic with them (no quality is lost on a wire).
 --   • Never a screen (HDMI, DisplayPort) nor the laptop's own speaker: those
 --     take the sound only if you chose them once before (WirePlumber's own
 --     history does that).
@@ -75,14 +76,20 @@ function golemFollowIsHeadphones (props)
       or icon:find ("headphone") ~= nil or icon:find ("headset") ~= nil
 end
 
--- An output route that carries headphones (a jack), by its name or words.
+-- A route a jack plugs: headphones out, or the mic of a wired headset in
+-- (a route with an availability of its own; the laptop's built-in mic and
+-- speaker report "unknown" and never change).
 function golemFollowIsJackRoute (route)
   local words = string.lower ((route.name or "") .. " " .. (route.description or ""))
-  return route.direction == "Output" and words:find ("headphone") ~= nil
+  if route.direction == "Output" then
+    return words:find ("headphone") ~= nil
+  end
+  return route.direction == "Input" and (words:find ("mic") ~= nil or words:find ("headset") ~= nil)
 end
 
--- Which routes went from unplugged to plugged: before and now are lists of
--- { name, available, direction, description }.
+-- Which jack routes went from unplugged to plugged: before maps a route's
+-- name to its availability then; now lists { name, available, direction,
+-- description, devices }.
 function golemFollowPlugged (before, now)
   local out = {}
   for _, r in ipairs (now) do
@@ -91,6 +98,18 @@ function golemFollowPlugged (before, now)
     end
   end
   return out
+end
+
+-- Whether a node of the card carries this route (its card.profile.device is
+-- one of the route's devices).
+function golemFollowCarries (route, profile_device)
+  local want = tonumber (profile_device)
+  for _, d in ipairs (route.devices or {}) do
+    if tonumber (d) == want then
+      return true
+    end
+  end
+  return false
 end
 
 local function nodes ()
@@ -260,22 +279,23 @@ local function routes_of (device)
   return out
 end
 
-local function jack_output (dev_id)
-  local named, plain, count = nil, nil, 0
-  for n in nodes ():iterate { Constraint { "media.class", "=", "Audio/Sink" } } do
+-- The card's node that carries a plugged route: by the route's devices, else
+-- (an output) by a name with "headphone" in it.
+local function jack_node (dev_id, route)
+  local class = route.direction == "Output" and "Audio/Sink" or "Audio/Source"
+  local named = nil
+  for n in nodes ():iterate { Constraint { "media.class", "=", class } } do
     local p = n.properties
     if tonumber (p ["device.id"]) == dev_id then
-      local name = p ["node.name"] or ""
-      local lower = name:lower ()
-      if lower:find ("headphone") then
+      if golemFollowCarries (route, p ["card.profile.device"]) then
+        return n
+      end
+      if class == "Audio/Sink" and (p ["node.name"] or ""):lower ():find ("headphone") then
         named = n
-      elseif not lower:find ("hdmi") and not lower:find ("displayport") then
-        plain = n
-        count = count + 1
       end
     end
   end
-  return named or (count == 1 and plain or nil)
+  return named
 end
 
 SimpleEventHook {
@@ -302,15 +322,20 @@ SimpleEventHook {
     if not before or not started then
       return
     end
-    if #golemFollowPlugged (before, now) == 0 then
+    local plugged = golemFollowPlugged (before, now)
+    if #plugged == 0 then
       return
     end
     Core.timeout_add (JACK_SETTLE_MS, function ()
-      local node = jack_output (id)
-      if node then
-        follow (node, "headphones plugged into the jack")
-      else
-        log:info ("golem-follow: headphones plugged in, no output of theirs found")
+      for _, route in ipairs (plugged) do
+        local node = jack_node (id, route)
+        if not node then
+          log:info ("golem-follow: " .. route.name .. " plugged in, no node of its own found")
+        elseif route.direction == "Output" then
+          follow (node, "headphones plugged into the jack")
+        else
+          choose ("audio.source", node.properties ["node.name"], "a wired headset's mic plugged in")
+        end
       end
       return false
     end)
