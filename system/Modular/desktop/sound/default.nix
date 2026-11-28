@@ -16,8 +16,9 @@
 # 2026-11-28 21:52, spa.bluez5 at debug; Max: "it seems to work but slow").
 # Patched: shown as soon as the music link is up; the calls link joins when it
 # comes — the very path a late calls link took after the 2 s anyway, so
-# nothing new runs, only the wait is gone. The dock asks for both links
-# 0.4 s after a headset connects (bt_reach.rs, "THE SECOND LINK"). Only
+# nothing new runs, only the wait is gone. (The dock asking for the links
+# itself was tried the same evening and taken out: its request crossed the
+# AirPods' own and they dropped; BlueZ asks for the calls link.) Only
 # WirePlumber's PipeWire is patched (its Bluetooth monitor is the one place
 # this code runs): the daemon and every app keep nixpkgs' own.
 { pkgs, ... }:
