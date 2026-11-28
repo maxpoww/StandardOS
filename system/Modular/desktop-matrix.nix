@@ -489,8 +489,19 @@ let
           (unshipped == [ ]))
         (ex "an Intel iGPU can report its load (perf_event_paranoid 0 on intel leaves)"
           ((cLight.boot.kernel.sysctl."kernel.perf_event_paranoid" or null) == 0))
-        (ex "trusted Bluetooth devices reconnect after hibernate"
-          (c.systemd.services ? bluetooth-reconnect-after-hibernate))
+        # Bluetooth (the study "Bluetooth in Standard", 2026-11-28): the dock
+        # reconnects what was connected when you left; nothing dials every
+        # trusted device, and what connects takes the sound (follow.lua).
+        (ex "no service dials every trusted Bluetooth device (the dock reaches)"
+          (!(c.systemd.services ? bluetooth-reconnect-after-hibernate)))
+        (ex "headphones that connect take the sound (golem/follow.lua is a required WirePlumber component)"
+          (c.services.pipewire.wireplumber.extraScripts ? "golem/follow.lua"
+           && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.follow" == "required"))
+        (ex "players pause when headphones leave, and headsets keep their mic and battery (no Bluetooth overrides)"
+          (!(lib.any (f: f ? "wireplumber.settings" && (f."wireplumber.settings" ? "linking.pause-playback"))
+                (lib.attrValues c.services.pipewire.wireplumber.extraConfig))
+           && !(lib.any (f: f ? "monitor.bluez.properties" && (f."monitor.bluez.properties" ? "bluez5.roles"))
+                (lib.attrValues c.services.pipewire.wireplumber.extraConfig))))
         # Webapps run in Seam (2026-09-30, parity P4): the catalog is seeded on an
         # install again, Seam's chrome script carries the -golem-app handler, and the
         # Chrome-only extension wiring is gone.

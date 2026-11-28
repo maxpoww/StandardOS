@@ -51,11 +51,11 @@ Most daily switches do not need Controls at all. The gear's box has:
 | Setting | What you choose |
 |---|---|
 | **Wi-Fi** | Networks, passwords, hidden networks, a fixed address, sharing the network with a QR code, sharing your connection as a hotspot, and whether a network is **home** (see [Privacy and security](#guide-privacy)). |
-| **Bluetooth** | Pairing, connecting, sending and receiving files, being visible to others. |
+| **Bluetooth** | Pairing, connecting, sending and receiving files. |
 | **VPN** | Add a VPN from the file your provider gives you (WireGuard or OpenVPN), connect, disconnect, forget. |
 | **Printers** | Printers and scanners: options, prints waiting, test page, adding one by its address. See [Printers and scanners](#guide-printing). |
 
-**Bluetooth headphones and speakers:** put them in pairing mode, open **Controls → Bluetooth** and click them in the *Nearby* list. If the sound still plays elsewhere once they are connected, click *"Click to send this computer's sound to it"*.
+**Bluetooth headphones and speakers:** put them in pairing mode and open **Controls → Bluetooth**: while the page is open the computer looks for devices and other devices can see it (it stops looking after 30 seconds — *Search again* — and stops being visible when the page closes). Click them in the *Nearby* list. Headphones and speakers take the sound the moment they connect, and a short banner says so, with a button to send it back. When they leave — back in their case, switched off, out of range — whatever was playing pauses, and the sound goes back to where it was. After a sleep, at login, or when Bluetooth is turned back on, Standard reconnects the headphones and speakers that were connected when you left (never a phone or a computer; turn *Connect automatically* off on a device to stop it). During a call the computer's own microphone stays in use, so the music keeps its quality; pick the headphones' microphone in the gear box when you want it.
 
 ### Power
 

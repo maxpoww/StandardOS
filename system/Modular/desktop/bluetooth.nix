@@ -3,7 +3,7 @@
 # detected with no radio drops bluez + blueman entirely; undetected defaults to
 # true (the conservatism rule). blueman is a desktop concern, hence stage 1 (the
 # minimal base carries no Bluetooth UI).
-{ config, lib, pkgs, ... }:
+{ config, lib, ... }:
 
 {
   config = lib.mkIf config.standard.hardware.hasBluetooth {
@@ -23,6 +23,11 @@
       Hidden=true
     '';
 
+    # The computer is visible to other devices only while its Bluetooth page
+    # is open (the dock turns it on there and off again, at most 3 min).
+    # JustWorksRepairing stays BlueZ's "never": the dock's agent says yes to
+    # a pairing that needs no number, so "confirm" would have let any device
+    # re-pair under a known one's address without a word.
     hardware.bluetooth = {
       enable = true;
       powerOnBoot = true;
@@ -31,6 +36,7 @@
           Enable = "Source,Sink,Media,Socket";
           Experimental = true;
           FastConnectable = true;
+          DiscoverableTimeout = 180;
         };
         Policy = {
           AutoEnable = true;
@@ -57,36 +63,12 @@
       allowedTCPPorts = [ 53 ];
     };
 
-    # After a HIBERNATE (not a plain suspend) BlueZ comes back with its
-    # trusted devices disconnected, and speakers and headphones stay silent
-    # until reconnected by hand. The lid does suspend-then-hibernate on a
-    # Standard laptop, so this is every long lid-close. Waits for the adapter
-    # to power up, then reconnects each trusted device (4 tries). Ported
-    # from the dev box on 2026-09-30 (found by the P1 diff: it only ever
-    # lived there).
-    systemd.services.bluetooth-reconnect-after-hibernate = {
-      description = "Reconnect trusted Bluetooth devices after resume from hibernation";
-      after = [ "hibernate.target" "suspend-then-hibernate.target" "bluetooth.service" ];
-      wantedBy = [ "hibernate.target" "suspend-then-hibernate.target" ];
-      path = [ pkgs.bluez ];
-      serviceConfig = {
-        Type = "oneshot";
-        TimeoutStartSec = "90s";
-      };
-      script = ''
-        for _ in $(seq 20); do
-          bluetoothctl show | grep -q "Powered: yes" && break
-          sleep 1
-        done
-        bluetoothctl devices Trusted | while read -r _ mac _; do
-          for _ in $(seq 4); do
-            bluetoothctl info "$mac" | grep -q "Connected: yes" && break
-            bluetoothctl connect "$mac" && break
-            sleep 4
-          done
-        done
-        exit 0
-      '';
-    };
+    # REACHING is the dock's (launcher bt_reach.rs, 2026-11-28): it remembers
+    # which headphones and speakers were connected when you left (sleep,
+    # hibernate, shutdown, the radio off) and reconnects only those on wake,
+    # at login and when the radio comes back on — never a phone or a computer,
+    # never headphones you put away. It replaced two blunt tools: a oneshot
+    # here that dialled EVERY trusted device after a hibernate, and the
+    # session's autostart that did the same at every login.
   };
 }

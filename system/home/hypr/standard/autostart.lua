@@ -37,11 +37,10 @@ end
 -- the screen is the compositor's bare grey (misc.background_color, standard/misc.lua).
 -- waypaper is gone: the wallpaper is chosen in the dock's own box.
 hl.exec_cmd("prlimit --core=1 awww-daemon --no-cache")
--- Bluetooth only where there is an adapter: the census turns the stack off
--- on a machine without one (desktop/bluetooth.nix), and these would be two
--- commands with no program (ASUS X550LC parity, 2026-10-02).
-if M.bluetooth then
-hl.exec_cmd("bluetoothctl power on")
-hl.exec_cmd("sleep 2 && bluetoothctl devices Trusted | awk '{print $2}' | xargs -I {} bluetoothctl connect {}")
-end
+-- Bluetooth starts nothing here. BlueZ powers the radio at boot
+-- (desktop/bluetooth.nix: powerOnBoot, AutoEnable), and the dock reconnects
+-- the headphones and speakers that were connected when you left
+-- (launcher bt_reach.rs). This used to dial EVERY trusted device at each
+-- login — phones and computers included — and power the radio on over an
+-- owner who had turned it off (the study "Bluetooth in Standard", 2026-11-28).
 end)

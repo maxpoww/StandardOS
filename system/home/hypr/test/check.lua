@@ -90,8 +90,8 @@ end
 if facts.plugin then
     check("the overview plugin is loaded at start", index_of(lines, 'exec_cmd("hyprctl plugin load ' .. facts.plugin, start) ~= nil)
 end
-check("Bluetooth is started only where there is an adapter",
-    (index_of(lines, 'exec_cmd("bluetoothctl power on")', start) ~= nil) == (facts.bluetooth and true or false))
+check("the session dials no Bluetooth device at start (the dock reconnects only what was connected)",
+    index_of(lines, "bluetoothctl", start) == nil)
 check("the keyboard is the machine's",
     index_of(lines, 'kb_layout = "' .. facts.keyboard.layout .. '"') ~= nil)
 
