@@ -125,24 +125,6 @@
       fi
     fi
   '';
-  # KDE Connect reaches the phone over Wi-Fi only. Its Bluetooth backend
-  # searched for phones 40 s of every minute, all day, and every search took
-  # the radio from what was playing: the AirPods dropped 1.5 s after each one
-  # began (dev box, 2026-11-28 22:21–22:23; Max: "there is a cut after two
-  # seconds of music"). Off unless the owner turns it back on in KDE Connect's
-  # settings: only an ABSENT key is written (switched back on, KDE Connect
-  # leaves "disabled_providers=" empty, and that choice stays).
-  home.activation.kdeconnectNoBluetoothSearch = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    f="$HOME/.config/kdeconnect/config"
-    if ! grep -qs '^disabled_providers=' "$f"; then
-      $DRY_RUN_CMD mkdir -p "$(dirname "$f")"
-      if grep -qs '^\[General\]' "$f"; then
-        $DRY_RUN_CMD sed -i '/^\[General\]/a disabled_providers=AsyncLinkProvider' "$f"
-      else
-        $DRY_RUN_CMD sh -c 'printf "[General]\ndisabled_providers=AsyncLinkProvider\n" >> "$1"' sh "$f"
-      fi
-    fi
-  '';
   # Max's dev toolchain (gcc, android-tools, scrcpy, jdk21, claude-code,
   # github-cli, easyeffects, lsp-plugins + JAVA_HOME/ANDROID_HOME) left the
   # distro 2026-09-29 (the debloat): it is one machine's setup, and it lives
