@@ -806,9 +806,9 @@ let
     "$golem_hint" = "Press any key to unlock";
     # The card (glass): its fill and edge, its field's, for the look (the dock
     # writes them), and its corners (0 with every corner square).
-    "$golem_card" = "rgba(ffffff14)";
-    "$golem_card_edge" = "rgba(ffffff2e)";
-    "$golem_card_rounding" = "28";
+    "$golem_glass" = "rgba(ffffff14)";
+    "$golem_glass_edge" = "rgba(ffffff2e)";
+    "$golem_glass_rounding" = "28";
     "$golem_field_fill" = "rgba(0000002e)";
     "$golem_field_edge" = "rgba(ffffff38)";
     # THE CORNERS (Controls → Rounded corners): the field and its dots are
@@ -924,10 +924,10 @@ let
         show = "auth";
         size = "330, 400";
         position = "0, 0";
-        color = "$golem_card";
-        rounding = "$golem_card_rounding";
+        color = "$golem_glass";
+        rounding = "$golem_glass_rounding";
         border_size = 1;
-        border_color = "$golem_card_edge";
+        border_color = "$golem_glass_edge";
         shadow_passes = 2;
         shadow_size = 10;
         shadow_color = "rgba(00000038)";
