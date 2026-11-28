@@ -9,6 +9,9 @@
 { config, lib, ... }:
 
 {
+  # A sleep on a nearly empty battery wakes to hibernate (2026-11-28).
+  imports = [ ./low-battery.nix ];
+
   services.upower.enable = true;
   services.power-profiles-daemon.enable = true;
 

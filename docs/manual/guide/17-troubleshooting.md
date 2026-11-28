@@ -50,7 +50,7 @@ Most problems in StandardOS fix themselves, and most of the rest take one click.
 
 **A game dims or sleeps while I play with a controller.** With the Gaming module, a fullscreen game keeps the computer awake. Otherwise, turn on **Keep awake**.
 
-**The battery is very low.** Plug in. At 5 % the computer goes to sleep; if you wake it before plugging in, it hibernates, keeping everything you had open. Asleep, the battery still drains: plug in as soon as you can.
+**The battery is very low.** Plug in. At 7 % the computer goes to sleep: that is the sign to plug in. Wake it and you can go on working; at 5 % it hibernates, keeping everything you had open. Left asleep on the battery, it wakes by itself after 20 minutes and hibernates, so a flat battery never loses your work.
 
 ## Network
 
