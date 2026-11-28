@@ -497,8 +497,8 @@ let
         (ex "headphones that connect take the sound (golem/follow.lua is a required WirePlumber component)"
           (c.services.pipewire.wireplumber.extraScripts ? "golem/follow.lua"
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.follow" == "required"))
-        (ex "players pause when headphones leave, and headsets keep their mic and battery (no Bluetooth overrides)"
-          (!(lib.any (f: f ? "wireplumber.settings" && (f."wireplumber.settings" ? "linking.pause-playback"))
+        (ex "the music never pauses by itself (headphones leaving hand it on), and headsets keep their mic and battery (no roles override)"
+          ((lib.any (f: (f."wireplumber.settings" or { })."linking.pause-playback" or true == false)
                 (lib.attrValues c.services.pipewire.wireplumber.extraConfig))
            && !(lib.any (f: f ? "monitor.bluez.properties" && (f."monitor.bluez.properties" ? "bluez5.roles"))
                 (lib.attrValues c.services.pipewire.wireplumber.extraConfig))))

@@ -30,10 +30,14 @@
     # Bluetooth (the study "Bluetooth in Standard", 2026-11-28). The lines
     # that were here came verbatim from the dev box's first /etc/nixos and
     # were never chosen as policy:
-    #   • "linking.pause-playback = false" kept the music playing out of the
-    #     laptop's speaker when headphones left. WirePlumber's default (on)
-    #     pauses the players that were on them and holds the re-route back
-    #     until the pause lands, so nothing leaks to the speaker.
+    #   • "linking.pause-playback = false" — KEPT, now as policy (Max,
+    #     2026-11-28, after trying WirePlumber's default for a day: "i want
+    #     the music to be always playing if i dont pause manually"). Nothing
+    #     pauses by itself: headphones that leave hand the music on to the
+    #     output before them (the JBL that was still on, else the speaker),
+    #     and wired headphones plugged in no longer pause either (this
+    #     laptop's card swaps its speaker output for a headphones output,
+    #     and the default paused on ANY output that went away).
     #   • "bluez5.roles" without the call roles (hfp_ag/hfp_hf) took away the
     #     headset's microphone AND its battery reading: headsets (AirPods with
     #     Apple's AT+IPHONEACCEV) send the battery over the call link. The
@@ -56,6 +60,8 @@
       "54-no-pause-on-idle" = {
         "wireplumber.settings" = {
           "node.pause-on-idle" = false;
+          # The music never pauses by itself (above).
+          "linking.pause-playback" = false;
         };
       };
     };
