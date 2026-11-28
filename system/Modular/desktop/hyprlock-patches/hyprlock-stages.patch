@@ -111,8 +111,8 @@
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
 --- a/src/renderer/widgets/IWidget.hpp	2026-11-27 21:01:19.158543785 +0000
-+++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 00:42:46.219225648 +0000
-@@ -38,6 +38,14 @@
++++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 00:54:32.096702313 +0000
+@@ -38,6 +38,17 @@
      virtual void onHover(const Vector2D& pos) {}
      bool         containsPoint(const Vector2D& pos) const;
  
@@ -123,6 +123,9 @@
 +    // Where it stands in the motion: the card's parts rise into place, the
 +    // curtain's drift up as they go (0 while a shadow is made).
 +    Vector2D stageShift(const Vector2D& viewport) const;
++    // Drawn once while hidden (its pictures, its shadow made then), so its
++    // first showing does not stall the motion.
++    bool m_bWarmed = false;
 +
      struct SFormatResult {
          std::string formatted;
@@ -159,15 +162,23 @@
      return getBoundingBoxWl().containsPoint(pos);
  }
 --- a/src/renderer/Renderer.cpp	2026-11-27 21:01:19.158355432 +0000
-+++ b/src/renderer/Renderer.cpp	2026-11-27 21:01:53.050305814 +0000
-@@ -219,8 +219,14 @@
++++ b/src/renderer/Renderer.cpp	2026-11-28 00:54:32.097384381 +0000
+@@ -219,8 +219,22 @@
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
      for (auto& w : WIDGETS) {
 -        feedback.needsFrame = w->draw({opacity->value()}) || feedback.needsFrame;
 +        const float STAGE = w->stageAlpha();
-+        if (STAGE <= 0.001F)
++        if (STAGE <= 0.001F) {
++            // GOLEM: made once while hidden — the blurred desktop, the card,
++            // their shadows — so the motion's first frame does not stall.
++            if (!w->m_bWarmed) {
++                w->m_bWarmed        = true;
++                feedback.needsFrame = w->draw({0.F}) || feedback.needsFrame;
++            }
 +            continue;
++        }
++        w->m_bWarmed = true;
 +        feedback.needsFrame = w->draw({opacity->value() * STAGE}) || feedback.needsFrame;
      }
 +    // (The screens' fade wants frames until it ends.)
@@ -176,7 +187,7 @@
  
      glDisable(GL_BLEND);
  
-@@ -419,6 +425,7 @@
+@@ -419,6 +433,7 @@
              }
  
              widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
@@ -423,15 +434,17 @@
  
          CHyprColor          hiddenBase;
 --- a/src/renderer/widgets/Shadowable.cpp	2026-11-27 21:01:19.158613572 +0000
-+++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 00:42:57.889823291 +0000
-@@ -1,5 +1,6 @@
++++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 00:54:45.889333628 +0000
+@@ -1,6 +1,8 @@
  #include "Shadowable.hpp"
  #include "../Renderer.hpp"
 +#include "../../core/hyprlock.hpp"
  #include <hyprlang.hpp>
++#include <cmath>
  
  void CShadowable::configure(AWP<IWidget> widget_, const std::unordered_map<std::string, std::any>& props, const Vector2D& viewport_) {
-@@ -28,9 +29,11 @@
+     m_widget = widget_;
+@@ -28,9 +30,11 @@
      glClearColor(0.0, 0.0, 0.0, 0.0);
      glClear(GL_COLOR_BUFFER_BIT);
  
@@ -445,7 +458,7 @@
  
      g_pRenderer->blurFB(shadowFB, CRenderer::SBlurParams{.size = size, .passes = passes, .colorize = color, .boostA = boostA});
  
-@@ -44,7 +47,10 @@
+@@ -44,7 +48,20 @@
      if (!shadowFB.isAllocated() || ignoreDraw)
          return true;
  
@@ -454,6 +467,16 @@
 +    const auto SHIFTW = m_widget.lock();
 +    const auto SHIFT  = SHIFTW ? SHIFTW->stageShift(viewport) : Vector2D{};
 +    CBox       box    = {SHIFT.x, SHIFT.y, viewport.x, viewport.y};
++    // GOLEM: only round its widget — the shadow is a whole screen's texture,
++    // and a dozen of them a frame held a weak GPU (the MacBook) to a few
++    // frames a second in the curtain's and the card's motion.
++    const CBox WL = SHIFTW ? SHIFTW->getBoundingBoxWl() : CBox{};
++    if (WL.w > 0 && WL.h > 0) {
++        const double M = size * passes * 3.0 + std::abs(SHIFT.y) + 8.0;
++        glEnable(GL_SCISSOR_TEST);
++        glScissor((GLint)std::floor(WL.x - M), (GLint)std::floor(viewport.y - (WL.y + WL.h) - M), (GLsizei)std::ceil(WL.w + 2 * M), (GLsizei)std::ceil(WL.h + 2 * M));
++    }
      g_pRenderer->renderTexture(box, shadowFB.m_cTex, data.opacity, 0, HYPRUTILS_TRANSFORM_NORMAL);
++    glDisable(GL_SCISSOR_TEST);
      return true;
  }
