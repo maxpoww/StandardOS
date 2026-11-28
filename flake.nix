@@ -417,6 +417,14 @@
           modules = desktopVmModules;
           specialArgs = { standardSrc = self; };
         };
+        # The lock screen's look at its edges: screens plugged in while
+        # locked, its film's player killed, a still lock that rests
+        # (updates/lock-edge-test.nix). By hand, as lock-test.
+        lock-edge-test = import ./updates/lock-edge-test.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          modules = desktopVmModules;
+          specialArgs = { standardSrc = self; };
+        };
 
         update-gate = import ./updates/gate.nix {
           pkgs = nixpkgs.legacyPackages.${system};

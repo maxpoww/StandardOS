@@ -55,7 +55,7 @@ diff -ru a/src/renderer/AsyncResourceManager.cpp b/src/renderer/AsyncResourceMan
 diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background.cpp
 --- a/src/renderer/widgets/Background.cpp
 +++ b/src/renderer/widgets/Background.cpp
-@@ -11,6 +11,19 @@
+@@ -11,6 +11,20 @@
  #include <hyprlang.hpp>
  #include <filesystem>
  #include <GLES3/gl32.h>
@@ -69,21 +69,39 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +#include <sys/prctl.h>
 +#include <sys/resource.h>
 +#include <sys/wait.h>
++#include <sys/eventfd.h>
 +#include <unistd.h>
 +#include <poll.h>
 +#include "../../core/Output.hpp"
  
  CBackground::CBackground() {
      blurredFB        = makeUnique<CFramebuffer>();
-@@ -55,6 +68,7 @@
+@@ -26,6 +40,16 @@
+     m_self = self;
+ }
+ 
++// A film's path as written (`~/…` is the home's), the same for the early
++// player and the widget that takes it over.
++static std::string golemFilmPath(const std::string& in) {
++    if (in.starts_with("~/")) {
++        const char* HOME = getenv("HOME");
++        return std::string{HOME ? HOME : ""} + in.substr(1);
++    }
++    return in;
++}
++
+ static std::string runAndGetPath(const std::string& reloadCommand) {
+     std::string path = spawnSync(reloadCommand);
+ 
+@@ -55,6 +79,7 @@
          path              = std::any_cast<Hyprlang::STRING>(props.at("path"));
          reloadCommand     = std::any_cast<Hyprlang::STRING>(props.at("reload_cmd"));
          reloadTime        = std::any_cast<Hyprlang::INT>(props.at("reload_time"));
-+        videoPath         = std::any_cast<Hyprlang::STRING>(props.at("video"));
++        videoPath         = golemFilmPath(std::any_cast<Hyprlang::STRING>(props.at("video")));
  
      } catch (const std::bad_any_cast& e) {
          RASSERT(false, "Failed to construct CBackground: {}", e.what()); //
-@@ -89,6 +103,9 @@
+@@ -89,6 +114,9 @@
      } else if (!path.empty())
          resourceID = g_asyncResourceManager->requestImage(path, m_imageRevision, nullptr);
  
@@ -93,7 +111,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      if (!reloadCommand.empty() && reloadTime > -1) {
          try {
              if (!isScreenshot)
-@@ -105,6 +122,8 @@
+@@ -105,6 +133,8 @@
          reloadTimer.reset();
      }
  
@@ -102,7 +120,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      blurredFB->destroyBuffer();
      pendingBlurredFB->destroyBuffer();
  }
-@@ -229,6 +248,36 @@
+@@ -229,6 +259,40 @@
      updatePendingAsset();
      updateScAsset();
  
@@ -119,6 +137,10 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 +            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 +            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++            // (A film is opaque whatever alpha a graphics chip's conversion
++            // leaves; a GIF keeps its own.)
++            if (videoOpaque)
++                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_A, GL_ONE);
 +            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, videoBuf.data());
 +        } else {
 +            glBindTexture(GL_TEXTURE_2D, videoTex->m_iTexID);
@@ -139,7 +161,7 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
      if (asset && asset->m_iType == TEXTURE_INVALID) {
          g_asyncResourceManager->unload(asset);
          resourceID = 0;
-@@ -341,3 +390,356 @@
+@@ -341,3 +405,506 @@
      AWP<IWidget> widget(m_self);
      g_asyncResourceManager->requestImage(path, m_imageRevision, widget);
  }
@@ -147,9 +169,10 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +// ---- Golem: the moving background -------------------------------------
 +
 +namespace {
-+    // A film's frames for one screen: its shape, at most 1280 px wide (the
-+    // graphics card scales them up; a whole 4K frame 30 times a second would
-+    // be about a gigabyte a second of uploads), each side even.
++    // A film's frames for one screen: its shape, at most 1280 px on its longer
++    // side (the graphics card scales them up; a whole 4K frame 30 times a
++    // second would be about a gigabyte a second of uploads; a turned screen
++    // too), each side even.
 +    struct SFilmPlan {
 +        int         w = 2, h = 2;
 +        std::string filterSw, filterHw, node;
@@ -158,7 +181,8 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +
 +    SFilmPlan planFilm(const Vector2D& viewport, const std::string& path) {
 +        SFilmPlan    p;
-+        const double SCALE = viewport.x > 1280 ? 1280.0 / viewport.x : 1.0;
++        const double LONG  = std::max(viewport.x, viewport.y);
++        const double SCALE = LONG > 1280 ? 1280.0 / LONG : 1.0;
 +        p.w                = std::max(2, (int)std::lround(viewport.x * SCALE)) & ~1;
 +        p.h                = std::max(2, (int)std::lround(viewport.y * SCALE)) & ~1;
 +        p.filterSw         = std::format("fps=30,scale={}:{}:force_original_aspect_ratio=increase,crop={}:{}", p.w, p.h, p.w, p.h);
@@ -218,7 +242,8 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +        for (auto& a : args)
 +            argv.push_back(a.data());
 +        argv.push_back(nullptr);
-+        const pid_t PID = fork();
++        const pid_t PARENT = getpid();
++        const pid_t PID    = fork();
 +        if (PID < 0) {
 +            Log::logger->log(Log::ERR, "background video: no fork: {}", strerror(errno));
 +            close(fds[0]);
@@ -229,10 +254,19 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +            // It dies with the lock screen (with the thread that started it),
 +            // below it in priority so the keys stay quick.
 +            prctl(PR_SET_PDEATHSIG, SIGKILL);
-+            const int NUL = open("/dev/null", O_RDWR);
++            if (getppid() != PARENT) // (it died before the line above)
++                _exit(1);
++            const int NUL = open("/dev/null", O_RDWR | O_CLOEXEC);
 +            dup2(NUL, 0);
-+            dup2(fds[1], 1);
++            if (fds[1] == 1)
++                fcntl(1, F_SETFD, 0);
++            else
++                dup2(fds[1], 1);
 +            dup2(NUL, 2);
++            // Nothing else of the lock screen's: the lock script's own lock
++            // (its fd 9, which hyprlock inherits) held by a player left behind
++            // would keep every later `lock` out.
++            close_range(3, ~0U, 0);
 +            setpriority(PRIO_PROCESS, 0, 10);
 +            execv("@ffmpeg@", argv.data());
 +            _exit(127);
@@ -247,13 +281,49 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    // screen's background (main thread only).
 +    struct SEarlyFilm {
 +        std::string                           path, port;
-+        int                                   w = 0, h = 0;
-+        pid_t                                 pid = -1;
-+        int                                   fd  = -1;
-+        bool                                  hw  = false;
++        SFilmPlan                             plan;
++        pid_t                                 pid   = -1; // (-1: it gave no frame in any way)
++        int                                   fd    = -1;
++        bool                                  hw    = false;
++        bool                                  quick = true;
 +        std::chrono::steady_clock::time_point started;
 +    };
 +    std::vector<SEarlyFilm> earlyFilms;
++
++    // A player gone: killed, then reaped — for 100 ms at most: one stuck in
++    // the kernel (a hung disk, a graphics driver's wait) is left a zombie
++    // rather than hang the lock screen, which must never wait on its film.
++    void endPlayer(pid_t& pid, int& fd) {
++        if (fd >= 0)
++            close(fd);
++        if (pid > 0) {
++            kill(pid, SIGKILL);
++            for (int i = 0; i < 50; ++i) {
++                const pid_t R = waitpid(pid, nullptr, WNOHANG);
++                if (R == pid || (R < 0 && errno != EINTR))
++                    break;
++                usleep(2000);
++            }
++        }
++        fd  = -1;
++        pid = -1;
++    }
++
++    // A player that ended before its first frame, played the next way: the
++    // graphics chip → software, the file's head → more of it. False: no way
++    // is left.
++    bool nextWay(const SFilmPlan& plan, const std::string& path, bool& hw, bool& quick, pid_t& pid, int& fd) {
++        endPlayer(pid, fd);
++        if (hw)
++            Log::logger->log(Log::WARN, "background video: the graphics chip could not play {}; in software", path);
++        else if (quick)
++            Log::logger->log(Log::WARN, "background video: {} was not known from its head; reading more of it", path);
++        else
++            return false;
++        quick = hw; // (the chip's failure: software, still quick; the head's: careful)
++        hw    = false;
++        return spawnFilm(plan, path, false, quick, pid, fd);
++    }
 +
 +    long msSince(std::chrono::steady_clock::time_point t) {
 +        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t).count();
@@ -266,7 +336,8 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +// the still stood until it had decoded its first. Now every screen's player
 +// is started as soon as the screens are known — while the lock gathers its
 +// pictures, before it shows — and the background takes it over.
-+void CBackground::startEarly(const std::string& path, const std::string& monitor) {
++void CBackground::startEarly(const std::string& written, const std::string& monitor) {
++    const auto path = golemFilmPath(written);
 +    if (path.empty() || !g_pHyprlock)
 +        return;
 +    for (const auto& MON : g_pHyprlock->m_vOutputs) {
@@ -276,10 +347,10 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +        if (VP.x < 2 || VP.y < 2)
 +            continue;
 +        const auto PLAN = planFilm(VP, path);
-+        SEarlyFilm f{.path = path, .port = MON->stringPort, .w = PLAN.w, .h = PLAN.h, .hw = PLAN.hardwareFirst, .started = std::chrono::steady_clock::now()};
++        SEarlyFilm f{.path = path, .port = MON->stringPort, .plan = PLAN, .hw = PLAN.hardwareFirst, .started = std::chrono::steady_clock::now()};
 +        if (!spawnFilm(PLAN, path, f.hw, true, f.pid, f.fd))
 +            continue;
-+        Log::logger->log(Log::INFO, "background video: started early for {} at {}x{} ({})", f.port, f.w, f.h, f.hw ? "the graphics chip" : "software");
++        Log::logger->log(Log::INFO, "background video: started early for {} at {}x{} ({})", f.port, PLAN.w, PLAN.h, f.hw ? "the graphics chip" : "software");
 +        earlyFilms.push_back(std::move(f));
 +    }
 +}
@@ -296,11 +367,16 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    auto first = earlyFilms.front().started;
 +    for (const auto& f : earlyFilms)
 +        first = std::min(first, f.started);
++    // A player that ends with no frame (the graphics chip cannot decode the
++    // film: an AV1 film on an older chip; this test VM's chip decodes none)
++    // is played the next way HERE, still before the lock shows — found by
++    // the reader after, the lock stood still while software began (the lock
++    // edge test, 2026-11-28).
 +    const auto         DEADLINE = first + std::chrono::milliseconds(maxMs);
 +    std::vector<pollfd> fds;
 +    for (const auto& f : earlyFilms)
 +        fds.push_back({.fd = f.fd, .events = POLLIN, .revents = 0});
-+    size_t waiting = fds.size();
++    size_t waiting = fds.size(), out = 0;
 +    while (waiting > 0) {
 +        const auto LEFT = std::chrono::duration_cast<std::chrono::milliseconds>(DEADLINE - std::chrono::steady_clock::now()).count();
 +        if (LEFT <= 0)
@@ -310,15 +386,38 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +                continue;
 +            break;
 +        }
-+        for (auto& p : fds) {
-+            if (p.fd >= 0 && p.revents) {
-+                p.fd = -1; // (out, or ended: poll leaves it alone now)
++        for (size_t i = 0; i < fds.size(); ++i) {
++            auto& p = fds[i];
++            if (p.fd < 0 || !p.revents)
++                continue;
++            if (p.revents & POLLIN) {
++                p.fd = -1; // (out: poll leaves it alone now)
++                --waiting;
++                ++out;
++                continue;
++            }
++            // (Ended, nothing written.)
++            auto& f = earlyFilms[i];
++            if (nextWay(f.plan, f.path, f.hw, f.quick, f.pid, f.fd))
++                p = {.fd = f.fd, .events = POLLIN, .revents = 0};
++            else {
++                Log::logger->log(Log::ERR, "background video: {} cannot be played", f.path);
++                p.fd = -1;
 +                --waiting;
 +            }
 +        }
 +    }
-+    Log::logger->log(Log::INFO, "background video: {} {} ms after the first player's start", waiting == 0 ? "every first frame out" : "a first frame still not out",
-+                     msSince(first));
++    Log::logger->log(Log::INFO, "background video: {} of {} first frames out {} ms after the first player's start", out, fds.size(), msSince(first));
++    // The ones no screen took (a screen gone before its lock surface came, a
++    // shape changed): let go once the lock is up.
++    g_pHyprlock->addTimer(
++        std::chrono::seconds(10),
++        [](ASP<CTimer>, void*) {
++            for (auto& f : earlyFilms)
++                endPlayer(f.pid, f.fd);
++            earlyFilms.clear();
++        },
++        nullptr);
 +}
 +
 +void CBackground::startVideo() {
@@ -326,9 +425,14 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    videoSize       = {PLAN.w, PLAN.h};
 +    videoBuf.assign((size_t)PLAN.w * PLAN.h * 4, 0);
 +    videoBack.assign((size_t)PLAN.w * PLAN.h * 4, 0);
-+    videoFresh    = false;
-+    videoStop     = false;
-+    videoPrimed   = false;
++    videoFresh     = false;
++    videoStop      = false;
++    videoPrimed    = false;
++    videoPrimeFill = 0;
++    videoStopFd    = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
++    std::string EXT = std::filesystem::path(videoPath).extension().string();
++    std::ranges::transform(EXT, EXT.begin(), ::tolower);
++    videoOpaque = EXT != ".gif";
 +    videoFilterSw = PLAN.filterSw;
 +    videoFilterHw = PLAN.filterHw;
 +    videoNode     = PLAN.node;
@@ -340,20 +444,20 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    for (auto it = earlyFilms.begin(); it != earlyFilms.end(); ++it) {
 +        if (it->path != videoPath || it->port != outputPort)
 +            continue;
-+        if (it->w == PLAN.w && it->h == PLAN.h) {
++        if (it->pid > 0 && it->plan.w == PLAN.w && it->plan.h == PLAN.h) {
 +            videoPid     = it->pid;
 +            videoFd      = it->fd;
 +            videoHw      = it->hw;
-+            videoQuick   = true;
++            videoQuick   = it->quick;
 +            videoStarted = it->started;
 +            adopted      = true;
 +            Log::logger->log(Log::INFO, "background video: playing {} at {}x{} on {} ({}), started {} ms ago", videoPath, PLAN.w, PLAN.h, outputPort,
 +                             videoHw ? "the graphics chip, " + videoNode : std::string{"software"}, msSince(videoStarted));
-+        } else {
-+            kill(it->pid, SIGKILL);
-+            close(it->fd);
-+            waitpid(it->pid, nullptr, 0);
-+        }
++        } else if (it->pid < 0) {
++            earlyFilms.erase(it);
++            return; // (no way played it: the still stays)
++        } else
++            endPlayer(it->pid, it->fd); // (another shape: started again at this one)
 +        earlyFilms.erase(it);
 +        break;
 +    }
@@ -372,9 +476,20 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +        Log::logger->log(Log::INFO, "background video: no frame yet {} ms after the start", msSince(videoStarted));
 +        return;
 +    }
-+    // (Readable: ffmpeg writes a frame whole, the rest follows at once.)
-+    size_t fill = 0;
++    // (Readable: the rest of the frame follows at once — waited for 50 ms at
++    // most, so a player stalling mid-frame never holds the lock's first
++    // frame; what came is where the reader goes on from.)
++    const auto BY   = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
++    size_t     fill = 0;
 +    while (fill < videoBuf.size()) {
++        const auto LEFT = std::chrono::duration_cast<std::chrono::milliseconds>(BY - std::chrono::steady_clock::now()).count();
++        if (LEFT <= 0)
++            break;
++        const int R = poll(&pfd, 1, (int)LEFT);
++        if (R < 0 && errno == EINTR)
++            continue;
++        if (R <= 0)
++            break;
 +        const ssize_t N = read(videoFd, videoBuf.data() + fill, videoBuf.size() - fill);
 +        if (N > 0)
 +            fill += N;
@@ -383,8 +498,11 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +        else
 +            break;
 +    }
-+    if (fill < videoBuf.size())
-+        return; // (it ended: the reader finds the end and plays it another way)
++    if (fill < videoBuf.size()) {
++        std::copy_n(videoBuf.begin(), fill, videoBack.begin());
++        videoPrimeFill = fill;
++        return;
++    }
 +    videoFresh  = true;
 +    videoPrimed = true;
 +    Log::logger->log(Log::INFO, "background video: first frame {} ms after the start, on the lock's first", msSince(videoStarted));
@@ -406,72 +524,126 @@ diff -ru a/src/renderer/widgets/Background.cpp b/src/renderer/widgets/Background
 +    return true;
 +}
 +
++// The reader told to stop (its eventfd: heard at once, whatever the player
++// does), then the player let go.
 +void CBackground::stopVideo() {
-+    pid_t pid = -1;
 +    {
 +        std::lock_guard lg(videoMutex);
 +        videoStop = true;
-+        pid       = videoPid;
 +    }
 +    videoCV.notify_all();
-+    // (The player killed, its pipe ends: a read waiting on it returns.)
-+    if (pid > 0)
-+        kill(pid, SIGKILL);
++    if (videoStopFd >= 0) {
++        const uint64_t ONE = 1;
++        (void)!write(videoStopFd, &ONE, sizeof(ONE));
++    }
 +    if (videoThread.joinable())
 +        videoThread.join();
-+    if (videoFd >= 0) {
-+        close(videoFd);
-+        videoFd = -1;
-+    }
-+    if (videoPid > 0) {
-+        waitpid(videoPid, nullptr, 0);
-+        videoPid = -1;
++    endPlayer(videoPid, videoFd);
++    if (videoStopFd >= 0) {
++        close(videoStopFd);
++        videoStopFd = -1;
 +    }
 +}
 +
 +// The reader's thread: a whole frame read, then handed over when the last
 +// was drawn and a 30th of a second has passed since the one before.
++// (videoPid and videoFd are this thread's while it runs: set before it
++// starts, let go by stopVideo after it ended.)
 +void CBackground::readVideo() {
-+    const auto STEP  = std::chrono::microseconds(33333);
-+    auto       due   = std::chrono::steady_clock::now();
-+    bool       shown = videoPrimed;
++    const auto STEP     = std::chrono::microseconds(33333);
++    auto       due      = std::chrono::steady_clock::now();
++    bool       shown    = videoPrimed;
++    int        restarts = 0;
++    auto       window   = due;
++    size_t     fill     = videoPrimeFill; // (a frame the lock's first began)
 +    while (true) {
-+        size_t fill = 0;
++        // A frame read as it comes; a player with no first frame within 4 s
++        // (8 s reading more of the file) is let go: a film whose head is whole
++        // but holds no pictures — a download cut short — loops for ever and
++        // writes nothing (the review, 2026-11-28).
++        const auto FIRSTBY = videoStarted + std::chrono::seconds(videoQuick || videoHw ? 4 : 8);
++        bool       ended   = false;
 +        while (fill < videoBack.size()) {
++            int timeout = -1;
++            if (!shown) {
++                const auto LEFT = std::chrono::duration_cast<std::chrono::milliseconds>(FIRSTBY - std::chrono::steady_clock::now()).count();
++                if (LEFT <= 0) {
++                    Log::logger->log(Log::WARN, "background video: no frame from the player in {} ms ({})", msSince(videoStarted), videoPath);
++                    ended = true;
++                    break;
++                }
++                timeout = (int)LEFT;
++            }
++            pollfd    pfd[2] = {{.fd = videoFd, .events = POLLIN, .revents = 0}, {.fd = videoStopFd, .events = POLLIN, .revents = 0}};
++            const int R      = poll(pfd, 2, timeout);
++            if (R < 0 && errno == EINTR)
++                continue;
++            if (R < 0) {
++                ended = true;
++                break;
++            }
++            if (pfd[1].revents)
++                return; // (stopVideo)
++            if (R == 0)
++                continue; // (the deadline, looked at above)
 +            const ssize_t N = read(videoFd, videoBack.data() + fill, videoBack.size() - fill);
 +            if (N > 0)
 +                fill += N;
-+            else if (N < 0 && errno == EINTR)
++            else if (N < 0 && (errno == EINTR || errno == EAGAIN))
 +                continue;
-+            else
++            else {
++                ended = true;
 +                break;
++            }
 +        }
-+        if (fill < videoBack.size()) {
-+            std::lock_guard lg(videoMutex);
-+            if (videoStop)
-+                return;
-+            if (!shown && (videoHw || videoQuick)) {
++        if (ended) {
++            fill = 0;
++            {
++                std::lock_guard lg(videoMutex);
++                if (videoStop)
++                    return;
++            }
++            if (!shown) {
 +                // No first frame: the graphics chip could not play it (then in
 +                // software), or the file's head was not enough to know it
-+                // (then read further in).
-+                const bool HW = videoHw;
-+                if (HW)
-+                    Log::logger->log(Log::WARN, "background video: the graphics chip could not play {}; in software", videoPath);
-+                else
-+                    Log::logger->log(Log::WARN, "background video: {} was not known from its head; reading more of it", videoPath);
-+                close(videoFd);
-+                waitpid(videoPid, nullptr, 0);
-+                videoFd  = -1;
-+                videoPid = -1;
-+                if (!spawnPlayer(false, HW))
++                // (then read further in); else it cannot be played: the still
++                // stays.
++                const SFilmPlan PLAN{.w = (int)videoSize.x, .h = (int)videoSize.y, .filterSw = videoFilterSw, .filterHw = videoFilterHw, .node = videoNode};
++                if (!nextWay(PLAN, videoPath, videoHw, videoQuick, videoPid, videoFd)) {
++                    Log::logger->log(Log::ERR, "background video: {} cannot be played", videoPath);
 +                    return;
++                }
++                videoStarted = std::chrono::steady_clock::now();
 +                continue;
 +            }
-+            // The player ended (a file it cannot read, or it was stopped): the
-+            // last frame stays, else the still under it.
-+            Log::logger->log(Log::ERR, "background video: the player stopped ({})", videoPath);
-+            return;
++            // The player ended after its frames came — killed (the memory
++            // running out), or the graphics chip lost after a sleep: the last
++            // frame stays and it is played again a moment later, the way it
++            // played (the next way if that fails at once). Three times a
++            // minute at most: a film broken further in would end again and
++            // again.
++            endPlayer(videoPid, videoFd);
++            const auto NOW = std::chrono::steady_clock::now();
++            if (NOW - window > std::chrono::minutes(1)) {
++                window   = NOW;
++                restarts = 0;
++            }
++            if (++restarts > 3) {
++                Log::logger->log(Log::ERR, "background video: the player keeps stopping ({}); the last frame stays", videoPath);
++                return;
++            }
++            Log::logger->log(Log::WARN, "background video: the player stopped ({}); played again", videoPath);
++            {
++                std::unique_lock lk(videoMutex);
++                if (videoCV.wait_for(lk, std::chrono::milliseconds(300), [this] { return videoStop; }))
++                    return;
++            }
++            if (!spawnPlayer(videoHw, videoQuick))
++                return;
++            shown = false;
++            continue;
 +        }
++        fill = 0;
 +        if (!shown)
 +            Log::logger->log(Log::INFO, "background video: first frame {} ms after the start", msSince(videoStarted));
 +        shown = true;
@@ -518,8 +690,8 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
  
 +    // Golem: A MOVING BACKGROUND. `video` (a GIF, a film) is decoded by an
 +    // ffmpeg child into raw frames at the screen's shape, at most 1280 px
-+    // wide; a thread of its own reads them from the pipe (a whole frame is
-+    // megabytes, the pipe holds 64 KB) and hands one over every 30th of a
++    // on its longer side; a thread of its own reads them from the pipe (a
++    // whole frame is megabytes, the pipe holds 1 MiB) and hands one over every 30th of a
 +    // second, to be drawn over `path` (the still shown until the first frame,
 +    // and kept if the player stops). The next is handed over only once the
 +    // last was drawn: with the screen off nothing is drawn, the pipe fills
@@ -532,12 +704,12 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
 +    void            stopVideo();
 +    void            readVideo();
 +    void            primeVideo();
-+    bool            spawnPlayer(bool hardware, bool quick); // (under videoMutex)
++    bool            spawnPlayer(bool hardware, bool quick); // (the reader's, or before it starts)
 +
    private:
      AWP<CBackground> m_self;
  
-@@ -82,4 +107,22 @@
+@@ -82,4 +107,25 @@
      ASP<CTimer>                     reloadTimer;
      std::filesystem::file_time_type modificationTime;
      size_t                          m_imageRevision = 0;
@@ -553,6 +725,9 @@ diff -ru a/src/renderer/widgets/Background.hpp b/src/renderer/widgets/Background
 +    bool                            videoHw    = false; // decoded by the graphics chip (VA-API)
 +    bool                            videoQuick  = false; // known from the file's head only
 +    bool                            videoPrimed = false; // its first frame taken before the reader
++    size_t                          videoPrimeFill = 0;  // what of a frame the first take read
++    bool                            videoOpaque    = true; // a film, not a GIF
++    int                             videoStopFd    = -1;   // stopVideo's word to the reader (an eventfd)
 +    std::chrono::steady_clock::time_point videoStarted;
 +    std::string                     videoFilterSw, videoFilterHw, videoNode;
 +    std::mutex                      videoMutex;

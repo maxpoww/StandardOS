@@ -1,0 +1,289 @@
+# updates/lock-edge-test — THE LOCK SCREEN'S LOOK at its edges (2026-11-28,
+# Max: "nail it down, debug the whole thing"): what the moving background,
+# the curtain and the card do where the lock test does not go.
+#
+#   1. screens of other sizes (a turned one, a big one), plugged in and taken
+#      out WHILE locked: each its own player and its own clock; the player of
+#      a screen taken out goes with it; nothing is left after the unlock;
+#   2. the player killed while locked (the out-of-memory killer, the graphics
+#      chip after a sleep): the lock stays, opens, and the film moves again;
+#   3. a lock screen killed while it comes up leaves no player behind;
+#   4. a lock screen of still things rests: it draws nothing while nothing
+#      changes (a laptop's battery);
+#   5. the curtain: Space only wakes it (a space before the password would
+#      make it wrong), a click brings the card, the pointer moving keeps it.
+#
+# Run by hand before a merge that touches the lock screen's look:
+#   nix build .#lock-edge-test -L
+{ pkgs, modules, specialArgs }:
+
+pkgs.testers.runNixOSTest {
+  name = "golem-lock-edge";
+  node.pkgsReadOnly = false;
+  globalTimeout = 1500;
+  node.specialArgs = specialArgs;
+
+  nodes.machine = { config, lib, pkgs, ... }: {
+    imports = modules;
+    home-manager.users.${config.standard.owner} = {
+      standard.home.hyprlandExtra = "hl.config({ debug = { disable_logs = false } })";
+    };
+    virtualisation.graphics = false;
+    virtualisation.qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
+    virtualisation.forwardPorts = lib.mkForce [ ];
+    networking.hostName = lib.mkForce "machine";
+    boot.consoleLogLevel = lib.mkForce 7;
+  };
+
+  testScript = { nodes, ... }:
+    let
+      owner = nodes.machine.standard.owner;
+      password = nodes.machine.users.users.${owner}.initialPassword;
+    in ''
+      import os, time
+
+      hyprland = "pgrep -u ${owner} -f '/bin/Hyprland( |$)'"
+      socket = "ls /run/user/$(id -u ${owner})/hypr/*/.socket.sock"
+      lock = "pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'"
+      live_sig = "for d in /run/user/$(id -u ${owner})/hypr/*/; do p=$(head -1 $d/hyprland.lock 2>/dev/null) && kill -0 $p 2>/dev/null && basename $d; done | tail -1 | grep ."
+      run = "/run/user/$(id -u ${owner})/golem"
+      lock_log = run + "/lock.log"
+      theme = "/home/${owner}/.local/state/golem/theme/hyprlock.conf"
+      ff = "${pkgs.ffmpeg-headless}/bin/ffmpeg"
+      grim = "${pkgs.grim}/bin/grim"
+
+      def hyprctl(args):
+          return ("runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) HYPRLAND_INSTANCE_SIGNATURE=$("
+                  + live_sig + ") hyprctl " + args)
+
+      def hypr(args):
+          return machine.succeed(hyprctl(args)).strip()
+
+      def owner_file(path, text):
+          machine.succeed("cat > " + path + " <<'EOF'\n" + text + "\nEOF")
+          machine.succeed("chown ${owner}: " + path)
+
+      def wait_locked():
+          machine.wait_until_succeeds(lock, timeout=60)
+          machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx true", timeout=60)
+
+      def pid_of_lock():
+          return machine.succeed(lock).split()[0]
+
+      def unlock():
+          machine.sleep(4)
+          machine.send_chars("${password}\n")
+          machine.wait_until_fails(lock, timeout=60)
+          machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
+
+      def super_l():
+          machine.send_key("meta_l-l")
+          wait_locked()
+
+      def players():
+          return machine.execute("pgrep -u ${owner} -x ffmpeg")[1].split()
+
+      def zombies():
+          return machine.succeed("ps -u ${owner} -o stat=,pid=,comm= | grep '^Z' || true").strip()
+
+      def logged(pattern):
+          return machine.succeed("grep -a -c -E \"" + pattern + "\" " + lock_log + " || true").strip()
+
+      def shot(output):
+          """The lock screen on OUTPUT, through the compositor (grim): (w, h, rgb bytes)."""
+          path = "/tmp/shot-" + output + ".ppm"
+          machine.succeed("runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) WAYLAND_DISPLAY=wayland-1 "
+                          + grim + " -t ppm -o " + output + " " + path)
+          machine.succeed("cp " + path + " /tmp/shared/")
+          data = (machine.shared_dir / os.path.basename(path)).read_bytes()
+          hdr = data.split(b"\n", 3)
+          w, h = map(int, hdr[1].split())
+          return w, h, hdr[3]
+
+      def clock_lit(output):
+          """Bright pixels where the curtain's clock stands (drawn for 1440×900, at the screen's share)."""
+          w, h, px = shot(output)
+          F = min(w / 1440.0, h / 900.0)
+          lit = 0
+          for y in range(int(240 * F), int(390 * F)):
+              for x in range(max(0, w // 2 - int(170 * F)), min(w, w // 2 + int(170 * F))):
+                  i = (y * w + x) * 3
+                  lit += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
+          return lit, w, h
+
+      def left_colour(output):
+          w, h, px = shot(output)
+          i = ((h // 2) * w + w // 12) * 3
+          r, b = px[i], px[i + 2]
+          return "red" if r > 150 and b < 90 else "blue" if b > 150 and r < 90 else "other"
+
+      def moving(output):
+          seen = set()
+          for _ in range(12):
+              seen.add(left_colour(output))
+              time.sleep(0.2)
+          return seen
+
+      machine.wait_for_unit("greetd.service")
+      machine.wait_until_succeeds(hyprland, timeout=300)
+      machine.wait_until_succeeds(socket, timeout=120)
+      # The login's lock screen (the first screen): opened.
+      wait_locked()
+      unlock()
+
+      # Red then blue, 0.4 s each, round and round: a film.
+      machine.succeed(ff + " -loglevel error -f lavfi -i color=c=red:s=64x64:d=0.4:r=25 -f lavfi -i color=c=blue:s=64x64:d=0.4:r=25 -filter_complex '[0][1]concat=n=2:v=1' -c:v mpeg4 /home/${owner}/anim.mp4 && chown ${owner} /home/${owner}/anim.mp4")
+      owner_file(theme, "$golem_wallpaper_live = /home/${owner}/anim.mp4\n")
+      first = machine.succeed(hyprctl("monitors") + " | grep -m1 -o '^Monitor [^ ]*' | cut -d' ' -f2").strip()
+      print("the first screen:", first)
+
+      with subtest("screens of other sizes, plugged in and taken out while locked: each its own player and clock; nothing left after"):
+          # A big one before the lock.
+          hypr("output create headless BIG")
+          hypr("eval 'hl.monitor({ output = \"BIG\", mode = \"2560x1440\", position = \"auto\", scale = 1 })'")
+          machine.wait_until_succeeds(hyprctl("monitors") + " | grep -q 'BIG'", timeout=10)
+          super_l()
+          machine.sleep(3)
+          print(machine.succeed("grep -a -E 'background video|design_height' " + lock_log))
+          assert logged("started early for") == "2", "not every screen's player was started before the lock"
+          assert logged("on the lock's first") == "2", "not every screen's film moved from its first frame"
+          assert logged("design_height 900: 2560x1440 draws at 1.6") == "1", "the big screen is not drawn at its share"
+          assert len(players()) == 2, ("one player a screen", players())
+          print("the first screen's film:", moving(first), "the big one's:", moving("BIG"))
+          assert {"red", "blue"} <= moving("BIG"), "the big screen's film does not move"
+          lit, w, h = clock_lit("BIG")
+          print("the big screen's clock:", lit, "lit at", w, "x", h)
+          assert lit > 300, "no clock on the big screen"
+          # A turned one (taller than wide), plugged in while locked.
+          lp = pid_of_lock()
+          hypr("eval 'hl.monitor({ output = \"TALL\", mode = \"800x1280\", position = \"auto\", scale = 1 })'")
+          hypr("output create headless TALL")
+          try:
+              machine.wait_until_succeeds("grep -a -q 'background video: playing .* on TALL' " + lock_log, timeout=20)
+              machine.wait_until_succeeds("grep -a -q 'design_height 900: 800x1280' " + lock_log, timeout=20)
+          finally:
+              print(machine.succeed("grep -a -E 'design_height|background video|changed|onLock|configure|output' " + lock_log + " | tail -30"))
+              print(hypr("monitors"))
+          machine.sleep(3)
+          assert len(players()) == 3, ("one player a screen", players())
+          assert {"red", "blue"} <= moving("TALL"), "the screen plugged in while locked has no moving film"
+          lit, w, h = clock_lit("TALL")
+          print("the turned screen's clock:", lit, "lit at", w, "x", h)
+          assert lit > 60, "no clock on the turned screen"
+          # Taken out while locked: its player goes, the lock stays.
+          hypr("output remove TALL")
+          machine.wait_until_succeeds("test $(pgrep -u ${owner} -x ffmpeg | wc -l) -eq 2", timeout=10)
+          assert pid_of_lock() == lp, "the lock screen did not stay"
+          assert zombies() == "", ("a dead player was left", zombies())
+          assert {"red", "blue"} <= moving("BIG"), "the big screen's film stopped when another screen went"
+          # A screen's resolution changed while locked (docked, or set
+          # again): the lock is laid out again at its new share, its film
+          # with it, one player still.
+          hypr("eval 'hl.monitor({ output = \"BIG\", mode = \"1920x1200\", position = \"auto\", scale = 1 })'")
+          try:
+              machine.wait_until_succeeds("grep -a -q 'design_height 900: 1920x1200 draws at 1.333' " + lock_log, timeout=20)
+          finally:
+              print(machine.succeed("grep -a -E 'design_height|background video|changed' " + lock_log + " | tail -8"))
+          machine.sleep(3)
+          assert len(players()) == 2, ("one player a screen after the change", players())
+          assert {"red", "blue"} <= moving("BIG"), "the film does not move after the screen's change"
+          lit, w, h = clock_lit("BIG")
+          print("the changed screen's clock:", lit, "lit at", w, "x", h)
+          assert (w, h) == (1920, 1200) and lit > 200, "no clock on the changed screen"
+          assert pid_of_lock() == lp, "the lock screen did not stay"
+          assert zombies() == "", ("a dead player was left", zombies())
+          unlock()
+          machine.wait_until_succeeds("test -z \"$(pgrep -u ${owner} -x ffmpeg)\"", timeout=10)
+          hypr("output remove BIG")
+          assert zombies() == "", ("a dead player was left", zombies())
+
+      with subtest("the player killed while locked: the lock stays, opens, and the film moves again"):
+          super_l()
+          machine.sleep(3)
+          lp = pid_of_lock()
+          before = players()
+          assert len(before) == 1, before
+          machine.succeed("kill -KILL " + before[0])
+          machine.sleep(4)
+          print(machine.succeed("grep -a 'background video' " + lock_log + " | tail -4"))
+          assert pid_of_lock() == lp, "the lock screen went with its player"
+          assert zombies() == "", ("a dead player was left", zombies())
+          after = players()
+          assert len(after) == 1 and after != before, ("the film did not come back", before, after)
+          assert {"red", "blue"} <= moving(first), "the film does not move after its player died"
+          unlock()
+          machine.wait_until_succeeds("test -z \"$(pgrep -u ${owner} -x ffmpeg)\"", timeout=10)
+
+      with subtest("a lock screen killed while it comes up leaves no player behind"):
+          machine.succeed(": > " + lock_log)
+          machine.send_key("meta_l-l")
+          machine.wait_until_succeeds("grep -a -q 'started early' " + lock_log, timeout=30)
+          dying = pid_of_lock()
+          machine.succeed("kill -KILL " + dying)
+          # The lock script starts it again: one lock screen, one player.
+          machine.wait_until_succeeds(lock + " | grep -v -x " + dying, timeout=30)
+          wait_locked()
+          machine.sleep(3)
+          assert len(players()) == 1, ("the killed lock screen's player stayed", players())
+          unlock()
+          machine.wait_until_succeeds("test -z \"$(pgrep -u ${owner} -x ffmpeg)\"", timeout=10)
+          assert zombies() == "", ("a dead player was left", zombies())
+
+      with subtest("the curtain: Space only wakes it, and the password typed after opens it; a click brings the card"):
+          def stage():
+              return machine.succeed("grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1").strip()
+          super_l()
+          machine.sleep(3)
+          assert stage() == "stage: rest", stage()
+          machine.send_key("spc")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1)\" = 'stage: auth'", timeout=10)
+          machine.sleep(1)
+          machine.send_chars("${password}\n")
+          machine.wait_until_fails(lock, timeout=30)
+          machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
+          # A click (a touch is one too) on the curtain, away from its buttons.
+          super_l()
+          machine.sleep(3)
+          assert stage() == "stage: rest", stage()
+          machine.send_monitor_command("mouse_move 0 0")
+          machine.send_monitor_command("mouse_button 1")
+          machine.send_monitor_command("mouse_button 0")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1)\" = 'stage: auth'", timeout=10)
+          unlock()
+
+      with subtest("a lock screen of still things rests: it draws nothing while nothing changes"):
+          machine.succeed("echo iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mN4JidHEmIY1TCqYfhqAAD1FCIQPrrBgQAAAABJRU5ErkJggg== | base64 -d > /home/${owner}/wall.png && chown ${owner} /home/${owner}/wall.png")
+          owner_file(theme, "$golem_wallpaper = /home/${owner}/wall.png\n")
+          def clear_of_the_minute(need):
+              # (The clock's minute changing draws two frames and makes its
+              # words' shadows again — seconds of work in this VM's software
+              # drawing: the window measured stays clear of it.)
+              s = int(machine.succeed("date +%S").strip())
+              if not 3 <= s <= 57 - need:
+                  machine.sleep((63 - s) % 60)
+          def busy(seconds):
+              lp = pid_of_lock()
+              t = lambda: sum(map(int, machine.succeed("cut -d' ' -f14,15 /proc/" + lp + "/stat").split()))
+              a = t()
+              time.sleep(seconds)
+              return (t() - a) / seconds  # ticks (1/100 s) a second
+          super_l()
+          # (Its pictures in, the hidden card made ahead: then nothing more.)
+          machine.sleep(20)
+          clear_of_the_minute(20)
+          rest = busy(20)
+          clear_of_the_minute(9)
+          machine.send_key("x")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1)\" = 'stage: auth'", timeout=10)
+          machine.sleep(3)
+          card = busy(5)
+          print("the lock's work, in hundredths of a second a second: the curtain", rest, "the card", card)
+          if rest >= 2 or card >= 3:
+              lp = pid_of_lock()
+              print(machine.succeed("(grep -a -E 'pace|stage|background|ERR|WARN|gathered' " + lock_log + " | tail -40; top -b -n1 -H -p " + lp + " | head -20) 2>&1 || true"))
+          assert rest < 2, ("the curtain keeps drawing", rest)
+          assert card < 3, ("the card keeps drawing", card)
+          machine.send_key("backspace")
+          unlock()
+    '';
+}

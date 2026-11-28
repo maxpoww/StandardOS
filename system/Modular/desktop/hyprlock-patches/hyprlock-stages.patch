@@ -1,5 +1,5 @@
---- a/src/config/ConfigManager.cpp	2026-11-28 18:22:00.430564450 +0000
-+++ b/src/config/ConfigManager.cpp	2026-11-28 18:22:00.438106167 +0000
+--- a/src/config/ConfigManager.cpp
++++ b/src/config/ConfigManager.cpp
 @@ -242,6 +242,16 @@
      m_config.addConfigValue("general:fractional_scaling", Hyprlang::INT{2});
      m_config.addConfigValue("general:screencopy_mode", Hyprlang::INT{0});
@@ -113,9 +113,9 @@
                  {"position", m_config.getSpecialConfigValue("label", "position", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
---- a/src/renderer/widgets/IWidget.hpp	2026-11-28 18:22:00.431766312 +0000
-+++ b/src/renderer/widgets/IWidget.hpp	2026-11-28 19:54:22.166001019 +0000
-@@ -38,6 +38,25 @@
+--- a/src/renderer/widgets/IWidget.hpp
++++ b/src/renderer/widgets/IWidget.hpp
+@@ -38,6 +38,37 @@
      virtual void onHover(const Vector2D& pos) {}
      bool         containsPoint(const Vector2D& pos) const;
  
@@ -126,10 +126,22 @@
 +    // Where it stands in the motion: the card's parts rise into place, the
 +    // curtain's drift up as they go (0 while a shadow is made).
 +    Vector2D stageShift(const Vector2D& viewport) const;
-+    // Drawn once while hidden (its pictures, its shadow made then), so its
-+    // first showing does not stall the motion.
 +    // The screen's share of the design (general:design_height), 1 without.
 +    double m_fGolemScale = 1.0;
++    // It covers the whole screen (a veil): it stays put in the motion.
++    bool m_bCoversScreen = false;
++    // A click on it does something (onclick): it does not bring the card.
++    virtual bool clickable() const {
++        return false;
++    }
++    // Its shadow can be made at the design's size (not the field's, nor an
++    // xray shape's: their rounded corners and cut-outs work in the screen's
++    // pixels).
++    virtual bool shadowAtDesignSize() const {
++        return true;
++    }
++    // Drawn once while hidden (its pictures, its shadow made then), so its
++    // first showing does not stall the motion.
 +    bool m_bWarmed    = false;
 +    int  m_iWarmTries = 0;
 +    // Its content is there to be made with (a picture or a text still
@@ -141,8 +153,8 @@
      struct SFormatResult {
          std::string formatted;
          float       updateEveryMs    = 0; // 0 means don't (static)
---- a/src/renderer/widgets/IWidget.cpp	2026-11-28 18:22:00.431743075 +0000
-+++ b/src/renderer/widgets/IWidget.cpp	2026-11-28 18:22:00.439200450 +0000
+--- a/src/renderer/widgets/IWidget.cpp
++++ b/src/renderer/widgets/IWidget.cpp
 @@ -325,6 +325,28 @@
      return hovered;
  }
@@ -158,7 +170,7 @@
 +}
 +
 +Vector2D IWidget::stageShift(const Vector2D& viewport) const {
-+    if (!g_pHyprlock->stagesEnabled() || g_pHyprlock->m_bShadowPass)
++    if (!g_pHyprlock->stagesEnabled() || g_pHyprlock->m_bShadowPass || m_bCoversScreen)
 +        return {};
 +    // (24 and 12 px of a 1600 px tall screen: the lab's numbers, any screen.)
 +    const double A = g_pHyprlock->stageAuthFactor();
@@ -172,8 +184,8 @@
  bool IWidget::containsPoint(const Vector2D& pos) const {
      return getBoundingBoxWl().containsPoint(pos);
  }
---- a/src/renderer/Renderer.cpp	2026-11-28 18:22:00.431349586 +0000
-+++ b/src/renderer/Renderer.cpp	2026-11-28 19:55:11.929538630 +0000
+--- a/src/renderer/Renderer.cpp
++++ b/src/renderer/Renderer.cpp
 @@ -12,6 +12,9 @@
  #include <GLES3/gl3ext.h>
  #include <GLES2/gl2ext.h>
@@ -184,9 +196,13 @@
  #include "widgets/PasswordInputField.hpp"
  #include "widgets/Background.hpp"
  #include "widgets/Label.hpp"
-@@ -200,6 +203,23 @@
+@@ -199,7 +202,27 @@
+ }
  
  //
++// GOLEM: frames drawn of each screen's widgets (the warm waits out the first).
++static std::unordered_map<OUTPUTID, uint32_t> golemFramesOf;
++
  CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf) {
 +    // GOLEM: the lock's first seconds told (its log): a frame that took long
 +    // to make, a long wait between two — what holds a moving background still.
@@ -208,7 +224,7 @@
      projection = Mat3x3::outputProjection(surf.size, HYPRUTILS_TRANSFORM_NORMAL);
  
      g_pEGL->makeCurrent(surf.eglSurface);
-@@ -218,12 +238,61 @@
+@@ -218,12 +241,60 @@
      SRenderFeedback feedback;
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
@@ -223,15 +239,14 @@
 +        }
 +        w->m_bWarmed        = true;
 +        feedback.needsFrame = w->draw({opacity->value() * STAGE}) || feedback.needsFrame;
-     }
++    }
 +    // GOLEM: the hidden parts made ahead — the blurred desktop, the card,
 +    // their shadows — so the motion's first frame does not stall. Never on a
 +    // screen's first frame (the curtain comes at once: all of them at once
 +    // held it back), then one a frame, after everything shown, the screen's
 +    // state put back after. One whose picture or text is still loading is
 +    // tried once, then again once it is in (its arrival brings a frame).
-+    static std::unordered_map<OUTPUTID, uint32_t> framesOf;
-+    const bool   FIRST = framesOf[surf.m_outputID]++ == 0;
++    const bool   FIRST = golemFramesOf[surf.m_outputID]++ == 0;
 +    ASP<IWidget> next;
 +    bool         more = false;
 +    for (auto& w : cold) {
@@ -255,7 +270,7 @@
 +        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 +        if (more)
 +            feedback.needsFrame = true;
-+    }
+     }
 +    // (The screens' motion wants frames until it ends.)
 +    if (g_pHyprlock->stageAnimating())
 +        feedback.needsFrame = true;
@@ -271,7 +286,7 @@
      return feedback;
  }
  
-@@ -387,6 +456,42 @@
+@@ -387,6 +458,43 @@
      widgets.emplace_back(W);
  }
  
@@ -282,8 +297,9 @@
 +// always fits): a 3200×2000 laptop shows what a 1440×900 one shows, not the
 +// same pixels at less than half the size (2026-11-28, Max: "it looks better
 +// on the macbook, bigger clock"). Shares (%) are left as they are.
-+static std::vector<std::unique_ptr<CLayoutValueData>> golemScaledLayouts;
-+static void golemScaleProps(std::unordered_map<std::string, std::any>& props, double F) {
++// The scaled places and sizes live in `keep` for as long as the widgets'
++// configure reads them (they keep what they read, never the config).
++static void golemScaleProps(std::unordered_map<std::string, std::any>& props, double F, std::vector<std::unique_ptr<CLayoutValueData>>& keep) {
 +    for (const char* K : {"font_size", "border_size", "outline_thickness", "shadow_size", "rounding", "dots_rounding", "blur_size", "size"}) {
 +        auto it = props.find(K);
 +        if (it == props.end() || it->second.type() != typeid(Hyprlang::INT))
@@ -307,19 +323,20 @@
 +        if (!S->m_sIsRelative.y)
 +            S->m_vValues.y *= F;
 +        it->second = (void*)S.get();
-+        golemScaledLayouts.emplace_back(std::move(S));
++        keep.emplace_back(std::move(S));
 +    }
 +}
 +
  std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSurface& surf) {
      RASSERT(surf.m_outputID != OUTPUT_INVALID, "Invalid output ID!");
  
-@@ -398,6 +503,15 @@
+@@ -398,6 +506,16 @@
          });
  
          const auto POUTPUT = surf.m_outputRef.lock();
 +        static const auto DESIGNH = g_pConfigManager->getValue<Hyprlang::INT>("general:design_height");
 +        double            golemF  = 1.0;
++        std::vector<std::unique_ptr<CLayoutValueData>> golemScaled;
 +        if (*DESIGNH > 0) {
 +            const auto VP = POUTPUT->getViewport();
 +            golemF        = std::min(VP.x / (*DESIGNH * 1.6), VP.y / (double)*DESIGNH);
@@ -330,20 +347,28 @@
          for (auto& c : CWIDGETS) {
              if (!c.monitor.empty() && c.monitor != POUTPUT->stringPort && !POUTPUT->stringDesc.starts_with(c.monitor) && !("desc:" + POUTPUT->stringDesc).starts_with(c.monitor))
                  continue;
-@@ -418,7 +532,11 @@
+@@ -418,7 +536,11 @@
                  continue;
              }
  
 +            if (golemF != 1.0)
-+                golemScaleProps(c.values, golemF);
++                golemScaleProps(c.values, golemF, golemScaled);
 +            widgets[surf.m_outputID].back()->m_fGolemScale = golemF;
              widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
 +            widgets[surf.m_outputID].back()->m_show = std::any_cast<Hyprlang::STRING>(c.values.at("show"));
          }
      }
  
---- a/src/renderer/Renderer.hpp	2026-11-28 18:22:00.431377639 +0000
-+++ b/src/renderer/Renderer.hpp	2026-11-28 19:54:22.166061465 +0000
+@@ -590,6 +712,7 @@
+ 
+ void CRenderer::removeWidgetsFor(OUTPUTID id) {
+     widgets.erase(id);
++    golemFramesOf.erase(id); // (GOLEM: a new set's first frame is a first frame)
+ }
+ 
+ void CRenderer::reconfigureWidgetsFor(OUTPUTID id) {
+--- a/src/renderer/Renderer.hpp
++++ b/src/renderer/Renderer.hpp
 @@ -35,6 +35,13 @@
      void            renderTexture(const CBox& box, const CTexture& tex, float a = 1.0, int rounding = 0, std::optional<eTransform> tr = {});
      void renderTextureMix(const CBox& box, const CTexture& tex, const CTexture& tex2, float a = 1.0, float mixFactor = 0.0, int rounding = 0, std::optional<eTransform> tr = {});
@@ -358,8 +383,8 @@
  
      std::chrono::system_clock::time_point firstFullFrameTime;
  
---- a/src/core/hyprlock.hpp	2026-11-28 18:22:00.430994737 +0000
-+++ b/src/core/hyprlock.hpp	2026-11-28 18:22:00.438444100 +0000
+--- a/src/core/hyprlock.hpp
++++ b/src/core/hyprlock.hpp
 @@ -35,6 +35,20 @@
      void                       unlock();
      bool                       isUnlocked();
@@ -381,8 +406,8 @@
      ASP<CTimer>                addTimer(const std::chrono::system_clock::duration& timeout, std::function<void(ASP<CTimer> self, void* data)> cb_, void* data, bool force = false);
      void                       processTimers();
  
---- a/src/core/hyprlock.cpp	2026-11-28 18:22:00.430961144 +0000
-+++ b/src/core/hyprlock.cpp	2026-11-28 18:22:00.438466826 +0000
+--- a/src/core/hyprlock.cpp
++++ b/src/core/hyprlock.cpp
 @@ -352,6 +352,16 @@
      g_pAuth                = makeUnique<CAuth>();
      g_pAuth->start();
@@ -400,20 +425,27 @@
      Log::logger->log(Log::INFO, "Running on {}", m_sCurrentDesktop);
  
      g_asyncResourceManager->enqueueStaticAssets();
-@@ -635,6 +645,12 @@
+@@ -635,6 +645,19 @@
              composeStatus = xkb_compose_state_get_status(g_pSeatManager->m_pXKBComposeState);
          }
  
 +        // GOLEM: a key brings the card (and is typed there); Escape the curtain.
++        // Space and Return only bring it: the curtain says "press any key",
++        // and a space typed before the password would make it wrong.
 +        if (stagesEnabled()) {
-+            m_tLastInput = std::chrono::steady_clock::now();
++            const bool WAKING = !m_bStageAuth && SYM != XKB_KEY_Escape;
++            m_tLastInput      = std::chrono::steady_clock::now();
 +            setStage(SYM != XKB_KEY_Escape);
++            if (WAKING && (SYM == XKB_KEY_space || SYM == XKB_KEY_KP_Space || SYM == XKB_KEY_Return || SYM == XKB_KEY_KP_Enter)) {
++                renderAllOutputs();
++                return;
++            }
 +        }
 +
          handleKeySym(SYM, composeStatus == XKB_COMPOSE_COMPOSED);
  
          if (SYM == XKB_KEY_BackSpace || SYM == XKB_KEY_Delete) // keys allowed to repeat
-@@ -685,6 +701,71 @@
+@@ -685,6 +708,80 @@
      }
  }
  
@@ -463,6 +495,11 @@
 +    if (DUR <= 0.F)
 +        return TARGET;
 +    const float T = std::clamp(std::chrono::duration<float>(std::chrono::steady_clock::now() - m_tStageChanged).count() / DUR, 0.F, 1.F);
++    // (Ended: exactly there — the curve's float lands 2^-24 short, and a
++    // curtain at 0.99999994 would have its shapes and pictures ask for frames
++    // for as long as it shows.)
++    if (T >= 1.F)
++        return TARGET;
 +    const float E = m_bStageAuth ? cubicBezier(.2F, .8F, .2F, 1.F, T) : cubicBezier(.4F, 0.F, 1.F, 1.F, T);
 +    return m_fStageFrom + (TARGET - m_fStageFrom) * E;
 +}
@@ -475,6 +512,10 @@
 +// while a password is being checked).
 +void CHyprlock::stageIdleCheck() {
 +    static const auto AFTER = g_pConfigManager->getValue<Hyprlang::INT>("stages:rest_after");
++    // (A password being checked, and its failure's words, count as being
++    // typed at: the curtain never falls over "wrong password".)
++    if (g_pAuth->checkWaiting() || g_pAuth->m_bDisplayFailText)
++        m_tLastInput = std::chrono::steady_clock::now();
 +    if (*AFTER > 0 && m_bStageAuth && m_sPasswordState.passBuffer.empty() && !g_pAuth->checkWaiting() &&
 +        std::chrono::steady_clock::now() - m_tLastInput > std::chrono::seconds(*AFTER))
 +        setStage(false);
@@ -485,16 +526,35 @@
  void CHyprlock::onClick(uint32_t button, bool down, const Vector2D& pos) {
      if (!down)
          return;
-@@ -699,7 +780,7 @@
+@@ -698,9 +795,19 @@
+ 
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
++    bool       took      = false;
      for (const auto& widget : widgets) {
 -        if (widget->containsPoint(SCALEDPOS))
-+        if (widget->containsPoint(SCALEDPOS) && widget->stageAlpha() > 0.5F) // GOLEM: only what shows
++        if (widget->containsPoint(SCALEDPOS) && widget->stageAlpha() > 0.5F) { // GOLEM: only what shows
              widget->onClick(button, down, pos);
++            took = took || widget->clickable();
++        }
++    }
++    // GOLEM: a click or a touch brings the card, as a key does (not one on a
++    // button of the curtain's: the music's, Sleep).
++    if (stagesEnabled()) {
++        m_tLastInput = std::chrono::steady_clock::now();
++        if (!took)
++            setStage(true);
      }
  }
-@@ -717,7 +798,7 @@
+ 
+@@ -714,10 +821,14 @@
+     bool       outputNeedsRedraw = false;
+     bool       cursorChanged     = false;
+ 
++    // GOLEM: the pointer moving keeps the card up (as typing does).
++    if (stagesEnabled())
++        m_tLastInput = std::chrono::steady_clock::now();
++
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
      for (const auto& widget : widgets) {
@@ -503,9 +563,9 @@
          const bool HOVERED       = widget->isHovered();
  
          if (CONTAINSPOINT) {
---- a/src/renderer/widgets/Background.cpp	2026-11-28 18:22:00.431680048 +0000
-+++ b/src/renderer/widgets/Background.cpp	2026-11-28 18:22:00.439225152 +0000
-@@ -76,6 +76,16 @@
+--- a/src/renderer/widgets/Background.cpp
++++ b/src/renderer/widgets/Background.cpp
+@@ -87,6 +87,16 @@
          RASSERT(false, "Missing propperty for CBackground: {}", e.what()); //
      }
  
@@ -522,7 +582,7 @@
      isScreenshot = path == "screenshot";
  
      viewport     = pOutput->getViewport();
-@@ -273,8 +283,10 @@
+@@ -288,21 +298,30 @@
      } else
          videoLock.unlock();
      if (videoTex) {
@@ -535,9 +595,47 @@
          return false;
      }
  
-@@ -310,7 +322,9 @@
++    // GOLEM: a background of the curtain or the card shows as much as its
++    // stage does, whatever it shows — never the picture of the screen taken
++    // for the fade (made while hidden, it would cover the curtain).
++    const bool STAGED = g_pHyprlock->stagesEnabled() && m_show != "always";
++    CHyprColor faded  = color;
++    faded.a *= data.opacity;
++
+     if (asset && asset->m_iType == TEXTURE_INVALID) {
+         g_asyncResourceManager->unload(asset);
+         resourceID = 0;
+-        renderRect(color);
++        renderRect(faded);
+         return false;
+     }
+ 
+     if (!asset || resourceID == 0) {
+         // fade in/out with a solid color
+-        if (data.opacity < 1.0 && scAsset) {
++        if (data.opacity < 1.0 && scAsset && !STAGED) {
+             const auto& SCTEX    = getScAssetTex();
+             const auto  SCTEXBOX = getScaledBoxForTextureSize(SCTEX.m_vSize, viewport);
+             g_pRenderer->renderTexture(SCTEXBOX, SCTEX, 1, 0, HYPRUTILS_TRANSFORM_FLIPPED_180);
+@@ -312,20 +331,22 @@
+             return true;
+         }
+ 
+-        renderRect(color);
++        renderRect(faded);
+         return !asset && resourceID > 0; // resource not ready
+     }
+ 
+     const auto& TEX    = getPrimaryAssetTex();
+     const auto  TEXBOX = getScaledBoxForTextureSize(TEX.m_vSize, viewport);
+-    if (data.opacity < 1.0 && scAsset) {
++    if (data.opacity < 1.0 && scAsset && !STAGED) {
+         const auto& SCTEX = getScAssetTex();
+         g_pRenderer->renderTextureMix(TEXBOX, SCTEX, TEX, 1.0, data.opacity, 0);
+     } else if (crossFadeProgress->isBeingAnimated()) {
          const auto& PENDINGTEX = getPendingAssetTex();
-         g_pRenderer->renderTextureMix(TEXBOX, TEX, PENDINGTEX, 1.0, crossFadeProgress->value(), 0);
+-        g_pRenderer->renderTextureMix(TEXBOX, TEX, PENDINGTEX, 1.0, crossFadeProgress->value(), 0);
++        g_pRenderer->renderTextureMix(TEXBOX, TEX, PENDINGTEX, STAGED ? data.opacity : 1.0F, crossFadeProgress->value(), 0);
      } else
 -        g_pRenderer->renderTexture(TEXBOX, TEX, 1, 0);
 +        // GOLEM: as much as its screen shows (stages: the desktop behind the
@@ -546,7 +644,15 @@
  
      return crossFadeProgress->isBeingAnimated() || data.opacity < 1.0;
  }
-@@ -743,3 +757,8 @@
+@@ -339,6 +360,7 @@
+         g_asyncResourceManager->unload(newAsset);
+         Log::logger->log(Log::ERR, "New background asset has an invalid texture!");
+     } else {
++        m_bWarmed    = false; // GOLEM: made again while hidden (its blur)
+         pendingAsset = newAsset;
+         crossFadeProgress->setValueAndWarp(0);
+         *crossFadeProgress = 1.0;
+@@ -908,3 +930,8 @@
              nullptr);
      }
  }
@@ -555,8 +661,8 @@
 +bool CBackground::warmReady() const {
 +    return asset != nullptr || resourceID == 0 || videoTex != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
 +}
---- a/src/renderer/widgets/Background.hpp	2026-11-28 18:22:00.431719759 +0000
-+++ b/src/renderer/widgets/Background.hpp	2026-11-28 18:22:00.439254765 +0000
+--- a/src/renderer/widgets/Background.hpp
++++ b/src/renderer/widgets/Background.hpp
 @@ -31,6 +31,7 @@
  
      virtual void    configure(const std::unordered_map<std::string, std::any>& props, const SP<COutput>& pOutput);
@@ -565,8 +671,8 @@
      virtual void    onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
  
      void            reset(); // Unload assets, remove timers, etc.
---- a/src/renderer/widgets/Label.cpp	2026-11-28 18:22:00.431828754 +0000
-+++ b/src/renderer/widgets/Label.cpp	2026-11-28 18:22:00.439275744 +0000
+--- a/src/renderer/widgets/Label.cpp
++++ b/src/renderer/widgets/Label.cpp
 @@ -143,7 +143,7 @@
      shadow.draw(data);
  
@@ -593,9 +699,9 @@
 +bool CLabel::warmReady() const {
 +    return asset != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
 +}
---- a/src/renderer/widgets/Label.hpp	2026-11-28 18:22:00.431850743 +0000
-+++ b/src/renderer/widgets/Label.hpp	2026-11-28 18:22:00.439296851 +0000
-@@ -22,6 +22,7 @@
+--- a/src/renderer/widgets/Label.hpp
++++ b/src/renderer/widgets/Label.hpp
+@@ -22,10 +22,14 @@
  
      virtual void configure(const std::unordered_map<std::string, std::any>& prop, const SP<COutput>& pOutput);
      virtual bool draw(const SRenderData& data);
@@ -603,9 +709,25 @@
      virtual void onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
  
      virtual CBox getBoundingBoxWl() const;
---- a/src/renderer/widgets/Shape.cpp	2026-11-28 18:22:00.431953823 +0000
-+++ b/src/renderer/widgets/Shape.cpp	2026-11-28 19:54:59.035990897 +0000
-@@ -83,6 +83,11 @@
+     virtual void onClick(uint32_t button, bool down, const Vector2D& pos);
++    virtual bool clickable() const {
++        return !onclickCommand.empty();
++    }
+     virtual void onHover(const Vector2D& pos);
+ 
+     void         reset();
+--- a/src/renderer/widgets/Shape.cpp
++++ b/src/renderer/widgets/Shape.cpp
+@@ -36,6 +36,8 @@
+ 
+     angle = angle * M_PI / 180.0;
+ 
++    m_bCoversScreen = size.x >= viewport.x && size.y >= viewport.y;
++
+     const Vector2D VBORDER  = {border, border};
+     const Vector2D REALSIZE = size + VBORDER * 2.0;
+     const Vector2D OFFSET   = angle == 0 ? Vector2D{0.0, 0.0} : Vector2D{1.0, 1.0};
+@@ -83,6 +85,11 @@
          Log::logger->log(Log::INFO, "round: {}, borderround: {}", ROUND, BORDERROUND);
  
          shapeFB.alloc(borderBox.width + (borderBox.x * 2.0), borderBox.height + (borderBox.y * 2.0), true);
@@ -617,7 +739,7 @@
          g_pRenderer->pushFb(shapeFB.m_iFb);
          glClearColor(0.0, 0.0, 0.0, 0.0);
          glClear(GL_COLOR_BUFFER_BIT);
-@@ -92,10 +97,11 @@
+@@ -92,10 +99,11 @@
  
          g_pRenderer->renderRect(shapeBox, color, ROUND);
          g_pRenderer->popFb();
@@ -630,8 +752,23 @@
  
      texbox.round();
      texbox.rot = angle;
---- a/src/renderer/widgets/Image.cpp	2026-11-28 18:22:00.431785826 +0000
-+++ b/src/renderer/widgets/Image.cpp	2026-11-28 19:54:59.036132396 +0000
+--- a/src/renderer/widgets/Shape.hpp
++++ b/src/renderer/widgets/Shape.hpp
+@@ -22,6 +22,12 @@
+ 
+     virtual CBox getBoundingBoxWl() const;
+     virtual void onClick(uint32_t button, bool down, const Vector2D& pos);
++    virtual bool clickable() const {
++        return !onclickCommand.empty();
++    }
++    virtual bool shadowAtDesignSize() const {
++        return !xray;
++    }
+     virtual void onHover(const Vector2D& pos);
+ 
+   private:
+--- a/src/renderer/widgets/Image.cpp
++++ b/src/renderer/widgets/Image.cpp
 @@ -175,6 +175,11 @@
          const int      BORDERROUND = roundingForBorderBox(borderBox, rounding, border);
  
@@ -678,9 +815,9 @@
 +bool CImage::warmReady() const {
 +    return asset != nullptr || g_asyncResourceManager->getAssetByID(resourceID) != nullptr;
 +}
---- a/src/renderer/widgets/Image.hpp	2026-11-28 18:22:00.431808913 +0000
-+++ b/src/renderer/widgets/Image.hpp	2026-11-28 18:22:00.439357657 +0000
-@@ -24,6 +24,7 @@
+--- a/src/renderer/widgets/Image.hpp
++++ b/src/renderer/widgets/Image.hpp
+@@ -24,10 +24,14 @@
  
      virtual void configure(const std::unordered_map<std::string, std::any>& props, const SP<COutput>& pOutput);
      virtual bool draw(const SRenderData& data);
@@ -688,8 +825,15 @@
      virtual void onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
  
      virtual CBox getBoundingBoxWl() const;
---- a/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 18:22:00.431870721 +0000
-+++ b/src/renderer/widgets/PasswordInputField.cpp	2026-11-28 18:22:00.439376914 +0000
+     virtual void onClick(uint32_t button, bool down, const Vector2D& pos);
++    virtual bool clickable() const {
++        return !onclickCommand.empty();
++    }
+     virtual void onHover(const Vector2D& pos);
+ 
+     void         reset();
+--- a/src/renderer/widgets/PasswordInputField.cpp
++++ b/src/renderer/widgets/PasswordInputField.cpp
 @@ -60,6 +60,7 @@
          colorConfig.both         = CGradientValueData::fromAnyPv(props.at("bothlock_color"));
          colorConfig.caps         = CGradientValueData::fromAnyPv(props.at("capslock_color"));
@@ -719,9 +863,19 @@
  
      if (checkWaiting)
          targetGrad = colorConfig.check;
---- a/src/renderer/widgets/PasswordInputField.hpp	2026-11-28 18:22:00.431895874 +0000
-+++ b/src/renderer/widgets/PasswordInputField.hpp	2026-11-28 18:22:00.439400760 +0000
-@@ -102,6 +102,7 @@
+--- a/src/renderer/widgets/PasswordInputField.hpp
++++ b/src/renderer/widgets/PasswordInputField.hpp
+@@ -28,6 +28,9 @@
+ 
+     virtual void onHover(const Vector2D& pos);
+     virtual CBox getBoundingBoxWl() const;
++    virtual bool shadowAtDesignSize() const {
++        return false;
++    }
+ 
+     void         reset();
+     void         onFadeOutTimer();
+@@ -102,6 +105,7 @@
          CGradientValueData* check = nullptr;
          CGradientValueData* caps  = nullptr;
          CGradientValueData* num   = nullptr;
@@ -729,8 +883,8 @@
          CGradientValueData* both  = nullptr;
  
          CHyprColor          hiddenBase;
---- a/src/renderer/widgets/Shadowable.cpp	2026-11-28 18:22:00.431915611 +0000
-+++ b/src/renderer/widgets/Shadowable.cpp	2026-11-28 19:54:22.166333793 +0000
+--- a/src/renderer/widgets/Shadowable.cpp
++++ b/src/renderer/widgets/Shadowable.cpp
 @@ -1,6 +1,8 @@
  #include "Shadowable.hpp"
  #include "../Renderer.hpp"
@@ -749,7 +903,7 @@
 +    // words in it are the size they were drawn for. At the screen's size, a
 +    // 3200×2000 one, the dozen shadows made as the lock comes up held the
 +    // moving background still for half a second (Max, 2026-11-28).
-+    const double   F     = std::max(1.0, WIDGET->m_fGolemScale);
++    const double   F     = WIDGET->shadowAtDesignSize() ? std::max(1.0, WIDGET->m_fGolemScale) : 1.0;
 +    const Vector2D SMALL = {std::max(1.0, std::ceil(viewport.x / F)), std::max(1.0, std::ceil(viewport.y / F))};
      if (!shadowFB.isAllocated())
 -        shadowFB.alloc(viewport.x, viewport.y, true);

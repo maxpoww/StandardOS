@@ -27,8 +27,10 @@
 # hypridle's journal ("Wayland session got locked"/"unlocked") is the witness
 # where it was not restarted (one started again misses the first word).
 #
-# Run by hand before a merge that touches the lock screen:
-#   nix build .#lock-test -L
+# Run by hand before a merge that touches the lock screen, with its look's
+# edges (screens plugged in while locked, the film's player killed, a still
+# lock that rests: updates/lock-edge-test.nix):
+#   nix build .#lock-test .#lock-edge-test -L
 { pkgs, modules, specialArgs }:
 
 pkgs.testers.runNixOSTest {
