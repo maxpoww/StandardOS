@@ -15,7 +15,7 @@ Typing in Controls filters the tiles by name and by what people call them (*wifi
 
 Most daily switches do not need Controls at all. The gear's box has:
 
-- **Sound and screen:** volume (click its symbol to mute) with the output to play through, the equalizer, brightness (with *Auto* where the computer has a light sensor), and the microphone.
+- **Sound and screen:** volume (click its symbol to mute) with the output to play through, the equalizer, brightness (with *Auto* where the computer has a light sensor), and the microphone. While AirPods play, a row under the output shows their noise control and batteries; see [AirPods](#guide-controls--airpods).
 - **Modes:** night light, dark mode, do not disturb, airplane mode, keep awake, floating windows, power mode.
 - **At the bottom:** a sleep timer (it hibernates after the minutes you say, and warns you a minute before), Lock, and Power.
 
@@ -56,6 +56,21 @@ Most daily switches do not need Controls at all. The gear's box has:
 | **Printers** | Printers and scanners: options, prints waiting, test page, adding one by its address. See [Printers and scanners](#guide-printing). |
 
 **Bluetooth headphones and speakers:** put them in pairing mode and open **Controls → Bluetooth**: while the page is open the computer looks for devices and other devices can see it (it stops looking after 30 seconds — *Search again* — and stops being visible when the page closes; while headphones or a speaker are connected it does not look by itself, so their sound is not interrupted, and *Search again* looks). Click them in the *Nearby* list. A device that starts pairing from its own side (a phone, a keyboard) is asked about first, even with this page closed: the page comes up with "wants to pair with this computer", and it pairs only once you click Pair. Nothing pairs or connects behind your back. Bluetooth turned off stays off, even after a restart. Headphones and speakers take the sound the moment they connect; nothing pops up, the sound moving is the sign, and the gear box's output list sends it anywhere else. When they leave — back in their case, switched off, out of range — the music keeps playing where it was playing before (a speaker still connected, else the computer's own); nothing pauses unless you pause it. After a sleep, at login, or when Bluetooth is turned back on, Standard reconnects the headphones and speakers that were connected when you left (never a phone or a computer; turn *Connect automatically* off on a device to stop it). During a call the computer's own microphone stays in use, so the music keeps its quality; pick the headphones' microphone in the gear box when you want it. The one notice is a headset's battery at 10 %, once a charge.
+
+### AirPods
+
+StandardOS talks to AirPods the way an Apple computer does, so the things you would set on an iPhone are here too. Nothing needs installing: pair them in **Controls → Bluetooth** as any headphones.
+
+While the sound plays through your AirPods, the gear box shows a row under the output with the noise control in use and the batteries (*Left 92% · Right 100% · Case 60%*). Click it for the AirPods' page:
+
+- **Batteries:** each AirPod's, and whether it is charging, in your ear, out of it or in the case; the case's when the AirPods report it.
+- **Noise control:** *Off*, *Noise cancelling*, *Transparency* or *Adaptive*. With *Adaptive* a slider sets how much noise it takes out, from 0 to 100. A long press on an AirPod's stem changes the mode as always, and the page follows it. With both AirPods in the case the mode may not change: choose it once they are in your ears.
+- **Conversation awareness:** when you start speaking, the AirPods let voices in and StandardOS lowers what is playing; when you stop, the sound comes back to exactly where it was.
+- **Personalized volume:** the AirPods set the volume by what is around you.
+- **Noise cancelling with one AirPod:** noise cancelling also with only one in.
+- **Firmware:** the AirPods' own software version, at the bottom.
+
+A change is made in the AirPods themselves. Everything here stays between the computer and the AirPods. Tested with AirPods Pro 2; other AirPods and Beats may show fewer settings.
 
 ### Power
 

@@ -66,6 +66,23 @@ The dock is a single program, `waverunner`, running as your user service (`syste
 
 On weak computers (light effects, or less than 6 GB of memory) the system builds the dock with smaller icon tiles, a quarter of the memory per icon; with light effects, the dock's glass is also denser, since nothing blurs behind it.
 
+### AirPods, inside
+
+AirPods speak Apple's accessory protocol, AAP, on a Bluetooth L2CAP channel of its own (PSM `0x1001`, sequenced packets) beside the music and the calls. The dock opens one to each Apple headset (vendor `004C` in BlueZ's `Modalias`) that BlueZ reports as connected, as your user (no root, no service), and never to one that is not: a connect to a device that is away would page it and pull it from your phone. It waits 2 s after the link comes (out of the way of the music link's own setup), tries again after 2, 3, 5, 8 and 13 s while the device stays connected, and waits 6 s after a channel that broke, long enough for BlueZ to say the device left. Closing the channel never disconnects the device. The thread sleeps until the AirPods say something or you change something: nothing at rest.
+
+| Packet (opcode) | What it is |
+|---|---|
+| handshake, `0x4d` host features, `0x0f` notifications | sent at the start; nothing answers before the handshake |
+| `0x04` | battery: each bud and the case, level and charging; the bud named first carries the link |
+| `0x06` | where each bud is: in an ear, out, in the case |
+| `0x09` | a setting, both ways: `0x0d` noise control (1 off, 2 cancelling, 3 transparency, 4 adaptive), `0x28` conversation awareness, `0x26` personalized volume, `0x1b` noise cancelling with one AirPod, `0x2e` Adaptive's strength (0–100) |
+| `0x4b` | conversation awareness's level while you speak (1–2 speaking … 8–9 normal) |
+| `0x1d` | name and firmware (the serial numbers in it are never kept) |
+
+The AirPods apply every setting they are sent but echo only the noise control mode, so a setting sent is taken as done and anything they say later wins; they report everything again when a new channel opens. Don't open a second channel to them while the dock holds one: on 29 November one seemed to make the link drop. Conversation awareness's lowering is done by the dock with `wpctl` on the default output, and only while that output is these AirPods (`bluez_output.<address>`): 25 % of the volume while you speak, rising back in steps, then the exact volume it had, which is also put back if the channel ends meanwhile.
+
+The log (`journalctl --user -u waverunner`) says `channel open`, each value the AirPods report (once), the first battery report and each setting sent. `waverunner-ctl debug-gear pods <hex id> <value>` sends one setting as the page would (`debug-gear pods 0d 3` = Transparency). The protocol's facts come from the LibrePods project's notes; the code is Standard's own (`crates/daemon/src/airpods.rs`).
+
 ### Installing an app, inside
 
 When you install an app from the dock, nothing runs as root in your session. The dock writes the app's name to `~/.config/waverunner/packages.list`; a root service watching that file (`waverunner-apply`) reads it as plain data, accepts only valid package names, builds the new system in a copy only root can read, switches to it, and only then records the app in `/etc/nixos/machine/apps.list`. A failed download is retried (up to six times); a failure ends in a notice, *"Golem couldn't install the app"*, with the reason.
