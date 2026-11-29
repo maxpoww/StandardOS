@@ -117,8 +117,12 @@ let
     (ex "pipewire on, pulseaudio off" (c.services.pipewire.enable && !c.services.pulseaudio.enable))
     (ex "pipewire pulse + alsa shims" (c.services.pipewire.pulse.enable && c.services.pipewire.alsa.enable))
     (ex "rtkit on (realtime audio)" c.security.rtkit.enable)
-    # bluetooth: these fixtures have a radio → blueman + bluez on
-    (ex "bluetooth on (census hasBluetooth)" (c.hardware.bluetooth.enable && c.services.blueman.enable))
+    # bluetooth: these fixtures have a radio → bluez on, and the dock's page is
+    # the one Bluetooth place (round 2's Q7: no Blueman)
+    (ex "bluetooth on (census hasBluetooth)" c.hardware.bluetooth.enable)
+    (ex "one Bluetooth place: Blueman is not part of Standard" (!c.services.blueman.enable))
+    (ex "a re-pairing device is asked, not refused (JustWorksRepairing = confirm)"
+      (c.hardware.bluetooth.settings.General.JustWorksRepairing or null == "confirm"))
     (ex "home-manager activates only when something changed (desktop/home-boot: no 13 s re-link on every HDD boot)" (lib.hasInfix "golem-home-needs-activation" (c.systemd.services."home-manager-${c.standard.owner}".serviceConfig.ExecCondition or "")))
     (ex "an update waiting 2+ days for a restart is announced (desktop/update-notice: autoupdate stages for the next boot; laptops that only sleep never boot)" (c.systemd.user.timers ? golem-update-notice && c.systemd.user.services ? golem-update-notice))
     (ex "a desktop crash loop goes back to the previous version, never Hyprland's safe mode (desktop/crash-recovery: last-resort config, golem-rollback, polkit for the owner)" (c.environment.etc ? "golem/last-resort.lua" && c.systemd.services ? golem-rollback && lib.hasInfix "golem-rollback.service" c.security.polkit.extraConfig))
@@ -499,6 +503,8 @@ let
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.follow" == "required"))
         (ex "nothing searches for Bluetooth devices in the background (KDE Connect over Wi-Fi only)"
           (c.home-manager.users.${owner}.home.activation ? kdeconnectWifiOnly))
+        (ex "an update never restarts WirePlumber under the music (it applies at the next login)"
+          (c.systemd.user.services.wireplumber.restartIfChanged == false))
         (ex "a headset is shown at its music link (WirePlumber's PipeWire carries pipewire-music-first.patch)"
           (lib.any (d: lib.any (p: lib.hasSuffix "pipewire-music-first.patch" (toString p)) (d.patches or [ ]))
              (c.services.pipewire.wireplumber.package.buildInputs or [ ])))

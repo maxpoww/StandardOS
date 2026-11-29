@@ -36,7 +36,7 @@ let
       name = "floor"; # no detection ran: everything at safe defaults
       facts = { };
       expect = cfg: [
-        (ex "bluetooth stays on (conservatism)" cfg.services.blueman.enable)
+        (ex "bluetooth stays on (conservatism)" cfg.hardware.bluetooth.enable)
         (ex "no nvidia driver" (!(lib.elem "nvidia" cfg.services.xserver.videoDrivers)))
         (ex "no laptop power stack" (!cfg.services.power-profiles-daemon.enable))
         (ex "historical memory policy (sw 10 / vcp 10)"
@@ -59,7 +59,7 @@ let
         (ex "4GB tier: small writeback bursts" (cfg.boot.kernel.sysctl."vm.dirty_bytes" == 209715200 && cfg.boot.kernel.sysctl."vm.dirty_ratio" == null))
         (ex "zram present: page-cluster 0" (cfg.boot.kernel.sysctl."vm.page-cluster" == 0))
         (ex "intel microcode on" cfg.hardware.cpu.intel.updateMicrocode)
-        (ex "bluetooth stack on" cfg.services.blueman.enable)
+        (ex "bluetooth stack on" cfg.hardware.bluetooth.enable)
         (ex "laptop power stack on" cfg.services.power-profiles-daemon.enable)
         (ex "intel laptop: thermald on" cfg.services.thermald.enable)
         (ex "4GB tier: one build job" (cfg.nix.settings.max-jobs == 1))
@@ -72,7 +72,7 @@ let
       name = "fixture-qemu-virtio"; # lab row 0
       facts = ../../Installer/preinstall/fixtures/qemu-virtio/facts.nix;
       expect = cfg: [
-        (ex "confident no-radio drops bluez" (!cfg.services.blueman.enable && !cfg.hardware.bluetooth.enable))
+        (ex "confident no-radio drops bluez" (!cfg.hardware.bluetooth.enable))
         (ex "unknown chassis: no laptop stack" (!cfg.services.power-profiles-daemon.enable))
         (ex "no nvidia driver" (!(lib.elem "nvidia" cfg.services.xserver.videoDrivers)))
       ];
@@ -161,7 +161,7 @@ let
           (cfg.boot.resumeDevice == "/dev/disk/by-label/swap"))
         (ex "laptop + swap: lid suspends-then-hibernates"
           (cfg.services.logind.settings.Login.HandleLidSwitch == "suspend-then-hibernate"))
-        (ex "hasBluetooth → bluez/blueman on" cfg.services.blueman.enable)
+        (ex "hasBluetooth → bluez on" cfg.hardware.bluetooth.enable)
         (ex "239 DPI panel: generated eDP scale rule at 1.6"
           (lib.hasInfix "panel_scale = 1.6,"
             cfg.home-manager.users.${cfg.standard.owner}.standard.home.hyprFacts))
@@ -238,7 +238,7 @@ let
       name = "no-bluetooth";
       facts.standard.hardware = { hasBluetooth = false; };
       expect = cfg: [
-        (ex "bluez and blueman dropped" (!cfg.services.blueman.enable && !cfg.hardware.bluetooth.enable))
+        (ex "bluez dropped" (!cfg.hardware.bluetooth.enable))
       ];
     }
     {

@@ -1,14 +1,16 @@
 # desktop/bluetooth — stage 1. Ported verbatim from system/bluetooth.nix:
 # rides the census (standard.hardware.hasBluetooth) — a machine confidently
-# detected with no radio drops bluez + blueman entirely; undetected defaults to
-# true (the conservatism rule). blueman is a desktop concern, hence stage 1 (the
-# minimal base carries no Bluetooth UI).
+# detected with no radio drops bluez entirely; undetected defaults to true
+# (the conservatism rule).
+#
+# ONE BLUETOOTH PLACE (the study "Bluetooth in Standard: round 2", Q7,
+# 2026-11-29): Blueman is no longer part of Standard — the dock's Bluetooth
+# page does what it did. Whoever installs it as an app keeps it; its applet
+# still never starts with the session (below).
 { config, lib, ... }:
 
 {
   config = lib.mkIf config.standard.hardware.hasBluetooth {
-    services.blueman.enable = true;
-
     # Blueman stays installed (its manager window is there for whoever wants
     # it) but its applet no longer starts with the session. The applet
     # registers BlueZ's pairing agent and its file-transfer agent the moment
@@ -25,9 +27,14 @@
 
     # The computer is visible to other devices only while its Bluetooth page
     # is open (the dock turns it on there and off again, at most 3 min).
-    # JustWorksRepairing stays BlueZ's "never": the dock's agent says yes to
-    # a pairing that needs no number, so "confirm" would have let any device
-    # re-pair under a known one's address without a word.
+    # JustWorksRepairing "confirm" (round 1's G4, safe since round 2's R1): a
+    # known device that re-pairs (a reset headset) is ASKED through the dock's
+    # agent, which takes it only with the Bluetooth page open and the owner's
+    # yes; "never" had refused every re-pair outright.
+    #
+    # Bluetooth switched off STAYS off across restarts: the dock blocks the
+    # radio (rfkill), systemd keeps the block and BlueZ never powers a
+    # blocked adapter — AutoEnable below only powers one that is free.
     hardware.bluetooth = {
       enable = true;
       powerOnBoot = true;
@@ -37,6 +44,7 @@
           Experimental = true;
           FastConnectable = true;
           DiscoverableTimeout = 180;
+          JustWorksRepairing = "confirm";
         };
         Policy = {
           AutoEnable = true;

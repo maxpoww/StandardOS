@@ -31,6 +31,13 @@ in
 {
   services.pipewire.wireplumber.package = pkgs.wireplumber.override { pipewire = pipewireMusicFirst; };
 
+  # A Golem update never restarts WirePlumber under the music (the round-2
+  # study's R2): a restart dropped Bluetooth speakers as "disconnected here"
+  # (the JBL, 2026-11-29 01:24) and cut whatever played. New sound settings
+  # take effect at the next login; a sound fix that cannot wait says so in its
+  # own commit and restarts it by hand.
+  systemd.user.services.wireplumber.restartIfChanged = false;
+
   services.pipewire.wireplumber.extraScripts."golem/follow.lua" = builtins.readFile ./follow.lua;
 
   services.pipewire.wireplumber.extraConfig."62-golem-follow" = {

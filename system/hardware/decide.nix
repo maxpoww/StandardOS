@@ -179,7 +179,7 @@ lib.filter (s: s != null) [
 
   (section "bluetooth" [
     (row "radio" (yesno facts.hasBluetooth))
-    (row "stack" (if cfg.hardware.bluetooth.enable then "bluez, blueman" else "not installed"))
+    (row "stack" (if cfg.hardware.bluetooth.enable then "bluez" else "not installed"))
   ])
 
   (section "power" [

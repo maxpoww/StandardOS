@@ -38,7 +38,7 @@ the result in `/var/log/golem-audit/summary.txt`.
 | video driver, open kmod, driver branch, PRIME offload | `gpu` + `nvidiaGen` + both bus ids |
 | VA-API driver (`iHD` vs `i965`) | `intelLegacy` |
 | CPU microcode | `cpuVendor` |
-| bluez + blueman | `hasBluetooth` |
+| bluez | `hasBluetooth` |
 | upower + power-profiles-daemon | `chassis = laptop` |
 | thermald | `chassis = laptop` **and** `cpuVendor = intel` |
 | guest tools (qemu/vmware/vbox/hyperv) | `vmGuest` |
