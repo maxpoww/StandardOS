@@ -42,6 +42,8 @@ in
   # Two outputs at once (both.lua): the dock asks through the default
   # metadata's golem.both; the round-2 study's I1.
   services.pipewire.wireplumber.extraScripts."golem/both.lua" = builtins.readFile ./both.lua;
+  # Calls on the headphones' mic (calls.lua): the round-2 study's I5.
+  services.pipewire.wireplumber.extraScripts."golem/calls.lua" = builtins.readFile ./calls.lua;
 
   services.pipewire.wireplumber.extraConfig."62-golem-follow" = {
     "wireplumber.components" = [
@@ -55,11 +57,17 @@ in
         type = "script/lua";
         provides = "golem.both";
       }
+      {
+        name = "golem/calls.lua";
+        type = "script/lua";
+        provides = "golem.calls";
+      }
     ];
     # "required": an "optional" component nothing wants never loads (0.5.14)
     "wireplumber.profiles".main = {
       "golem.follow" = "required";
       "golem.both" = "required";
+      "golem.calls" = "required";
     };
   };
 

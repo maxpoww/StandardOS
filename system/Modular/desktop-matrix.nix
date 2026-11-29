@@ -507,6 +507,9 @@ let
           (c.services.pipewire.wireplumber.extraScripts ? "golem/both.lua"
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.both" == "required"
            && c.services.pipewire.wireplumber.extraConfig ? "63-golem-both-context"))
+        (ex "a call uses the headphones' mic (golem/calls.lua required)"
+          (c.services.pipewire.wireplumber.extraScripts ? "golem/calls.lua"
+           && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.calls" == "required"))
         (ex "an update never restarts WirePlumber under the music (it applies at the next login)"
           (c.systemd.user.services.wireplumber.restartIfChanged == false))
         (ex "a headset is shown at its music link (WirePlumber's PipeWire carries pipewire-music-first.patch)"
