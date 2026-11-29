@@ -260,9 +260,15 @@ let
     { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
     { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
     { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
-    # always — the network and the battery top left (Max, 2026-11-28: "move
-    # battery and wifi to the left"), Sleep bottom right.
-    { text = "file[update:5000] ${feedPart "status"}"; font_size = 14; position = "28, -18"; halign = "left"; valign = "top"; }
+    # always — THE BANNER (Max, 2026-11-29: "the banner as on the system but
+    # on the lockscreen… the pills of the wifi (if connected), baterry, and BT
+    # (if connected)"): the system's top strip (a shape, below) and at its left,
+    # where the gear's readings come out on the system, their one pill: the
+    # network, the battery, Bluetooth, each symbol in how it stands
+    # (golem-lock-feed's "status"); its glow the bar's. Sleep bottom right.
+    { text = "file[update:5000] ${feedPart "status"}"; font_size = 12; position = "6, -3"; halign = "left"; valign = "top";
+      pill_color = "$golem_pill"; pill_height = 22; pill_pad = 11;
+      shadow_passes = 1; shadow_size = 3; shadow_color = "$golem_pill_glow"; shadow_boost = 1.0; }
     # (Sleep, not restart: a restart from here would end the owner's open work.)
     { text = "<span font_family='${icons}'>󰤄</span>  $golem_sleep"; font_size = 13; position = "-28, 22"; halign = "right"; valign = "bottom"; onclick = "systemctl suspend"; }
   ];
@@ -808,6 +814,12 @@ let
     # writes them), and its corners (0 with every corner square).
     "$golem_glass" = "rgba(ffffff14)";
     "$golem_glass_edge" = "rgba(ffffff2e)";
+    # The banner's: its strip (the system bar's over a wallpaper, black at
+    # 10 %), a pill's ground (the bar's resting wash, white at 11 %) and its
+    # soft glow (the bar's neumorph, white at 11 %) — options.rs.
+    "$golem_banner" = "rgba(0000001a)";
+    "$golem_pill" = "rgba(ffffff1c)";
+    "$golem_pill_glow" = "rgba(ffffff1c)";
     "$golem_glass_rounding" = "28";
     "$golem_field_fill" = "rgba(0000002e)";
     "$golem_field_edge" = "rgba(ffffff38)";
@@ -915,6 +927,8 @@ let
       }
     ];
     shape = lockSettings.shape ++ [
+      # The banner's strip, the system bar's height on a 1440×900 screen.
+      { monitor = ""; size = "100%, 28"; position = "0, 0"; color = "$golem_banner"; halign = "center"; valign = "top"; zindex = -1; }
       # The card's ground a little dimmer, whatever is under it.
       { monitor = ""; show = "auth"; size = "100%, 100%"; position = "0, 0"; color = "rgba(00000020)"; halign = "center"; valign = "center"; zindex = -1; }
       # THE CARD: GLASS (Max, 2026-11-27, "2, the glass, with rise"; lab

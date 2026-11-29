@@ -17,7 +17,9 @@
 #      curtain or the card, each its own, half to a fifth more —
 #      never typed, the film playing on, kept for the next lock; a kept size
 #      not made by the lock is only ever one of its steps; the card's words
-#      all still there after its size changed fast.
+#      all still there after its size changed fast;
+#   7. the banner: the system's strip and its pill (the network, the battery
+#      and its figure, Bluetooth only while connected).
 #
 # Run by hand before a merge that touches the lock screen's look:
 #   nix build .#lock-edge-test -L
@@ -415,6 +417,27 @@ pkgs.testers.runNixOSTest {
           assert "curtain" not in machine.succeed("grep -a design_height " + lock_log), "a broken size file was taken"
           unlock()
           machine.succeed("rm -f " + zoomfile + " " + cardfile)
+
+      with subtest("the banner: the system's strip and its pill — the network, the battery and its figure; Bluetooth only while connected"):
+          # (A battery for the VM: the kernel's test one, 50 %, discharging.)
+          machine.succeed("modprobe test_power")
+          super_l()
+          machine.wait_until_succeeds("grep -q '50%' " + run + "/lock/status", timeout=20)
+          status = machine.succeed("cat " + run + "/lock/status")
+          print("the banner's pill:", status)
+          assert "\U000F0200" in status, "no cable in the pill"
+          assert "\uf242" in status and " 50%" in status, "no half-full battery and its figure"
+          assert "\U000F00B1" not in status, "Bluetooth shown with nothing connected"
+          machine.sleep(6)
+          w, h, px = shot(first)
+          def mean(x0, x1, y0, y1):
+              v = [px[(y * w + x) * 3 + c] for y in range(y0, y1) for x in range(x0, x1) for c in range(3)]
+              return sum(v) / len(v)
+          pill, bare = mean(8, 20, 6, 20), mean(400, 412, 6, 20)
+          print("the banner, the pill's ground against the bare strip:", pill, bare)
+          assert pill > bare + 4, ("no pill drawn", pill, bare)
+          unlock()
+          machine.succeed("rmmod test_power")
 
       with subtest("a lock screen of still things rests: it draws nothing while nothing changes"):
           machine.succeed("echo iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mN4JidHEmIY1TCqYfhqAAD1FCIQPrrBgQAAAABJRU5ErkJggg== | base64 -d > /home/${owner}/wall.png && chown ${owner} /home/${owner}/wall.png")

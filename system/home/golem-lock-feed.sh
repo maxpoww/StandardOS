@@ -10,7 +10,8 @@
 #
 #   date      the day, in the owner's language
 #   name      whose computer it is
-#   status    the network and the battery
+#   status    the banner's pill: the network (if up), the battery, Bluetooth
+#             (if connected), as the system's gear shows them
 #   caps      "Caps Lock is on", while it is
 #   media     what plays (title · artist); prev, play, next: its buttons' signs
 #   notes     the notifications that came while locked: app · count, never text
@@ -29,12 +30,19 @@ mkdir -p "$out" || exit 1
 conf="${XDG_STATE_HOME:-$HOME/.local/state}/golem/theme/hyprlock.conf"
 arrived=$run/notified
 icons="JetBrainsMono Nerd Font Propo"
+# (The bar's symbols come from the Mono cut, each scaled to its neighbours'
+# ink by the dock; here the proportional one, which draws them their own size.)
+nerd="JetBrainsMono Nerd Font Propo"
+ink_r=235 ink_g=235 ink_b=235         # (the lock's ink; the dock's palette below)
 
 caps_word="Caps Lock is on" media=1 notes=1 locale=
 if [ -r "$conf" ]; then
   while IFS= read -r line; do
     case $line in
       '$golem_caps = '*) caps_word=${line#*= } ;;
+      '$golem_ink = rgb('*)
+        IFS=', ' read -r r g b <<< "${line#*rgb(}"; b=${b%)*}
+        [[ $r$g$b =~ ^[0-9]+$ ]] && ink_r=$r ink_g=$g ink_b=$b ;;
       '$golem_lock_media = '*) media=${line#*= } ;;
       '$golem_lock_notes = '*) notes=${line#*= } ;;
       '$golem_locale = '*) locale=${line#*= } ;;
@@ -98,45 +106,82 @@ name() {
   put name "$x"
 }
 
-# --------------------------------------------------- the network, the battery
+# ----------------------------------- THE BANNER: the network, the battery, BT
+# (Max, 2026-11-29: "the banner as on the system but on the lockscreen… the
+# pills of the wifi (if connected), baterry, and BT (if connected)"). The
+# gear's readings as the system shows them (the dock's stats.rs): its symbols
+# from its icon font, each in the ink with 28 % of how it stands — blue
+# connected, green fine, yellow worth a look, red at the limit, the bar's own
+# colours and limits — and the battery's figure. What is not connected is not
+# there.
+tint() {   # $1 var · $2 symbol · $3 how it stands · $4 its size, % of the words'
+  # (Its own names: a local g would hide the caller's g that $1 names.)
+  local _r _g _b
+  case $3 in
+    blue) _r=0x4a _g=0xa3 _b=0xff ;;
+    green) _r=0x35 _g=0xd0 _b=0x6a ;;
+    yellow) _r=0xff _g=0xd2 _b=0x3f ;;
+    red) _r=0xff _g=0x5b _b=0x52 ;;
+    *) _r=$ink_r _g=$ink_g _b=$ink_b ;;
+  esac
+  printf -v "$1" "<span font_family='%s' size='%s%%' foreground='#%02x%02x%02x'>%s</span>" "$nerd" "$4" \
+    $(( (ink_r * 72 + _r * 28) / 100 )) $(( (ink_g * 72 + _g * 28) / 100 )) $(( (ink_b * 72 + _b * 28) / 100 )) "$2"
+}
 status() {
-  local n net= wired= wifi= q iface rest level bat= cap st b t s kind
+  local n st q iface rest pct= wired= wifi= cap b t s kind state g line= p
+  local -a pills=()
   for n in /sys/class/net/*; do
     [ -e "$n/device" ] || continue            # (the machine's own, not a bridge)
     read -r st < "$n/operstate" 2>/dev/null || continue
     if [ -d "$n/wireless" ]; then
-      wifi=${wifi:-down}
       [ "$st" = up ] || continue
-      level=4
+      wifi=1 pct=100
       while read -r iface st q rest; do
         [ "${iface%:}" = "${n##*/}" ] || continue
         q=${q%.}
-        level=$(( (q * 4 + 69) / 70 )); (( level < 1 )) && level=1; (( level > 4 )) && level=4
+        [[ $q =~ ^[0-9]+$ ]] && pct=$(( q * 100 / 70 ))
       done < /proc/net/wireless
-      wifi=$level
     elif [ "$st" = up ]; then
       wired=1
     fi
   done
-  if [ -n "$wired" ]; then sign net '󰈀'
-  elif [ "$wifi" = down ]; then sign net '󰤫'
+  # The link: the cable, else the Wi-Fi at its strength (yellow under 40 %).
+  if [ -n "$wired" ]; then
+    tint g $'\U000F0200' blue 125; pills+=("$g")
   elif [ -n "$wifi" ]; then
-    case $wifi in 1) sign net '󰤟' ;; 2) sign net '󰤢' ;; 3) sign net '󰤥' ;; *) sign net '󰤨' ;; esac
+    case $(( pct * 4 / 101 )) in 0) kind=$'\U000F091F' ;; 1) kind=$'\U000F0922' ;; 2) kind=$'\U000F0925' ;; *) kind=$'\U000F0928' ;; esac
+    state=blue; (( pct < 40 )) && state=yellow
+    tint g "$kind" "$state" 135; pills+=("$g")
   fi
+  # The battery: its level's symbol (green, yellow under 40 %, red under 15),
+  # the bolt while it charges (blue), and its figure.
   for b in /sys/class/power_supply/*; do
     read -r t < "$b/type" 2>/dev/null || continue
     [ "$t" = Battery ] || continue
     s=System; [ -r "$b/scope" ] && read -r s < "$b/scope"
     [ "$s" = Device ] && continue              # (a mouse's, a headset's)
     read -r cap < "$b/capacity" 2>/dev/null || continue
+    [[ $cap =~ ^[0-9]+$ ]] || continue
     read -r st < "$b/status" 2>/dev/null || st=
-    if (( cap >= 88 )); then kind=$''; elif (( cap >= 63 )); then kind=$''
-    elif (( cap >= 38 )); then kind=$''; elif (( cap >= 13 )); then kind=$''; else kind=$''; fi
-    sign bat "$kind"; bat+=" $cap%"
-    [ "$st" = Charging ] && { sign b ''; bat="$b $bat"; }
+    if [ "$st" = Charging ]; then
+      tint g $'' blue 120
+    else
+      case $(( cap * 5 / 101 )) in 0) kind=$'' ;; 1) kind=$'' ;; 2) kind=$'' ;; 3) kind=$'' ;; *) kind=$'' ;; esac
+      state=green; (( cap < 40 )) && state=yellow; (( cap < 15 )) && state=red
+      tint g "$kind" "$state" 135
+    fi
+    pills+=("$g $cap%")
     break
   done
-  put status "${net}${net:+${bat:+     }}${bat}"
+  # Bluetooth, while something is connected to it (the kernel's own: a link
+  # is an hciN:<handle> beside its adapter).
+  for b in /sys/class/bluetooth/hci*:*; do
+    [ -e "$b" ] || continue
+    tint g $'\U000F00B1' blue 125; pills+=("$g")
+    break
+  done
+  for p in "${pills[@]}"; do line+="${line:+  }$p"; done
+  put status "$line"
 }
 
 # --------------------------------------------------------------- Caps Lock

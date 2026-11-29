@@ -66,7 +66,18 @@
      m_config.addSpecialConfigValue("label", "position", LAYOUTCONFIG("0,0"));
      m_config.addSpecialConfigValue("label", "color", Hyprlang::INT{0xFFFFFFFF});
      m_config.addSpecialConfigValue("label", "font_size", Hyprlang::INT{16});
-@@ -409,6 +426,7 @@
+@@ -349,6 +366,10 @@
+     m_config.addSpecialConfigValue("label", "rotate", Hyprlang::FLOAT{0});
+     m_config.addSpecialConfigValue("label", "text_align", Hyprlang::STRING{""});
+     m_config.addSpecialConfigValue("label", "zindex", Hyprlang::INT{0});
++    // GOLEM: a pill behind its words (the system banner's, on the lock).
++    m_config.addSpecialConfigValue("label", "pill_color", Hyprlang::INT{0});
++    m_config.addSpecialConfigValue("label", "pill_height", Hyprlang::INT{0});
++    m_config.addSpecialConfigValue("label", "pill_pad", Hyprlang::INT{0});
+     SHADOWABLE("label");
+     CLICKABLE("label");
+ 
+@@ -409,6 +430,7 @@
              .type = "background",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("background", "monitor", k.c_str())),
              .values = {
@@ -74,7 +85,7 @@
                  {"path", m_config.getSpecialConfigValue("background", "path", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("background", "color", k.c_str())},
                  {"blur_size", m_config.getSpecialConfigValue("background", "blur_size", k.c_str())},
-@@ -436,6 +454,7 @@
+@@ -436,6 +458,7 @@
              .type = "shape",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("shape", "monitor", k.c_str())),
              .values = {
@@ -82,7 +93,7 @@
                  {"size", m_config.getSpecialConfigValue("shape", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("shape", "rounding", k.c_str())},
                  {"border_size", m_config.getSpecialConfigValue("shape", "border_size", k.c_str())},
-@@ -462,6 +481,7 @@
+@@ -462,6 +485,7 @@
              .type = "image",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("image", "monitor", k.c_str())),
              .values = {
@@ -90,7 +101,7 @@
                  {"path", m_config.getSpecialConfigValue("image", "path", k.c_str())},
                  {"size", m_config.getSpecialConfigValue("image", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("image", "rounding", k.c_str())},
-@@ -488,6 +508,7 @@
+@@ -488,6 +512,7 @@
              .type = "input-field",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("input-field", "monitor", k.c_str())),
              .values = {
@@ -98,7 +109,7 @@
                  {"size", m_config.getSpecialConfigValue("input-field", "size", k.c_str())},
                  {"inner_color", m_config.getSpecialConfigValue("input-field", "inner_color", k.c_str())},
                  {"outer_color", m_config.getSpecialConfigValue("input-field", "outer_color", k.c_str())},
-@@ -515,6 +536,7 @@
+@@ -515,6 +540,7 @@
                  {"capslock_color", m_config.getSpecialConfigValue("input-field", "capslock_color", k.c_str())},
                  {"numlock_color", m_config.getSpecialConfigValue("input-field", "numlock_color", k.c_str())},
                  {"bothlock_color", m_config.getSpecialConfigValue("input-field", "bothlock_color", k.c_str())},
@@ -106,7 +117,7 @@
                  {"invert_numlock", m_config.getSpecialConfigValue("input-field", "invert_numlock", k.c_str())},
                  {"swap_font_color", m_config.getSpecialConfigValue("input-field", "swap_font_color", k.c_str())},
                  {"zindex", m_config.getSpecialConfigValue("input-field", "zindex", k.c_str())},
-@@ -531,6 +553,7 @@
+@@ -531,6 +557,7 @@
              .type = "label",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("label", "monitor", k.c_str())),
              .values = {
@@ -114,6 +125,16 @@
                  {"position", m_config.getSpecialConfigValue("label", "position", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
+@@ -541,6 +568,9 @@
+                 {"rotate", m_config.getSpecialConfigValue("label", "rotate", k.c_str())},
+                 {"text_align", m_config.getSpecialConfigValue("label", "text_align", k.c_str())},
+                 {"zindex", m_config.getSpecialConfigValue("label", "zindex", k.c_str())},
++                {"pill_color", m_config.getSpecialConfigValue("label", "pill_color", k.c_str())},
++                {"pill_height", m_config.getSpecialConfigValue("label", "pill_height", k.c_str())},
++                {"pill_pad", m_config.getSpecialConfigValue("label", "pill_pad", k.c_str())},
+                 SHADOWABLE("label"),
+                 CLICKABLE("label"),
+             }
 --- a/src/renderer/widgets/IWidget.hpp
 +++ b/src/renderer/widgets/IWidget.hpp
 @@ -38,6 +38,46 @@
@@ -326,7 +347,7 @@
 +// configure reads them (they keep what they read, never the config).
 +// (`offX`/`offY`: the share its place keeps from the screen's edge.)
 +static void golemScaleProps(std::unordered_map<std::string, std::any>& props, double F, double offX, double offY, std::vector<std::unique_ptr<CLayoutValueData>>& keep) {
-+    for (const char* K : {"font_size", "border_size", "outline_thickness", "shadow_size", "rounding", "dots_rounding", "blur_size", "size"}) {
++    for (const char* K : {"font_size", "border_size", "outline_thickness", "shadow_size", "rounding", "dots_rounding", "blur_size", "size", "pill_height", "pill_pad"}) {
 +        auto it = props.find(K);
 +        if (it == props.end() || it->second.type() != typeid(Hyprlang::INT))
 +            continue;
@@ -936,7 +957,24 @@
      void            startVideo();
 --- a/src/renderer/widgets/Label.cpp
 +++ b/src/renderer/widgets/Label.cpp
-@@ -119,7 +119,11 @@
+@@ -1,4 +1,6 @@
+ #include "Label.hpp"
++#include <algorithm>
++#include <cmath>
+ #include "../Renderer.hpp"
+ #include "../AsyncResourceManager.hpp"
+ #include "../../helpers/Log.hpp"
+@@ -77,6 +79,9 @@
+         m_angle        = std::any_cast<Hyprlang::FLOAT>(props.at("rotate"));
+         m_angle        = m_angle * M_PI / 180.0;
+         onclickCommand = std::any_cast<Hyprlang::STRING>(props.at("onclick"));
++        pillColor      = std::any_cast<Hyprlang::INT>(props.at("pill_color"));
++        pillHeight     = std::any_cast<Hyprlang::INT>(props.at("pill_height"));
++        pillPad        = std::any_cast<Hyprlang::INT>(props.at("pill_pad"));
+ 
+         std::string textAlign  = std::any_cast<Hyprlang::STRING>(props.at("text_align"));
+         std::string fontFamily = std::any_cast<Hyprlang::STRING>(props.at("font_family"));
+@@ -119,7 +124,11 @@
      if (g_pHyprlock->m_bTerminate)
          return;
  
@@ -949,16 +987,31 @@
          g_asyncResourceManager->unload(asset);
  
      asset             = nullptr;
-@@ -143,7 +147,7 @@
+@@ -143,9 +152,21 @@
      shadow.draw(data);
  
      // calc pos
 -    pos = posFromHVAlign(viewport, asset->m_vSize, configPos, halign, valign, m_angle);
-+    pos = posFromHVAlign(viewport, asset->m_vSize, configPos, halign, valign, m_angle) + stageShift(viewport);
++    // GOLEM: with a pill, the pill is what is placed; the words in it, its
++    // air at the ends, in its middle up and down. No words, no pill.
++    const bool PILL = pillColor.a > 0.F && !label.formatted.empty() && asset->m_vSize.x > 1;
++    boxSize         = PILL ? Vector2D{asset->m_vSize.x + 2.0 * pillPad, std::max<double>(pillHeight, asset->m_vSize.y)} : asset->m_vSize;
++    pos             = posFromHVAlign(viewport, boxSize, configPos, halign, valign, m_angle) + stageShift(viewport);
++
++    Vector2D at = pos;
++    if (PILL) {
++        CHyprColor ground = pillColor;
++        ground.a *= data.opacity;
++        g_pRenderer->renderRect(CBox{pos.x, pos.y, boxSize.x, boxSize.y}, ground, (int)std::round(boxSize.y / 2.0));
++        at = pos + Vector2D{(double)pillPad, std::round((boxSize.y - asset->m_vSize.y) / 2.0)};
++    }
  
-     CBox box = {pos.x, pos.y, asset->m_vSize.x, asset->m_vSize.y};
+-    CBox box = {pos.x, pos.y, asset->m_vSize.x, asset->m_vSize.y};
++    CBox box = {at.x, at.y, asset->m_vSize.x, asset->m_vSize.y};
      box.rot  = m_angle;
-@@ -163,10 +167,16 @@
+     g_pRenderer->renderTexture(box, *asset, data.opacity * m_alpha);
+ 
+@@ -163,10 +184,16 @@
          Log::logger->log(Log::ERR, "New image asset has an invalid texture!");
      } else {
          // new asset is ready :D
@@ -976,7 +1029,20 @@
      }
  }
  
-@@ -189,3 +199,8 @@
+@@ -174,9 +201,10 @@
+     if (!asset)
+         return CBox{};
+ 
++    const Vector2D SIZE = boxSize.x > 0 ? boxSize : asset->m_vSize;
+     return {
+-        Vector2D{pos.x, viewport.y - pos.y - asset->m_vSize.y},
+-        asset->m_vSize,
++        Vector2D{pos.x, viewport.y - pos.y - SIZE.y},
++        SIZE,
+     };
+ }
+ 
+@@ -189,3 +217,8 @@
      if (!onclickCommand.empty())
          g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER);
  }
@@ -1002,6 +1068,18 @@
      virtual void onHover(const Vector2D& pos);
  
      void         reset();
+@@ -46,6 +50,11 @@
+     Vector2D                                       viewport;
+     Vector2D                                       pos;
+     Vector2D                                       configPos;
++    // GOLEM: a pill behind its words (pill_color with alpha): its ground,
++    // its height (0: the words' own and a little air), its air at the ends.
++    CHyprColor                                     pillColor;
++    int                                            pillHeight = 0, pillPad = 0;
++    Vector2D                                       boxSize; // (what it takes: the words, or their pill)
+     double                                         m_angle = 0;
+     double                                         m_alpha = 0;
+ 
 --- a/src/renderer/widgets/Shape.cpp
 +++ b/src/renderer/widgets/Shape.cpp
 @@ -36,6 +36,8 @@
