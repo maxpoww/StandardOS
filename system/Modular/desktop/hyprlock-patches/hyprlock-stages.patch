@@ -196,7 +196,7 @@
  }
 --- a/src/renderer/Renderer.cpp
 +++ b/src/renderer/Renderer.cpp
-@@ -12,6 +12,13 @@
+@@ -12,6 +12,14 @@
  #include <GLES3/gl3ext.h>
  #include <GLES2/gl2ext.h>
  #include <algorithm>
@@ -206,16 +206,20 @@
 +#include <format>
 +#include <fstream>
 +#include <memory>
++#include <string_view>
 +#include "../config/ConfigDataValues.hpp"
  #include "widgets/PasswordInputField.hpp"
  #include "widgets/Background.hpp"
  #include "widgets/Label.hpp"
-@@ -199,7 +206,27 @@
+@@ -199,7 +207,30 @@
  }
  
  //
-+// GOLEM: frames drawn of each screen's widgets (the warm waits out the first).
-+static std::unordered_map<OUTPUTID, uint32_t> golemFramesOf;
++// GOLEM: frames drawn of each screen's widgets (the warm waits out the first);
++// and when its hidden parts were all made ahead, told once a set (the log:
++// from then on a still lock draws only when something changes).
++static std::unordered_map<OUTPUTID, uint32_t>                              golemFramesOf;
++static std::unordered_map<OUTPUTID, std::chrono::steady_clock::time_point> golemWarmFrom;
 +
  CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf) {
 +    // GOLEM: the lock's first seconds told (its log): a frame that took long
@@ -238,7 +242,7 @@
      projection = Mat3x3::outputProjection(surf.size, HYPRUTILS_TRANSFORM_NORMAL);
  
      g_pEGL->makeCurrent(surf.eglSurface);
-@@ -218,12 +245,60 @@
+@@ -218,12 +249,67 @@
      SRenderFeedback feedback;
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
@@ -284,10 +288,17 @@
 +        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 +        if (more)
 +            feedback.needsFrame = true;
-     }
++    }
 +    // (The screens' motion wants frames until it ends.)
 +    if (g_pHyprlock->stageAnimating())
 +        feedback.needsFrame = true;
++
++    if (FIRST || !golemWarmFrom.contains(surf.m_outputID))
++        golemWarmFrom[surf.m_outputID] = GOLEMT0;
++    else if (cold.empty() && golemWarmFrom[surf.m_outputID] != std::chrono::steady_clock::time_point{}) {
++        Log::logger->log(Log::INFO, "warm: the hidden parts made ahead, {} ms after the first frame", GOLEMMS(golemWarmFrom[surf.m_outputID], GOLEMT0));
++        golemWarmFrom[surf.m_outputID] = {};
+     }
  
      glDisable(GL_BLEND);
  
@@ -300,7 +311,7 @@
      return feedback;
  }
  
-@@ -387,6 +462,123 @@
+@@ -387,6 +473,135 @@
      widgets.emplace_back(W);
  }
  
@@ -313,7 +324,8 @@
 +// on the macbook, bigger clock"). Shares (%) are left as they are.
 +// The scaled places and sizes live in `keep` for as long as the widgets'
 +// configure reads them (they keep what they read, never the config).
-+static void golemScaleProps(std::unordered_map<std::string, std::any>& props, double F, std::vector<std::unique_ptr<CLayoutValueData>>& keep) {
++// (`offX`/`offY`: the share its place keeps from the screen's edge.)
++static void golemScaleProps(std::unordered_map<std::string, std::any>& props, double F, double offX, double offY, std::vector<std::unique_ptr<CLayoutValueData>>& keep) {
 +    for (const char* K : {"font_size", "border_size", "outline_thickness", "shadow_size", "rounding", "dots_rounding", "blur_size", "size"}) {
 +        auto it = props.find(K);
 +        if (it == props.end() || it->second.type() != typeid(Hyprlang::INT))
@@ -332,32 +344,37 @@
 +        auto S            = std::make_unique<CLayoutValueData>();
 +        S->m_vValues      = P->m_vValues;
 +        S->m_sIsRelative  = P->m_sIsRelative;
++        const bool PLACE = std::string_view{K} == "position";
 +        if (!S->m_sIsRelative.x)
-+            S->m_vValues.x *= F;
++            S->m_vValues.x *= PLACE ? offX : F;
 +        if (!S->m_sIsRelative.y)
-+            S->m_vValues.y *= F;
++            S->m_vValues.y *= PLACE ? offY : F;
 +        it->second = (void*)S.get();
 +        keep.emplace_back(std::move(S));
 +    }
 +}
 +
-+// GOLEM: THE LOCK'S SIZE (Max, 2026-11-28: "Ctrl + - to scale the curtain's
-+// modules and the card"). A few steps either side of the design's size, the
-+// curtain and the card together; kept for the next lock as one number
-+// ($XDG_STATE_HOME/golem/lock-zoom), read back snapped to a step — a file
-+// made any other way can only choose a step. The biggest keeps the card well
-+// inside any screen (400 × 1.5 = 600 of the design's 900 tall; a third of a
-+// turned screen's width), so the field is always there to type in.
-+static constexpr std::array<double, 7> GOLEMZOOMS = {0.67, 0.75, 0.85, 1.0, 1.15, 1.3, 1.5};
-+static constexpr size_t                GOLEMZOOM1 = 3; // (1.0)
++// GOLEM: THE LOCK'S SIZES (Max, 2026-11-28: "Ctrl + - to scale the
++// curtain's modules and the card"; 2026-11-29: "the card doesnt have its own
++// sizing"). Ctrl + / − / 0 size what shows: the curtain (with what both show:
++// the network and battery, Sleep), or the card — each its own, a few steps
++// either side of the design's, kept for the next lock as one number each
++// ($XDG_STATE_HOME/golem/lock-zoom, lock-zoom-card), read back snapped to a
++// step — a file made any other way can only choose a step. The card goes to
++// 1.3 at most: bigger, it would not fit a screen (400 of the design's 900
++// tall, its clock above) — the field is always there to type in.
++static constexpr std::array<double, 7> GOLEMZOOMS   = {0.67, 0.75, 0.85, 1.0, 1.15, 1.3, 1.5};
++static constexpr size_t                GOLEMZOOM1   = 3; // (1.0)
++static constexpr std::array<size_t, 2> GOLEMZOOMTOP = {6, 5}; // (the curtain 1.5, the card 1.3)
 +
-+static std::string golemZoomFile() {
++static std::string golemZoomFile(int which) {
++    const char* NAME  = which == CRenderer::GOLEM_CARD ? "lock-zoom-card" : "lock-zoom";
 +    const char* STATE = getenv("XDG_STATE_HOME");
 +    const char* HOME  = getenv("HOME");
 +    if (STATE && STATE[0] == '/')
-+        return std::string{STATE} + "/golem/lock-zoom";
++        return std::string{STATE} + "/golem/" + NAME;
 +    if (HOME && HOME[0] == '/')
-+        return std::string{HOME} + "/.local/state/golem/lock-zoom";
++        return std::string{HOME} + "/.local/state/golem/" + NAME;
 +    return "";
 +}
 +
@@ -370,76 +387,87 @@
 +    return best;
 +}
 +
-+double CRenderer::golemZoom() {
++double CRenderer::golemZoom(int which) {
++    which = which == GOLEM_CARD ? GOLEM_CARD : GOLEM_CURTAIN;
 +    if (!m_bGolemZoomRead) {
 +        m_bGolemZoomRead = true;
-+        if (const auto PATH = golemZoomFile(); !PATH.empty()) {
++        for (int w : {GOLEM_CURTAIN, GOLEM_CARD}) {
++            const auto PATH = golemZoomFile(w);
++            if (PATH.empty())
++                continue;
 +            std::ifstream f(PATH);
 +            std::string   s;
 +            if (f && std::getline(f, s) && !s.empty() && s.size() < 16) {
 +                try {
 +                    const double Z = std::stod(s);
 +                    if (Z >= 0.5 && Z <= 2.0)
-+                        m_fGolemZoom = GOLEMZOOMS[golemZoomIndex(Z)];
++                        m_fGolemZoom[w] = GOLEMZOOMS[std::min(golemZoomIndex(Z), GOLEMZOOMTOP[w])];
 +                } catch (std::exception& e) {}
 +            }
 +        }
 +    }
-+    return m_fGolemZoom;
++    return m_fGolemZoom[which];
 +}
 +
-+void CRenderer::golemZoomStep(int step) {
-+    const size_t AT   = golemZoomIndex(golemZoom());
-+    const size_t NEXT = step == 0 ? GOLEMZOOM1 : step > 0 ? std::min(AT + 1, GOLEMZOOMS.size() - 1) : (AT == 0 ? 0 : AT - 1);
++void CRenderer::golemZoomStep(int which, int step) {
++    which             = which == GOLEM_CARD ? GOLEM_CARD : GOLEM_CURTAIN;
++    const size_t AT   = golemZoomIndex(golemZoom(which));
++    const size_t NEXT = step == 0 ? GOLEMZOOM1 : step > 0 ? std::min(AT + 1, GOLEMZOOMTOP[which]) : (AT == 0 ? 0 : AT - 1);
 +    if (NEXT == AT)
 +        return;
-+    m_fGolemZoom = GOLEMZOOMS[NEXT];
-+    Log::logger->log(Log::INFO, "zoom: {:.2f}", m_fGolemZoom);
++    m_fGolemZoom[which] = GOLEMZOOMS[NEXT];
++    Log::logger->log(Log::INFO, "zoom: {} {:.2f}", which == GOLEM_CARD ? "card" : "curtain", m_fGolemZoom[which]);
 +    // Kept: written whole (a part, then renamed over); a failure only told.
-+    if (const auto PATH = golemZoomFile(); !PATH.empty()) {
++    if (const auto PATH = golemZoomFile(which); !PATH.empty()) {
 +        std::error_code ec;
 +        std::filesystem::create_directories(std::filesystem::path(PATH).parent_path(), ec);
 +        const auto PART = PATH + ".part";
 +        {
 +            std::ofstream f(PART, std::ios::trunc);
-+            f << std::format("{:.2f}\n", m_fGolemZoom);
++            f << std::format("{:.2f}\n", m_fGolemZoom[which]);
 +        }
 +        std::filesystem::rename(PART, PATH, ec);
 +        if (ec)
 +            Log::logger->log(Log::WARN, "zoom: not kept ({})", ec.message());
 +    }
-+    // Every screen laid out again at its new share at its next frame; its
-+    // backgrounds kept as they are (a film plays on).
++    // What it sizes laid out again at its next frame; the rest kept as it is
++    // (the backgrounds — a film plays on — and the other's parts).
 +    for (auto& [id, list] : widgets) {
 +        auto& keep = golemKeep[id];
 +        keep.clear();
 +        for (const auto& w : list) {
-+            if (dynamic_cast<CBackground*>(w.get()))
-+                keep.emplace_back(w);
++            const bool OTHERS = (w->m_show == "auth") != (which == GOLEM_CARD);
++            keep.emplace_back(dynamic_cast<CBackground*>(w.get()) || OTHERS ? w : nullptr);
 +        }
 +    }
 +    widgets.clear();
++    golemWarmFrom.clear(); // (the new parts made ahead again: told again)
 +}
 +
  std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSurface& surf) {
      RASSERT(surf.m_outputID != OUTPUT_INVALID, "Invalid output ID!");
  
-@@ -398,12 +590,33 @@
+@@ -398,10 +613,40 @@
          });
  
          const auto POUTPUT = surf.m_outputRef.lock();
 +        static const auto DESIGNH = g_pConfigManager->getValue<Hyprlang::INT>("general:design_height");
 +        double            golemF  = 1.0;
++        double            golemZ  = 1.0, golemZCard = 1.0;
++        // (What was kept through a new size, in the order made: its own.)
++        auto   kept = std::move(golemKeep[surf.m_outputID]);
++        size_t made = 0;
++        golemKeep.erase(surf.m_outputID);
 +        std::vector<std::unique_ptr<CLayoutValueData>> golemScaled;
 +        if (*DESIGNH > 0) {
 +            const auto VP = POUTPUT->getViewport();
 +            golemF        = std::min(VP.x / (*DESIGNH * 1.6), VP.y / (double)*DESIGNH);
 +            if (!(golemF > 0.1 && golemF < 20.0)) // (a screen not known yet: as written)
 +                golemF = 1.0;
-+            const double ZOOM = golemZoom();
-+            golemF *= ZOOM;
-+            if (ZOOM != 1.0)
-+                Log::logger->log(Log::INFO, "design_height {}: {}x{} draws at {:.3f} (zoom {:.2f})", *DESIGNH, VP.x, VP.y, golemF, ZOOM);
++            golemZ     = golemZoom(GOLEM_CURTAIN);
++            golemZCard = golemZoom(GOLEM_CARD);
++            if (golemZ != 1.0 || golemZCard != 1.0)
++                Log::logger->log(Log::INFO, "design_height {}: {}x{} draws at {:.3f} (curtain {:.2f}, card {:.2f})", *DESIGNH, VP.x, VP.y, golemF, golemZ, golemZCard);
 +            else
 +                Log::logger->log(Log::INFO, "design_height {}: {}x{} draws at {:.3f}", *DESIGNH, VP.x, VP.y, golemF);
 +        }
@@ -447,35 +475,51 @@
              if (!c.monitor.empty() && c.monitor != POUTPUT->stringPort && !POUTPUT->stringDesc.starts_with(c.monitor) && !("desc:" + POUTPUT->stringDesc).starts_with(c.monitor))
                  continue;
  
++            if (c.type != "background" && c.type != "input-field" && c.type != "label" && c.type != "shape" && c.type != "image") {
++                Log::logger->log(Log::ERR, "Unknown widget type: {}", c.type);
++                continue;
++            }
++            // (Kept through the other's new size: as it was — a film playing.)
++            if (const size_t AT = made++; AT < kept.size() && kept[AT]) {
++                widgets[surf.m_outputID].emplace_back(kept[AT]);
++                continue;
++            }
++
              // by type
              if (c.type == "background") {
-+                // (Kept through a new size: as it was, its film playing.)
-+                if (auto& keep = golemKeep[surf.m_outputID]; !keep.empty()) {
-+                    widgets[surf.m_outputID].emplace_back(keep.front());
-+                    keep.erase(keep.begin());
-+                    continue;
-+                }
                  createWidget<CBackground>(widgets[surf.m_outputID]);
-             } else if (c.type == "input-field") {
-                 createWidget<CPasswordInputField>(widgets[surf.m_outputID]);
-@@ -418,7 +631,11 @@
+@@ -418,7 +663,24 @@
                  continue;
              }
  
-+            if (golemF != 1.0)
-+                golemScaleProps(c.values, golemF, golemScaled);
-+            widgets[surf.m_outputID].back()->m_fGolemScale = golemF;
++            // The lock's sizes (Ctrl + −): the card's parts at the card's, the
++            // rest at the curtain's; a part of the card placed by the
++            // screen's top or bottom (its clock) keeps its place there,
++            // growing only in size — the card grows toward it.
++            const bool   CARD = std::any_cast<Hyprlang::STRING>(c.values.at("show")) == std::string{"auth"};
++            const double SIZE = golemF * (CARD ? golemZCard : golemZ);
++            const auto   ALIGN = [&](const char* k) {
++                const auto IT = c.values.find(k);
++                return IT != c.values.end() && IT->second.type() == typeid(Hyprlang::STRING) ? std::string{std::any_cast<Hyprlang::STRING>(IT->second)} : std::string{};
++            };
++            const std::string HA = ALIGN("halign"), VA = ALIGN("valign");
++            const double      OFFX = CARD && (HA == "left" || HA == "right") ? golemF : SIZE;
++            const double      OFFY = CARD && (VA == "top" || VA == "bottom") ? golemF : SIZE;
++            if (SIZE != 1.0 || OFFX != 1.0 || OFFY != 1.0)
++                golemScaleProps(c.values, SIZE, OFFX, OFFY, golemScaled);
++            widgets[surf.m_outputID].back()->m_fGolemScale = SIZE;
              widgets[surf.m_outputID].back()->configure(c.values, POUTPUT);
 +            widgets[surf.m_outputID].back()->m_show = std::any_cast<Hyprlang::STRING>(c.values.at("show"));
          }
      }
  
-@@ -590,6 +807,8 @@
+@@ -590,6 +852,9 @@
  
  void CRenderer::removeWidgetsFor(OUTPUTID id) {
      widgets.erase(id);
 +    golemKeep.erase(id); // (a screen changed: its backgrounds made again at its size)
 +    golemFramesOf.erase(id); // (GOLEM: a new set's first frame is a first frame)
++    golemWarmFrom.erase(id);
  }
  
  void CRenderer::reconfigureWidgetsFor(OUTPUTID id) {
@@ -495,25 +539,28 @@
  
      std::chrono::system_clock::time_point firstFullFrameTime;
  
-@@ -44,6 +51,11 @@
+@@ -44,6 +51,12 @@
      void                                  removeWidgetsFor(OUTPUTID id);
      void                                  reconfigureWidgetsFor(OUTPUTID id);
  
-+    // GOLEM: THE LOCK'S SIZE (Ctrl + / − / 0): a share of the design's,
-+    // kept for the next lock.
-+    double                                golemZoom();
-+    void                                  golemZoomStep(int step); // +1, −1, 0: as designed
++    // GOLEM: THE LOCK'S SIZES (Ctrl + / − / 0): the curtain's and the
++    // card's, each a share of the design's, kept for the next lock.
++    static constexpr int                  GOLEM_CURTAIN = 0, GOLEM_CARD = 1;
++    double                                golemZoom(int which);
++    void                                  golemZoomStep(int which, int step); // +1, −1, 0: as designed
 +
      void                                  startFadeIn();
      void                                  startFadeOut(bool unlock = false);
      void                                  warpOpacity(float warpOpacity);
-@@ -51,6 +63,10 @@
+@@ -51,6 +64,12 @@
  
    private:
      widgetMap_t        widgets;
-+    // (A screen's backgrounds kept through a new size: its film plays on.)
++    // (A screen's widgets kept through a new size of the other's, in their
++    // order, none where one is made again; its backgrounds always: a film
++    // plays on.)
 +    widgetMap_t        golemKeep;
-+    double             m_fGolemZoom     = 1.0;
++    double             m_fGolemZoom[2]  = {1.0, 1.0};
 +    bool               m_bGolemZoomRead = false;
  
      CShader            rectShader;
@@ -574,9 +621,9 @@
              composeStatus = xkb_compose_state_get_status(g_pSeatManager->m_pXKBComposeState);
          }
  
-+        // GOLEM: THE LOCK'S SIZE — Ctrl + / Ctrl − / Ctrl 0, never typed, the
-+        // screen as it is (curtain or card). Only for a lock drawn for a
-+        // design's size (general:design_height).
++        // GOLEM: THE LOCK'S SIZES — Ctrl + / Ctrl − / Ctrl 0 size what shows
++        // (the curtain, or the card), never typed. Only for a lock drawn for
++        // a design's size (general:design_height).
 +        static const auto DESIGNH = g_pConfigManager->getValue<Hyprlang::INT>("general:design_height");
 +        if (m_bCtrl && *DESIGNH > 0) {
 +            int zoom = 2; // (none)
@@ -588,7 +635,7 @@
 +                zoom = 0;
 +            if (zoom != 2) {
 +                m_tLastInput = std::chrono::steady_clock::now();
-+                g_pRenderer->golemZoomStep(zoom);
++                g_pRenderer->golemZoomStep(stagesEnabled() && m_bStageAuth ? CRenderer::GOLEM_CARD : CRenderer::GOLEM_CURTAIN, zoom);
 +                renderAllOutputs();
 +                return;
 +            }
@@ -888,7 +935,20 @@
      void            startVideo();
 --- a/src/renderer/widgets/Label.cpp
 +++ b/src/renderer/widgets/Label.cpp
-@@ -143,7 +143,7 @@
+@@ -119,7 +119,11 @@
+     if (g_pHyprlock->m_bTerminate)
+         return;
+ 
+-    if (asset)
++    // GOLEM: what it asked for given back, drawn or not (one never drawn —
++    // hidden, or made again at another size first — kept it for ever).
++    if (resourceID)
++        g_asyncResourceManager->unloadById(resourceID);
++    else if (asset)
+         g_asyncResourceManager->unload(asset);
+ 
+     asset             = nullptr;
+@@ -143,7 +147,7 @@
      shadow.draw(data);
  
      // calc pos
@@ -897,7 +957,17 @@
  
      CBox box = {pos.x, pos.y, asset->m_vSize.x, asset->m_vSize.y};
      box.rot  = m_angle;
-@@ -167,6 +167,7 @@
+@@ -163,10 +167,16 @@
+         Log::logger->log(Log::ERR, "New image asset has an invalid texture!");
+     } else {
+         // new asset is ready :D
+-        g_asyncResourceManager->unload(asset);
++        // GOLEM: the one it held given back by what it asked for (drawn or
++        // not: with none drawn yet this gave back nothing — or another's).
++        if (resourceID)
++            g_asyncResourceManager->unloadById(resourceID);
++        else
++            g_asyncResourceManager->unload(asset);
          asset        = newAsset;
          resourceID   = id;
          updateShadow = true;
@@ -905,7 +975,7 @@
      }
  }
  
-@@ -189,3 +190,8 @@
+@@ -189,3 +199,8 @@
      if (!onclickCommand.empty())
          g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER);
  }
@@ -1178,3 +1248,41 @@
 +    glDisable(GL_SCISSOR_TEST);
      return true;
  }
+--- a/src/renderer/AsyncResourceManager.cpp
++++ b/src/renderer/AsyncResourceManager.cpp
+@@ -206,6 +206,10 @@
+ }
+ 
+ void CAsyncResourceManager::unload(ASP<CTexture> texture) {
++    // GOLEM: no texture is nobody's (it found any asset still being made
++    // and let it go: its widget then waited for ever).
++    if (!texture)
++        return;
+     auto preload = std::ranges::find_if(m_assets, [texture](const auto& a) { return a.second.texture == texture; });
+     if (preload == m_assets.end())
+         return;
+@@ -248,15 +252,20 @@
+             // TODO: add a centalized mechanism to render in one place in the event loop to avoid duplicate render calls
+             g_pHyprlock->addTimer(std::chrono::milliseconds(0), [](auto, auto) { g_pHyprlock->renderAllOutputs(); }, nullptr);
+         }
+-    } else if (widget) {
++    } else {
+         // Asset currently in-flight. Add the widget reference to in order for the callback to get dispatched later.
++        // GOLEM: or nothing is making it any more (its making dropped, or
++        // it failed): then it is made again — never waited for for ever,
++        // unsaid (a label asks with no widget: the card's name stood empty
++        // for good after the lock's size changed, MacBook 2026-11-29).
+         m_resourcesMutex.lock();
+         if (!m_resources.contains(id)) {
+-            Log::logger->log(Log::ERR, "In-flight resourceID: {} not found! This is a bug.", id);
+             m_resourcesMutex.unlock();
+-            return true;
++            Log::logger->log(Log::WARN, "resourceID {} was asked for and nothing was making it: made again", id);
++            return false;
+         }
+-        m_resources[id].second.emplace_back(widget);
++        if (widget)
++            m_resources[id].second.emplace_back(widget);
+         m_resourcesMutex.unlock();
+     }
+ 

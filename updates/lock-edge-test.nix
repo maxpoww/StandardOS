@@ -13,9 +13,11 @@
 #   5. the curtain: Space only wakes it (a space before the password would
 #      make it wrong), a click brings the card, a click off the card brings
 #      the curtain back (what was typed cleared, as Escape), one on it not;
-#   6. the lock's size: Ctrl + / Ctrl − / Ctrl 0, never typed, the film playing
-#      on, kept for the next lock; a kept size not made by the lock is only
-#      ever one of its steps.
+#   6. the lock's sizes: Ctrl + / Ctrl − / Ctrl 0 size what shows — the
+#      curtain or the card, each its own (the card no bigger than fits) —
+#      never typed, the film playing on, kept for the next lock; a kept size
+#      not made by the lock is only ever one of its steps; the card's words
+#      all still there after its size changed fast.
 #
 # Run by hand before a merge that touches the lock screen's look:
 #   nix build .#lock-edge-test -L
@@ -88,7 +90,15 @@ pkgs.testers.runNixOSTest {
           return machine.execute("pgrep -u ${owner} -x ffmpeg")[1].split()
 
       def zombies():
-          return machine.succeed("ps -u ${owner} -o stat=,pid=,comm= | grep '^Z' || true").strip()
+          """A dead player not reaped: a zombie the lock screen (its parent) left. (Given a moment:
+          a player killed is reaped by the lock's reader as it notices.)"""
+          ask = "for l in $(pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'); do ps -o stat=,pid=,comm= --ppid $l | grep '^Z'; done; true"
+          for _ in range(10):
+              left = machine.succeed(ask).strip()
+              if left == "":
+                  return ""
+              time.sleep(0.5)
+          return left
 
       def logged(pattern):
           return machine.succeed("grep -a -c -E \"" + pattern + "\" " + lock_log + " || true").strip()
@@ -185,7 +195,7 @@ pkgs.testers.runNixOSTest {
           hypr("output remove TALL")
           machine.wait_until_succeeds("test $(pgrep -u ${owner} -x ffmpeg | wc -l) -eq 2", timeout=10)
           assert pid_of_lock() == lp, "the lock screen did not stay"
-          assert zombies() == "", ("a dead player was left", zombies())
+          assert (left := zombies()) == "", ("a dead player was left", left)
           assert {"red", "blue"} <= moving("BIG"), "the big screen's film stopped when another screen went"
           # A screen's resolution changed while locked (docked, or set
           # again): the lock is laid out again at its new share, its film
@@ -202,11 +212,11 @@ pkgs.testers.runNixOSTest {
           print("the changed screen's clock:", lit, "lit at", w, "x", h)
           assert (w, h) == (1920, 1200) and lit > 200, "no clock on the changed screen"
           assert pid_of_lock() == lp, "the lock screen did not stay"
-          assert zombies() == "", ("a dead player was left", zombies())
+          assert (left := zombies()) == "", ("a dead player was left", left)
           unlock()
           machine.wait_until_succeeds("test -z \"$(pgrep -u ${owner} -x ffmpeg)\"", timeout=10)
           hypr("output remove BIG")
-          assert zombies() == "", ("a dead player was left", zombies())
+          assert (left := zombies()) == "", ("a dead player was left", left)
 
       with subtest("the player killed while locked: the lock stays, opens, and the film moves again"):
           super_l()
@@ -218,7 +228,7 @@ pkgs.testers.runNixOSTest {
           machine.sleep(4)
           print(machine.succeed("grep -a 'background video' " + lock_log + " | tail -4"))
           assert pid_of_lock() == lp, "the lock screen went with its player"
-          assert zombies() == "", ("a dead player was left", zombies())
+          assert (left := zombies()) == "", ("a dead player was left", left)
           after = players()
           assert len(after) == 1 and after != before, ("the film did not come back", before, after)
           assert {"red", "blue"} <= moving(first), "the film does not move after its player died"
@@ -238,7 +248,7 @@ pkgs.testers.runNixOSTest {
           assert len(players()) == 1, ("the killed lock screen's player stayed", players())
           unlock()
           machine.wait_until_succeeds("test -z \"$(pgrep -u ${owner} -x ffmpeg)\"", timeout=10)
-          assert zombies() == "", ("a dead player was left", zombies())
+          assert (left := zombies()) == "", ("a dead player was left", left)
 
       with subtest("the curtain: Space only wakes it, and the password typed after opens it; a click brings the card, a click off the card the curtain"):
           def stage():
@@ -292,10 +302,13 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_fails(lock, timeout=30)
           machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
 
-      with subtest("the lock's size: Ctrl + and Ctrl − bigger and smaller, never typed, the film playing on; kept for the next lock; Ctrl 0 its own"):
+      with subtest("the lock's sizes: Ctrl + / Ctrl − size what shows, the curtain or the card, each its own; never typed, the film playing on; kept; Ctrl 0 its own"):
           zoomfile = "/home/${owner}/.local/state/golem/lock-zoom"
-          machine.succeed("rm -f " + zoomfile)
+          cardfile = "/home/${owner}/.local/state/golem/lock-zoom-card"
+          machine.succeed("rm -f " + zoomfile + " " + cardfile)
           owner_file(theme, "$golem_wallpaper_live = /home/${owner}/anim.mp4\n")
+          def stage_is(want):
+              machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1)\" = 'stage: " + want + "'", timeout=10)
           def lit_words():
               # Bright pixels of the curtain's words (the top two thirds, the
               # middle third across): bigger words, more of them.
@@ -306,44 +319,96 @@ pkgs.testers.runNixOSTest {
                       i = (y * w + x) * 3
                       n += px[i] > 200 and px[i + 1] > 200 and px[i + 2] > 200
               return n
+          def name_lit():
+              # The card's name: the screen's middle, 28 of the design above it
+              # (at the card's size).
+              w, h, px = shot(first)
+              F = min(w / 1440.0, h / 900.0) * card_zoom[0]
+              cy = h // 2 - int(28 * F)
+              n = 0
+              for y in range(cy - int(14 * F), cy + int(14 * F)):
+                  for x in range(w // 2 - int(80 * F), w // 2 + int(80 * F)):
+                      i = (y * w + x) * 3
+                      n += px[i] > 170 and px[i + 1] > 170 and px[i + 2] > 170
+              return n
+          card_zoom = [1.0]
+          # The curtain a step bigger: its words grow, the film plays on, the
+          # card's size untouched.
           super_l()
           machine.sleep(6)
           plays = logged("background video: playing")
           player = players()
           before = lit_words()
           machine.send_key("ctrl-equal")
-          machine.wait_until_succeeds("grep -a -q 'zoom: 1.15' " + lock_log, timeout=10)
-          machine.wait_until_succeeds("grep -a -q 'draws at 1.022 (zoom 1.15)' " + lock_log, timeout=10)
+          machine.wait_until_succeeds("grep -a -q 'zoom: curtain 1.15' " + lock_log, timeout=10)
+          machine.wait_until_succeeds("grep -a -q 'draws at 0.889 (curtain 1.15, card 1.00)' " + lock_log, timeout=10)
           machine.sleep(6)
           bigger = lit_words()
           print("the curtain's words, bright pixels: as designed", before, "a step bigger", bigger)
           assert bigger > before * 1.15, ("the curtain did not grow", before, bigger)
           assert logged("background video: playing") == plays and players() == player, "the film was started again"
           assert machine.succeed("cat " + zoomfile).strip() == "1.15"
+          machine.fail("test -e " + cardfile)
           machine.send_key("ctrl-minus")
           machine.send_key("ctrl-minus")
-          machine.wait_until_succeeds("grep -a -q 'zoom: 0.85' " + lock_log, timeout=10)
-          assert machine.succeed("cat " + zoomfile).strip() == "0.85"
+          machine.wait_until_succeeds("grep -a -q 'zoom: curtain 0.85' " + lock_log, timeout=10)
+          # The card its own: as far as it fits (1.3), the curtain's kept.
+          machine.send_key("x")
+          stage_is("auth")
+          machine.send_key("backspace")
+          for _ in range(3):
+              machine.send_key("ctrl-equal")
+              time.sleep(0.5)
+          machine.wait_until_succeeds("grep -a -q 'zoom: card 1.30' " + lock_log, timeout=10)
+          assert logged("zoom: card 1.50") == "0", "the card grew past what fits"
+          assert machine.succeed("cat " + cardfile).strip() == "1.30"
+          assert machine.succeed("cat " + zoomfile).strip() == "0.85", "the card's size moved the curtain's"
+          assert logged("background video: playing") == plays and players() == player, "the film was started again"
           # Never typed: the password alone opens it.
           unlock()
-          # Kept for the next lock; Ctrl 0 its own size.
+          # Both kept for the next lock; Ctrl 0 the one that shows.
           super_l()
-          machine.wait_until_succeeds("grep -a -q 'draws at 0.756 (zoom 0.85)' " + lock_log, timeout=20)
+          machine.wait_until_succeeds("grep -a -q 'draws at 0.889 (curtain 0.85, card 1.30)' " + lock_log, timeout=20)
           machine.send_key("ctrl-0")
-          machine.wait_until_succeeds("grep -a -q 'zoom: 1.00' " + lock_log, timeout=10)
-          assert machine.succeed("cat " + zoomfile).strip() == "1.00"
+          machine.wait_until_succeeds("grep -a -q 'zoom: curtain 1.00' " + lock_log, timeout=10)
+          assert machine.succeed("cat " + cardfile).strip() == "1.30"
+          machine.send_key("spc")
+          stage_is("auth")
+          machine.send_key("ctrl-0")
+          machine.wait_until_succeeds("grep -a -q 'zoom: card 1.00' " + lock_log, timeout=10)
+          assert machine.succeed("cat " + cardfile).strip() == "1.00"
           unlock()
-          # A size not made by the lock: only ever one of its steps.
-          owner_file(zoomfile, "1.6")
+          # Sizes changed fast with the card up (the MacBook, 2026-11-29: its
+          # name stood empty for good after that): every word of the card
+          # still there after.
           super_l()
-          machine.wait_until_succeeds("grep -a -q '(zoom 1.50)' " + lock_log, timeout=20)
+          machine.sleep(3)
+          machine.send_key("spc")
+          stage_is("auth")
+          machine.sleep(4)
+          named = name_lit()
+          for k in ["ctrl-equal", "ctrl-equal", "ctrl-minus", "ctrl-equal", "ctrl-minus", "ctrl-minus", "ctrl-minus", "ctrl-equal", "ctrl-0", "ctrl-equal", "ctrl-minus", "ctrl-minus", "ctrl-0"]:
+              machine.send_key(k)
+              time.sleep(0.2)
+          machine.sleep(6)
+          again = name_lit()
+          print("the card's name, bright pixels: before", named, "after the sizes", again)
+          assert named > 20 and again > named * 0.6, ("a word of the card went missing", named, again)
+          unlock()
+          # Sizes not made by the lock: only ever one of its steps, the card's
+          # no more than fits.
+          owner_file(zoomfile, "1.6")
+          owner_file(cardfile, "1.6")
+          super_l()
+          machine.wait_until_succeeds("grep -a -q '(curtain 1.50, card 1.30)' " + lock_log, timeout=20)
           unlock()
           owner_file(zoomfile, "x; rm -rf ~")
+          owner_file(cardfile, "-3")
           super_l()
           machine.wait_until_succeeds("grep -a -q 'design_height 900: 1280x800 draws at 0.889$' " + lock_log, timeout=20)
-          assert "zoom" not in machine.succeed("grep -a design_height " + lock_log), "a broken size file was taken"
+          assert "curtain" not in machine.succeed("grep -a design_height " + lock_log), "a broken size file was taken"
           unlock()
-          machine.succeed("rm -f " + zoomfile)
+          machine.succeed("rm -f " + zoomfile + " " + cardfile)
 
       with subtest("a lock screen of still things rests: it draws nothing while nothing changes"):
           machine.succeed("echo iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mN4JidHEmIY1TCqYfhqAAD1FCIQPrrBgQAAAABJRU5ErkJggg== | base64 -d > /home/${owner}/wall.png && chown ${owner} /home/${owner}/wall.png")
@@ -362,8 +427,11 @@ pkgs.testers.runNixOSTest {
               time.sleep(seconds)
               return (t() - a) / seconds  # ticks (1/100 s) a second
           super_l()
-          # (Its pictures in, the hidden card made ahead: then nothing more.)
-          machine.sleep(20)
+          # (Its pictures in, the hidden card made ahead — told in its log —:
+          # then nothing more. A slow machine takes longer to get there.)
+          machine.wait_until_succeeds("grep -a -q 'warm: the hidden parts made ahead' " + lock_log, timeout=90)
+          print(machine.succeed("grep -a 'warm: the hidden parts made ahead' " + lock_log))
+          machine.sleep(3)
           clear_of_the_minute(20)
           rest = busy(20)
           clear_of_the_minute(9)

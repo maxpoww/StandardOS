@@ -301,7 +301,10 @@ pkgs.testers.runNixOSTest {
           # before the lock showed, its first frame on the lock's first.
           print(machine.succeed("grep -a 'background video' " + run + "/lock.log | head -6"))
           machine.succeed("grep -q 'background video: started early' " + run + "/lock.log")
-          machine.succeed("grep -q \"first frame .* on the lock's first\" " + run + "/lock.log")
+          # (Taken over by the lock: "started N ms ago". Whether its first
+          # frame was already out for the lock's first depends on the
+          # machine's load: told, not asserted.)
+          machine.succeed("grep -a -q -E 'background video: playing .* started [0-9]+ ms ago' " + run + "/lock.log")
           seen = set()
           for _ in range(14):
               r, g, b = colour_left()
