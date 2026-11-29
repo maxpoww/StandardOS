@@ -60,6 +60,16 @@ golem_follow_routes = {}
 function golemFollowKind (props)
   local api = props ["device.api"]
   if api == "bluez5" then
+    -- A phone or a computer never takes the sound: one that connects (to
+    -- play ITS music here, or for its calls) brings outputs of its own, and
+    -- the computer's sound would have gone to the phone (the round-2 study's
+    -- I6, 2026-11-29).
+    local form = props ["device.form-factor"] or ""
+    local icon = props ["device.icon-name"] or ""
+    if form == "phone" or form == "handset" or form == "computer"
+        or icon:find ("^phone") or icon:find ("^computer") then
+      return nil
+    end
     return "bluetooth"
   end
   if api == "alsa" and props ["device.bus"] == "usb" then
