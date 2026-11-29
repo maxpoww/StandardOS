@@ -56,6 +56,13 @@ in
         name = "golem/both.lua";
         type = "script/lua";
         provides = "golem.both";
+        # It loads PipeWire's combine-stream INSIDE WirePlumber, whose
+        # streams need the adapter and client-node factories: WirePlumber's
+        # own components, pulled in here so they load first, once. (Loading
+        # them again through context.modules, 29-Nov, made WirePlumber's own
+        # client-node fail as a duplicate, which skipped the adapter and with
+        # it monitor.bluez: no Bluetooth audio at all.)
+        wants = [ "pw.node-factory.adapter" ];
       }
       {
         name = "golem/calls.lua";
@@ -69,17 +76,5 @@ in
       "golem.both" = "required";
       "golem.calls" = "required";
     };
-  };
-
-  # both.lua loads PipeWire's combine-stream INSIDE WirePlumber, whose own
-  # process has neither the adapter nor the client-node factory that the
-  # module's streams are made with ("no adapter factory found", then "can't
-  # make proxy: Protocol error", in the isolated rig, 2026-11-29). pw-cli
-  # loads both by default; WirePlumber now does too.
-  services.pipewire.wireplumber.extraConfig."63-golem-both-context" = {
-    "context.modules" = [
-      { name = "libpipewire-module-client-node"; flags = [ "nofail" ]; }
-      { name = "libpipewire-module-adapter"; flags = [ "nofail" ]; }
-    ];
   };
 }

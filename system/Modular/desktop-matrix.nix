@@ -503,10 +503,14 @@ let
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.follow" == "required"))
         (ex "nothing searches for Bluetooth devices in the background (KDE Connect over Wi-Fi only)"
           (c.home-manager.users.${owner}.home.activation ? kdeconnectWifiOnly))
-        (ex "two outputs at once (golem/both.lua required, WirePlumber can make its streams)"
+        (ex "two outputs at once (golem/both.lua required, wanting WirePlumber's own adapter)"
           (c.services.pipewire.wireplumber.extraScripts ? "golem/both.lua"
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.both" == "required"
-           && c.services.pipewire.wireplumber.extraConfig ? "63-golem-both-context"))
+           && builtins.any (x: x.name == "golem/both.lua" && builtins.elem "pw.node-factory.adapter" (x.wants or [ ]))
+                c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.components"))
+        (ex "nothing loads WirePlumber's factories a second time (that skipped monitor.bluez: no Bluetooth audio)"
+          (builtins.all (f: !(builtins.hasAttr "context.modules" f))
+            (builtins.attrValues c.services.pipewire.wireplumber.extraConfig)))
         (ex "a call uses the headphones' mic (golem/calls.lua required)"
           (c.services.pipewire.wireplumber.extraScripts ? "golem/calls.lua"
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.calls" == "required"))
