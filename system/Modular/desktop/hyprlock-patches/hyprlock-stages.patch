@@ -311,7 +311,7 @@
      return feedback;
  }
  
-@@ -387,6 +473,135 @@
+@@ -387,6 +473,136 @@
      widgets.emplace_back(W);
  }
  
@@ -358,14 +358,15 @@
 +// curtain's modules and the card"; 2026-11-29: "the card doesnt have its own
 +// sizing"). Ctrl + / − / 0 size what shows: the curtain (with what both show:
 +// the network and battery, Sleep), or the card — each its own, a few steps
-+// either side of the design's, kept for the next lock as one number each
++// from half the design's to a fifth more (Max, 2026-11-29: "less bigger and
++// more smaller"), kept for the next lock as one number each
 +// ($XDG_STATE_HOME/golem/lock-zoom, lock-zoom-card), read back snapped to a
-+// step — a file made any other way can only choose a step. The card goes to
-+// 1.3 at most: bigger, it would not fit a screen (400 of the design's 900
-+// tall, its clock above) — the field is always there to type in.
-+static constexpr std::array<double, 7> GOLEMZOOMS   = {0.67, 0.75, 0.85, 1.0, 1.15, 1.3, 1.5};
-+static constexpr size_t                GOLEMZOOM1   = 3; // (1.0)
-+static constexpr std::array<size_t, 2> GOLEMZOOMTOP = {6, 5}; // (the curtain 1.5, the card 1.3)
++// step — a file made any other way can only choose a step. At its biggest the
++// card is well inside any screen (400 × 1.2 of the design's 900 tall, its
++// clock above with room) — the field is always there to type in.
++static constexpr std::array<double, 8> GOLEMZOOMS   = {0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2};
++static constexpr size_t                GOLEMZOOM1   = 5; // (1.0)
++static constexpr std::array<size_t, 2> GOLEMZOOMTOP = {7, 7}; // (the curtain's biggest, the card's)
 +
 +static std::string golemZoomFile(int which) {
 +    const char* NAME  = which == CRenderer::GOLEM_CARD ? "lock-zoom-card" : "lock-zoom";
@@ -447,7 +448,7 @@
  std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSurface& surf) {
      RASSERT(surf.m_outputID != OUTPUT_INVALID, "Invalid output ID!");
  
-@@ -398,10 +613,40 @@
+@@ -398,10 +614,40 @@
          });
  
          const auto POUTPUT = surf.m_outputRef.lock();
@@ -488,7 +489,7 @@
              // by type
              if (c.type == "background") {
                  createWidget<CBackground>(widgets[surf.m_outputID]);
-@@ -418,7 +663,24 @@
+@@ -418,7 +664,24 @@
                  continue;
              }
  
@@ -513,7 +514,7 @@
          }
      }
  
-@@ -590,6 +852,9 @@
+@@ -590,6 +853,9 @@
  
  void CRenderer::removeWidgetsFor(OUTPUTID id) {
      widgets.erase(id);

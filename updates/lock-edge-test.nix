@@ -14,7 +14,7 @@
 #      make it wrong), a click brings the card, a click off the card brings
 #      the curtain back (what was typed cleared, as Escape), one on it not;
 #   6. the lock's sizes: Ctrl + / Ctrl − / Ctrl 0 size what shows — the
-#      curtain or the card, each its own (the card no bigger than fits) —
+#      curtain or the card, each its own, half to a fifth more —
 #      never typed, the film playing on, kept for the next lock; a kept size
 #      not made by the lock is only ever one of its steps; the card's words
 #      all still there after its size changed fast.
@@ -92,7 +92,7 @@ pkgs.testers.runNixOSTest {
       def zombies():
           """A dead player not reaped: a zombie the lock screen (its parent) left. (Given a moment:
           a player killed is reaped by the lock's reader as it notices.)"""
-          ask = "for l in $(pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'); do ps -o stat=,pid=,comm= --ppid $l | grep '^Z'; done; true"
+          ask = "for l in $(pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'); do ps -o stat=,pid=,comm= --ppid $l | grep '^Z' || true; done"
           for _ in range(10):
               left = machine.succeed(ask).strip()
               if left == "":
@@ -340,44 +340,51 @@ pkgs.testers.runNixOSTest {
           player = players()
           before = lit_words()
           machine.send_key("ctrl-equal")
-          machine.wait_until_succeeds("grep -a -q 'zoom: curtain 1.15' " + lock_log, timeout=10)
-          machine.wait_until_succeeds("grep -a -q 'draws at 0.889 (curtain 1.15, card 1.00)' " + lock_log, timeout=10)
+          machine.wait_until_succeeds("grep -a -q 'zoom: curtain 1.10' " + lock_log, timeout=10)
+          machine.wait_until_succeeds("grep -a -q 'draws at 0.889 (curtain 1.10, card 1.00)' " + lock_log, timeout=10)
           machine.sleep(6)
           bigger = lit_words()
           print("the curtain's words, bright pixels: as designed", before, "a step bigger", bigger)
-          assert bigger > before * 1.15, ("the curtain did not grow", before, bigger)
+          assert bigger > before * 1.1, ("the curtain did not grow", before, bigger)
           assert logged("background video: playing") == plays and players() == player, "the film was started again"
-          assert machine.succeed("cat " + zoomfile).strip() == "1.15"
+          assert machine.succeed("cat " + zoomfile).strip() == "1.10"
           machine.fail("test -e " + cardfile)
           machine.send_key("ctrl-minus")
           machine.send_key("ctrl-minus")
-          machine.wait_until_succeeds("grep -a -q 'zoom: curtain 0.85' " + lock_log, timeout=10)
-          # The card its own: as far as it fits (1.3), the curtain's kept.
+          machine.wait_until_succeeds("grep -a -q 'zoom: curtain 0.90' " + lock_log, timeout=10)
+          # The card its own: to 1.2 at most, the curtain's kept.
           machine.send_key("x")
           stage_is("auth")
           machine.send_key("backspace")
           for _ in range(3):
               machine.send_key("ctrl-equal")
               time.sleep(0.5)
-          machine.wait_until_succeeds("grep -a -q 'zoom: card 1.30' " + lock_log, timeout=10)
-          assert logged("zoom: card 1.50") == "0", "the card grew past what fits"
-          assert machine.succeed("cat " + cardfile).strip() == "1.30"
-          assert machine.succeed("cat " + zoomfile).strip() == "0.85", "the card's size moved the curtain's"
+          machine.wait_until_succeeds("grep -a -q 'zoom: card 1.20' " + lock_log, timeout=10)
+          assert logged("zoom: card 1.30") == "0", "the card grew past its biggest"
+          assert machine.succeed("cat " + cardfile).strip() == "1.20"
+          assert machine.succeed("cat " + zoomfile).strip() == "0.90", "the card's size moved the curtain's"
           assert logged("background video: playing") == plays and players() == player, "the film was started again"
           # Never typed: the password alone opens it.
           unlock()
           # Both kept for the next lock; Ctrl 0 the one that shows.
           super_l()
-          machine.wait_until_succeeds("grep -a -q 'draws at 0.889 (curtain 0.85, card 1.30)' " + lock_log, timeout=20)
+          machine.wait_until_succeeds("grep -a -q 'draws at 0.889 (curtain 0.90, card 1.20)' " + lock_log, timeout=20)
           machine.send_key("ctrl-0")
           machine.wait_until_succeeds("grep -a -q 'zoom: curtain 1.00' " + lock_log, timeout=10)
-          assert machine.succeed("cat " + cardfile).strip() == "1.30"
+          assert machine.succeed("cat " + cardfile).strip() == "1.20"
           machine.send_key("spc")
           stage_is("auth")
           machine.send_key("ctrl-0")
           machine.wait_until_succeeds("grep -a -q 'zoom: card 1.00' " + lock_log, timeout=10)
           assert machine.succeed("cat " + cardfile).strip() == "1.00"
+          # The card at its smallest (half): its field still opens it.
+          for _ in range(6):
+              machine.send_key("ctrl-minus")
+              time.sleep(0.4)
+          machine.wait_until_succeeds("grep -a -q 'zoom: card 0.50' " + lock_log, timeout=10)
+          assert logged("zoom: card 0.40") == "0", "the card went smaller than half"
           unlock()
+          machine.succeed("rm -f " + cardfile)
           # Sizes changed fast with the card up (the MacBook, 2026-11-29: its
           # name stood empty for good after that): every word of the card
           # still there after.
@@ -395,12 +402,11 @@ pkgs.testers.runNixOSTest {
           print("the card's name, bright pixels: before", named, "after the sizes", again)
           assert named > 20 and again > named * 0.6, ("a word of the card went missing", named, again)
           unlock()
-          # Sizes not made by the lock: only ever one of its steps, the card's
-          # no more than fits.
+          # Sizes not made by the lock: only ever one of its steps.
           owner_file(zoomfile, "1.6")
           owner_file(cardfile, "1.6")
           super_l()
-          machine.wait_until_succeeds("grep -a -q '(curtain 1.50, card 1.30)' " + lock_log, timeout=20)
+          machine.wait_until_succeeds("grep -a -q '(curtain 1.20, card 1.20)' " + lock_log, timeout=20)
           unlock()
           owner_file(zoomfile, "x; rm -rf ~")
           owner_file(cardfile, "-3")
