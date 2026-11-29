@@ -1139,7 +1139,80 @@
    private:
 --- a/src/renderer/widgets/Image.cpp
 +++ b/src/renderer/widgets/Image.cpp
-@@ -175,6 +175,11 @@
+@@ -6,6 +6,8 @@
+ #include "../../helpers/MiscFunctions.hpp"
+ #include "../../config/ConfigDataValues.hpp"
+ #include <cmath>
++#include <cstdlib>
++#include <filesystem>
+ #include <hyprlang.hpp>
+ #include <hyprutils/math/Vector2D.hpp>
+ 
+@@ -17,6 +19,15 @@
+     m_self = self;
+ }
+ 
++// GOLEM: a path not absolute (nor ~) lies under $XDG_RUNTIME_DIR — the lock's
++// own pictures (the banner's strip, the dock draws it while locked).
++static std::string golemRunPath(const std::string& in) {
++    if (in.empty() || in.starts_with('/') || in.starts_with('~'))
++        return in;
++    const char* RUN = getenv("XDG_RUNTIME_DIR");
++    return std::string{RUN ? RUN : "/tmp"} + "/" + in;
++}
++
+ static void onTimer(AWP<CImage> ref) {
+     if (auto PIMAGE = ref.lock(); PIMAGE) {
+         PIMAGE->onTimerUpdate();
+@@ -46,6 +57,11 @@
+     }
+ 
+     try {
++        // GOLEM: a picture not there yet is waited for quietly (each reload
++        // logged an error, every second, into the lock's log).
++        std::error_code missing;
++        if (!std::filesystem::exists(absolutePath(path, ""), missing))
++            return;
+         const auto MTIME = std::filesystem::last_write_time(absolutePath(path, ""));
+         if (OLDPATH == path && MTIME == modificationTime)
+             return;
+@@ -93,7 +109,7 @@
+         valign    = std::any_cast<Hyprlang::STRING>(props.at("valign"));
+         angle     = std::any_cast<Hyprlang::FLOAT>(props.at("rotate"));
+ 
+-        path           = std::any_cast<Hyprlang::STRING>(props.at("path"));
++        path           = golemRunPath(std::any_cast<Hyprlang::STRING>(props.at("path")));
+         reloadTime     = std::any_cast<Hyprlang::INT>(props.at("reload_time"));
+         reloadCommand  = std::any_cast<Hyprlang::STRING>(props.at("reload_cmd"));
+         onclickCommand = std::any_cast<Hyprlang::STRING>(props.at("onclick"));
+@@ -103,13 +119,21 @@
+         RASSERT(false, "Missing propperty for CImage: {}", e.what()); //
+     }
+ 
+-    resourceID = g_asyncResourceManager->requestImage(path, m_imageRevision, nullptr);
+-    angle      = angle * M_PI / 180.0;
++    // GOLEM: a picture that is not there yet (reloaded, it comes when it
++    // does): nothing asked for, nothing drawn, no error.
++    std::error_code missing;
++    const bool THERE = std::filesystem::exists(absolutePath(path, ""), missing);
++    if (THERE || reloadTime < 0)
++        resourceID = g_asyncResourceManager->requestImage(path, m_imageRevision, nullptr);
++    angle = angle * M_PI / 180.0;
+ 
+     if (reloadTime > -1) {
+-        try {
+-            modificationTime = std::filesystem::last_write_time(absolutePath(path, ""));
+-        } catch (std::exception& e) { Log::logger->log(Log::ERR, "{}", e.what()); }
++        if (THERE) {
++            try {
++                modificationTime = std::filesystem::last_write_time(absolutePath(path, ""));
++            } catch (std::exception& e) { Log::logger->log(Log::ERR, "{}", e.what()); }
++        } else
++            modificationTime = {};
+ 
+         plantTimer();
+     }
+@@ -175,6 +199,11 @@
          const int      BORDERROUND = roundingForBorderBox(borderBox, rounding, border);
  
          imageFB.alloc(FBSIZE.x, FBSIZE.y, true);
@@ -1151,7 +1224,7 @@
          g_pRenderer->pushFb(imageFB.m_iFb);
          glClearColor(0.0, 0.0, 0.0, 0.0);
          glClear(GL_COLOR_BUFFER_BIT);
-@@ -185,6 +190,7 @@
+@@ -185,6 +214,7 @@
          texbox.round();
          g_pRenderer->renderTexture(texbox, *asset, 1.0, ROUND, HYPRUTILS_TRANSFORM_NORMAL);
          g_pRenderer->popFb();
@@ -1159,7 +1232,7 @@
      }
  
      CTexture* tex    = &imageFB.m_cTex;
-@@ -197,7 +203,7 @@
+@@ -197,7 +227,7 @@
  
      shadow.draw(data);
  
@@ -1168,7 +1241,7 @@
  
      texbox.x = pos.x;
      texbox.y = pos.y;
-@@ -224,6 +230,7 @@
+@@ -224,6 +254,7 @@
          asset       = newAsset;
          resourceID  = id;
          firstRender = true;
@@ -1176,7 +1249,7 @@
      }
  }
  
-@@ -246,3 +253,8 @@
+@@ -246,3 +277,8 @@
      if (!onclickCommand.empty())
          g_pSeatManager->m_pCursorShape->setShape(WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER);
  }

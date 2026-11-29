@@ -260,15 +260,7 @@ let
     { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
     { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
     { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
-    # always — THE BANNER (Max, 2026-11-29: "the banner as on the system but
-    # on the lockscreen… the pills of the wifi (if connected), baterry, and BT
-    # (if connected)"): the system's top strip (a shape, below) and at its left,
-    # where the gear's readings come out on the system, their one pill: the
-    # network, the battery, Bluetooth, each symbol in how it stands
-    # (golem-lock-feed's "status"); its glow the bar's. Sleep bottom right.
-    { text = "file[update:5000] ${feedPart "status"}"; font_size = 12; position = "6, -3"; halign = "left"; valign = "top";
-      pill_color = "$golem_pill"; pill_height = 22; pill_pad = 11;
-      shadow_passes = 1; shadow_size = 3; shadow_color = "$golem_pill_glow"; shadow_boost = 1.0; }
+    # always — Sleep bottom right (the banner: a shape and a picture, below).
     # (Sleep, not restart: a restart from here would end the owner's open work.)
     { text = "<span font_family='${icons}'>󰤄</span>  $golem_sleep"; font_size = 13; position = "-28, 22"; halign = "right"; valign = "bottom"; onclick = "systemctl suspend"; }
   ];
@@ -284,7 +276,26 @@ let
     rsvg-convert -w 152 -h 152 ${./lock-face.svg} -o $out
   '';
   lockFace = "${config.home.homeDirectory}/.cache/golem/lock-face";
-  standardImages = [{
+  standardImages = [
+  # THE BANNER (Max, 2026-11-29: "i want the actual pills on the lock
+  # screen", the strip with every slot open): the gear's strip of readings —
+  # the network, the battery, Bluetooth (while connected), each slot open —
+  # drawn by the dock's own renderer into a picture while the screen is
+  # locked (waverunner's stats.rs, lock_pills_tick), reloaded as it changes;
+  # over the system bar's strip (a shape), at its left where the gear's
+  # readings come out on the system. No dock, no picture: nothing there.
+  {
+    monitor = "";
+    path = "golem/lock/pills.png";
+    size = 34;
+    rounding = 0;
+    border_size = 0;
+    reload_time = 1;
+    position = "0, 3";
+    halign = "left";
+    valign = "top";
+  }
+  {
     monitor = "";
     show = "auth";
     # Round, a hair of a ring.
@@ -558,7 +569,7 @@ let
     # would picture itself): the card stands on the wallpaper then. Kept in
     # the runtime dir only, and gone at the unlock.
     ${pkgs.coreutils}/bin/mkdir -p "$run/lock"
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png
     if [ "''${1:-}" != --login ] && [ "$(hyprctl locked 2>/dev/null)" != true ]; then
       shots=()
       for o in $(hyprctl monitors -j 2>/dev/null | ${pkgs.jq}/bin/jq -r '.[].name' 2>/dev/null); do
@@ -570,7 +581,7 @@ let
     fi
     # (Gone on every way out, the keymap's hand-back kept: exec below does not
     # run this, the end removes them itself.)
-    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
+    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
     # What the lock screen shows that changes (golem-lock-feed above), for as
     # long as this runs; it empties its files as it ends.
     ${pkgs.util-linux}/bin/setpriv --pdeathsig TERM -- ${golemLockFeed} 9>&- 2>> "$run/lock-feed.log" &
@@ -628,7 +639,7 @@ let
     done
     kill "$feed" 2>/dev/null
     wait "$feed" 2>/dev/null
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png
     # (exec ends the script without its EXIT trap: the keys first. And the
     # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
     # (Not when another lock screen took the session over and holds it: the
