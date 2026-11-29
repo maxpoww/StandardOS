@@ -196,17 +196,21 @@
  }
 --- a/src/renderer/Renderer.cpp
 +++ b/src/renderer/Renderer.cpp
-@@ -12,6 +12,9 @@
+@@ -12,6 +12,13 @@
  #include <GLES3/gl3ext.h>
  #include <GLES2/gl2ext.h>
  #include <algorithm>
++#include <array>
 +#include <cmath>
++#include <filesystem>
++#include <format>
++#include <fstream>
 +#include <memory>
 +#include "../config/ConfigDataValues.hpp"
  #include "widgets/PasswordInputField.hpp"
  #include "widgets/Background.hpp"
  #include "widgets/Label.hpp"
-@@ -199,7 +202,27 @@
+@@ -199,7 +206,27 @@
  }
  
  //
@@ -234,7 +238,7 @@
      projection = Mat3x3::outputProjection(surf.size, HYPRUTILS_TRANSFORM_NORMAL);
  
      g_pEGL->makeCurrent(surf.eglSurface);
-@@ -218,12 +241,60 @@
+@@ -218,12 +245,60 @@
      SRenderFeedback feedback;
      // render widgets
      const auto WIDGETS = getOrCreateWidgetsFor(surf);
@@ -296,7 +300,7 @@
      return feedback;
  }
  
-@@ -387,6 +458,43 @@
+@@ -387,6 +462,123 @@
      widgets.emplace_back(W);
  }
  
@@ -337,10 +341,90 @@
 +    }
 +}
 +
++// GOLEM: THE LOCK'S SIZE (Max, 2026-11-28: "Ctrl + - to scale the curtain's
++// modules and the card"). A few steps either side of the design's size, the
++// curtain and the card together; kept for the next lock as one number
++// ($XDG_STATE_HOME/golem/lock-zoom), read back snapped to a step — a file
++// made any other way can only choose a step. The biggest keeps the card well
++// inside any screen (400 × 1.5 = 600 of the design's 900 tall; a third of a
++// turned screen's width), so the field is always there to type in.
++static constexpr std::array<double, 7> GOLEMZOOMS = {0.67, 0.75, 0.85, 1.0, 1.15, 1.3, 1.5};
++static constexpr size_t                GOLEMZOOM1 = 3; // (1.0)
++
++static std::string golemZoomFile() {
++    const char* STATE = getenv("XDG_STATE_HOME");
++    const char* HOME  = getenv("HOME");
++    if (STATE && STATE[0] == '/')
++        return std::string{STATE} + "/golem/lock-zoom";
++    if (HOME && HOME[0] == '/')
++        return std::string{HOME} + "/.local/state/golem/lock-zoom";
++    return "";
++}
++
++static size_t golemZoomIndex(double z) {
++    size_t best = GOLEMZOOM1;
++    for (size_t i = 0; i < GOLEMZOOMS.size(); ++i) {
++        if (std::abs(GOLEMZOOMS[i] - z) < std::abs(GOLEMZOOMS[best] - z))
++            best = i;
++    }
++    return best;
++}
++
++double CRenderer::golemZoom() {
++    if (!m_bGolemZoomRead) {
++        m_bGolemZoomRead = true;
++        if (const auto PATH = golemZoomFile(); !PATH.empty()) {
++            std::ifstream f(PATH);
++            std::string   s;
++            if (f && std::getline(f, s) && !s.empty() && s.size() < 16) {
++                try {
++                    const double Z = std::stod(s);
++                    if (Z >= 0.5 && Z <= 2.0)
++                        m_fGolemZoom = GOLEMZOOMS[golemZoomIndex(Z)];
++                } catch (std::exception& e) {}
++            }
++        }
++    }
++    return m_fGolemZoom;
++}
++
++void CRenderer::golemZoomStep(int step) {
++    const size_t AT   = golemZoomIndex(golemZoom());
++    const size_t NEXT = step == 0 ? GOLEMZOOM1 : step > 0 ? std::min(AT + 1, GOLEMZOOMS.size() - 1) : (AT == 0 ? 0 : AT - 1);
++    if (NEXT == AT)
++        return;
++    m_fGolemZoom = GOLEMZOOMS[NEXT];
++    Log::logger->log(Log::INFO, "zoom: {:.2f}", m_fGolemZoom);
++    // Kept: written whole (a part, then renamed over); a failure only told.
++    if (const auto PATH = golemZoomFile(); !PATH.empty()) {
++        std::error_code ec;
++        std::filesystem::create_directories(std::filesystem::path(PATH).parent_path(), ec);
++        const auto PART = PATH + ".part";
++        {
++            std::ofstream f(PART, std::ios::trunc);
++            f << std::format("{:.2f}\n", m_fGolemZoom);
++        }
++        std::filesystem::rename(PART, PATH, ec);
++        if (ec)
++            Log::logger->log(Log::WARN, "zoom: not kept ({})", ec.message());
++    }
++    // Every screen laid out again at its new share at its next frame; its
++    // backgrounds kept as they are (a film plays on).
++    for (auto& [id, list] : widgets) {
++        auto& keep = golemKeep[id];
++        keep.clear();
++        for (const auto& w : list) {
++            if (dynamic_cast<CBackground*>(w.get()))
++                keep.emplace_back(w);
++        }
++    }
++    widgets.clear();
++}
++
  std::vector<ASP<IWidget>>& CRenderer::getOrCreateWidgetsFor(const CSessionLockSurface& surf) {
      RASSERT(surf.m_outputID != OUTPUT_INVALID, "Invalid output ID!");
  
-@@ -398,6 +506,16 @@
+@@ -398,12 +590,33 @@
          });
  
          const auto POUTPUT = surf.m_outputRef.lock();
@@ -352,12 +436,29 @@
 +            golemF        = std::min(VP.x / (*DESIGNH * 1.6), VP.y / (double)*DESIGNH);
 +            if (!(golemF > 0.1 && golemF < 20.0)) // (a screen not known yet: as written)
 +                golemF = 1.0;
-+            Log::logger->log(Log::INFO, "design_height {}: {}x{} draws at {:.3f}", *DESIGNH, VP.x, VP.y, golemF);
++            const double ZOOM = golemZoom();
++            golemF *= ZOOM;
++            if (ZOOM != 1.0)
++                Log::logger->log(Log::INFO, "design_height {}: {}x{} draws at {:.3f} (zoom {:.2f})", *DESIGNH, VP.x, VP.y, golemF, ZOOM);
++            else
++                Log::logger->log(Log::INFO, "design_height {}: {}x{} draws at {:.3f}", *DESIGNH, VP.x, VP.y, golemF);
 +        }
          for (auto& c : CWIDGETS) {
              if (!c.monitor.empty() && c.monitor != POUTPUT->stringPort && !POUTPUT->stringDesc.starts_with(c.monitor) && !("desc:" + POUTPUT->stringDesc).starts_with(c.monitor))
                  continue;
-@@ -418,7 +536,11 @@
+ 
+             // by type
+             if (c.type == "background") {
++                // (Kept through a new size: as it was, its film playing.)
++                if (auto& keep = golemKeep[surf.m_outputID]; !keep.empty()) {
++                    widgets[surf.m_outputID].emplace_back(keep.front());
++                    keep.erase(keep.begin());
++                    continue;
++                }
+                 createWidget<CBackground>(widgets[surf.m_outputID]);
+             } else if (c.type == "input-field") {
+                 createWidget<CPasswordInputField>(widgets[surf.m_outputID]);
+@@ -418,7 +631,11 @@
                  continue;
              }
  
@@ -369,10 +470,11 @@
          }
      }
  
-@@ -590,6 +712,7 @@
+@@ -590,6 +807,8 @@
  
  void CRenderer::removeWidgetsFor(OUTPUTID id) {
      widgets.erase(id);
++    golemKeep.erase(id); // (a screen changed: its backgrounds made again at its size)
 +    golemFramesOf.erase(id); // (GOLEM: a new set's first frame is a first frame)
  }
  
@@ -393,6 +495,29 @@
  
      std::chrono::system_clock::time_point firstFullFrameTime;
  
+@@ -44,6 +51,11 @@
+     void                                  removeWidgetsFor(OUTPUTID id);
+     void                                  reconfigureWidgetsFor(OUTPUTID id);
+ 
++    // GOLEM: THE LOCK'S SIZE (Ctrl + / − / 0): a share of the design's,
++    // kept for the next lock.
++    double                                golemZoom();
++    void                                  golemZoomStep(int step); // +1, −1, 0: as designed
++
+     void                                  startFadeIn();
+     void                                  startFadeOut(bool unlock = false);
+     void                                  warpOpacity(float warpOpacity);
+@@ -51,6 +63,10 @@
+ 
+   private:
+     widgetMap_t        widgets;
++    // (A screen's backgrounds kept through a new size: its film plays on.)
++    widgetMap_t        golemKeep;
++    double             m_fGolemZoom     = 1.0;
++    bool               m_bGolemZoomRead = false;
+ 
+     CShader            rectShader;
+     CShader            texShader;
 --- a/src/core/hyprlock.hpp
 +++ b/src/core/hyprlock.hpp
 @@ -20,6 +20,8 @@
@@ -445,14 +570,41 @@
      Log::logger->log(Log::INFO, "Running on {}", m_sCurrentDesktop);
  
      g_asyncResourceManager->enqueueStaticAssets();
-@@ -635,6 +645,19 @@
+@@ -635,6 +645,46 @@
              composeStatus = xkb_compose_state_get_status(g_pSeatManager->m_pXKBComposeState);
          }
  
++        // GOLEM: THE LOCK'S SIZE — Ctrl + / Ctrl − / Ctrl 0, never typed, the
++        // screen as it is (curtain or card). Only for a lock drawn for a
++        // design's size (general:design_height).
++        static const auto DESIGNH = g_pConfigManager->getValue<Hyprlang::INT>("general:design_height");
++        if (m_bCtrl && *DESIGNH > 0) {
++            int zoom = 2; // (none)
++            if (SYM == XKB_KEY_plus || SYM == XKB_KEY_equal || SYM == XKB_KEY_KP_Add)
++                zoom = 1;
++            else if (SYM == XKB_KEY_minus || SYM == XKB_KEY_underscore || SYM == XKB_KEY_KP_Subtract)
++                zoom = -1;
++            else if (SYM == XKB_KEY_0 || SYM == XKB_KEY_parenright || SYM == XKB_KEY_KP_0 || SYM == XKB_KEY_KP_Insert)
++                zoom = 0;
++            if (zoom != 2) {
++                m_tLastInput = std::chrono::steady_clock::now();
++                g_pRenderer->golemZoomStep(zoom);
++                renderAllOutputs();
++                return;
++            }
++        }
++
 +        // GOLEM: a key brings the card (and is typed there); Escape the curtain.
 +        // Space and Return only bring it: the curtain says "press any key",
-+        // and a space typed before the password would make it wrong.
-+        if (stagesEnabled()) {
++        // and a space typed before the password would make it wrong. A
++        // modifier alone (Shift, Ctrl, Alt, Super) is no key yet: it brings
++        // nothing — Ctrl + on the curtain sizes the curtain.
++        const bool MODIFIER = SYM == XKB_KEY_Shift_L || SYM == XKB_KEY_Shift_R || SYM == XKB_KEY_Control_L || SYM == XKB_KEY_Control_R ||
++            SYM == XKB_KEY_Alt_L || SYM == XKB_KEY_Alt_R || SYM == XKB_KEY_Meta_L || SYM == XKB_KEY_Meta_R || SYM == XKB_KEY_Super_L || SYM == XKB_KEY_Super_R ||
++            SYM == XKB_KEY_Hyper_L || SYM == XKB_KEY_Hyper_R || SYM == XKB_KEY_ISO_Level3_Shift || SYM == XKB_KEY_ISO_Level5_Shift || SYM == XKB_KEY_Mode_switch;
++        if (stagesEnabled() && MODIFIER)
++            m_tLastInput = std::chrono::steady_clock::now();
++        if (stagesEnabled() && !MODIFIER) {
 +            const bool WAKING = !m_bStageAuth && SYM != XKB_KEY_Escape;
 +            m_tLastInput      = std::chrono::steady_clock::now();
 +            setStage(SYM != XKB_KEY_Escape);
@@ -465,7 +617,7 @@
          handleKeySym(SYM, composeStatus == XKB_COMPOSE_COMPOSED);
  
          if (SYM == XKB_KEY_BackSpace || SYM == XKB_KEY_Delete) // keys allowed to repeat
-@@ -685,6 +708,84 @@
+@@ -685,6 +735,84 @@
      }
  }
  
@@ -550,7 +702,7 @@
  void CHyprlock::onClick(uint32_t button, bool down, const Vector2D& pos) {
      if (!down)
          return;
-@@ -698,10 +799,46 @@
+@@ -698,12 +826,48 @@
  
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
@@ -576,9 +728,9 @@
 +            setStage(false);
 +        } else if (!took)
 +            setStage(true);
-+    }
-+}
-+
+     }
+ }
+ 
 +// The card, where a click lands on it: its panes (the shapes of the card's
 +// stage that are not veils); a card of no pane is what of the card shows
 +// (its picture, its field, its words) — never a ground under all.
@@ -593,12 +745,14 @@
 +            on    = on || IN;
 +        } else
 +            onPart = onPart || IN;
-     }
++    }
 +    return panes ? on : onPart;
- }
- 
++}
++
  void CHyprlock::onHover(const Vector2D& pos) {
-@@ -714,10 +851,14 @@
+     if (!m_focusedOutput.lock())
+         return;
+@@ -714,10 +878,14 @@
      bool       outputNeedsRedraw = false;
      bool       cursorChanged     = false;
  

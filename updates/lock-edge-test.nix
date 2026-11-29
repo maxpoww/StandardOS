@@ -12,7 +12,10 @@
 #      changes (a laptop's battery);
 #   5. the curtain: Space only wakes it (a space before the password would
 #      make it wrong), a click brings the card, a click off the card brings
-#      the curtain back (what was typed cleared, as Escape), one on it not.
+#      the curtain back (what was typed cleared, as Escape), one on it not;
+#   6. the lock's size: Ctrl + / Ctrl − / Ctrl 0, never typed, the film playing
+#      on, kept for the next lock; a kept size not made by the lock is only
+#      ever one of its steps.
 #
 # Run by hand before a merge that touches the lock screen's look:
 #   nix build .#lock-edge-test -L
@@ -288,6 +291,59 @@ pkgs.testers.runNixOSTest {
           machine.send_chars("${password}\n")
           machine.wait_until_fails(lock, timeout=30)
           machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
+
+      with subtest("the lock's size: Ctrl + and Ctrl − bigger and smaller, never typed, the film playing on; kept for the next lock; Ctrl 0 its own"):
+          zoomfile = "/home/${owner}/.local/state/golem/lock-zoom"
+          machine.succeed("rm -f " + zoomfile)
+          owner_file(theme, "$golem_wallpaper_live = /home/${owner}/anim.mp4\n")
+          def lit_words():
+              # Bright pixels of the curtain's words (the top two thirds, the
+              # middle third across): bigger words, more of them.
+              w, h, px = shot(first)
+              n = 0
+              for y in range(0, 2 * h // 3, 2):
+                  for x in range(w // 3, 2 * w // 3, 2):
+                      i = (y * w + x) * 3
+                      n += px[i] > 200 and px[i + 1] > 200 and px[i + 2] > 200
+              return n
+          super_l()
+          machine.sleep(6)
+          plays = logged("background video: playing")
+          player = players()
+          before = lit_words()
+          machine.send_key("ctrl-equal")
+          machine.wait_until_succeeds("grep -a -q 'zoom: 1.15' " + lock_log, timeout=10)
+          machine.wait_until_succeeds("grep -a -q 'draws at 1.022 (zoom 1.15)' " + lock_log, timeout=10)
+          machine.sleep(6)
+          bigger = lit_words()
+          print("the curtain's words, bright pixels: as designed", before, "a step bigger", bigger)
+          assert bigger > before * 1.15, ("the curtain did not grow", before, bigger)
+          assert logged("background video: playing") == plays and players() == player, "the film was started again"
+          assert machine.succeed("cat " + zoomfile).strip() == "1.15"
+          machine.send_key("ctrl-minus")
+          machine.send_key("ctrl-minus")
+          machine.wait_until_succeeds("grep -a -q 'zoom: 0.85' " + lock_log, timeout=10)
+          assert machine.succeed("cat " + zoomfile).strip() == "0.85"
+          # Never typed: the password alone opens it.
+          unlock()
+          # Kept for the next lock; Ctrl 0 its own size.
+          super_l()
+          machine.wait_until_succeeds("grep -a -q 'draws at 0.756 (zoom 0.85)' " + lock_log, timeout=20)
+          machine.send_key("ctrl-0")
+          machine.wait_until_succeeds("grep -a -q 'zoom: 1.00' " + lock_log, timeout=10)
+          assert machine.succeed("cat " + zoomfile).strip() == "1.00"
+          unlock()
+          # A size not made by the lock: only ever one of its steps.
+          owner_file(zoomfile, "1.6")
+          super_l()
+          machine.wait_until_succeeds("grep -a -q '(zoom 1.50)' " + lock_log, timeout=20)
+          unlock()
+          owner_file(zoomfile, "x; rm -rf ~")
+          super_l()
+          machine.wait_until_succeeds("grep -a -q 'design_height 900: 1280x800 draws at 0.889$' " + lock_log, timeout=20)
+          assert "zoom" not in machine.succeed("grep -a design_height " + lock_log), "a broken size file was taken"
+          unlock()
+          machine.succeed("rm -f " + zoomfile)
 
       with subtest("a lock screen of still things rests: it draws nothing while nothing changes"):
           machine.succeed("echo iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mN4JidHEmIY1TCqYfhqAAD1FCIQPrrBgQAAAABJRU5ErkJggg== | base64 -d > /home/${owner}/wall.png && chown ${owner} /home/${owner}/wall.png")

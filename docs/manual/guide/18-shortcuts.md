@@ -86,6 +86,15 @@ These work even on the lock screen, except the short press of the power key.
 | Keyboard light | The keys' light, where there is one |
 | Play/pause, next, previous | Music and video |
 
+## On the lock screen
+
+| Key | What it does |
+|---|---|
+| Any key, or a click | Your picture and the password field. A letter you type counts; <kbd>Space</kbd> and <kbd>Enter</kbd> only bring them |
+| <kbd>Esc</kbd>, or a click away from the password card | Back to the clock (what was typed is cleared) |
+| <kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>Ctrl</kbd> + <kbd>−</kbd> | The lock screen bigger / smaller, kept for the next time |
+| <kbd>Ctrl</kbd> + <kbd>0</kbd> | The lock screen at its own size again |
+
 ## In the box
 
 | Keys | What it does |
