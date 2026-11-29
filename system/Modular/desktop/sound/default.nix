@@ -39,14 +39,39 @@ in
   systemd.user.services.wireplumber.restartIfChanged = false;
 
   services.pipewire.wireplumber.extraScripts."golem/follow.lua" = builtins.readFile ./follow.lua;
+  # Two outputs at once (both.lua): the dock asks through the default
+  # metadata's golem.both; the round-2 study's I1.
+  services.pipewire.wireplumber.extraScripts."golem/both.lua" = builtins.readFile ./both.lua;
 
   services.pipewire.wireplumber.extraConfig."62-golem-follow" = {
-    "wireplumber.components" = [{
-      name = "golem/follow.lua";
-      type = "script/lua";
-      provides = "golem.follow";
-    }];
+    "wireplumber.components" = [
+      {
+        name = "golem/follow.lua";
+        type = "script/lua";
+        provides = "golem.follow";
+      }
+      {
+        name = "golem/both.lua";
+        type = "script/lua";
+        provides = "golem.both";
+      }
+    ];
     # "required": an "optional" component nothing wants never loads (0.5.14)
-    "wireplumber.profiles".main."golem.follow" = "required";
+    "wireplumber.profiles".main = {
+      "golem.follow" = "required";
+      "golem.both" = "required";
+    };
+  };
+
+  # both.lua loads PipeWire's combine-stream INSIDE WirePlumber, whose own
+  # process has neither the adapter nor the client-node factory that the
+  # module's streams are made with ("no adapter factory found", then "can't
+  # make proxy: Protocol error", in the isolated rig, 2026-11-29). pw-cli
+  # loads both by default; WirePlumber now does too.
+  services.pipewire.wireplumber.extraConfig."63-golem-both-context" = {
+    "context.modules" = [
+      { name = "libpipewire-module-client-node"; flags = [ "nofail" ]; }
+      { name = "libpipewire-module-adapter"; flags = [ "nofail" ]; }
+    ];
   };
 }

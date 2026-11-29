@@ -503,6 +503,10 @@ let
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.follow" == "required"))
         (ex "nothing searches for Bluetooth devices in the background (KDE Connect over Wi-Fi only)"
           (c.home-manager.users.${owner}.home.activation ? kdeconnectWifiOnly))
+        (ex "two outputs at once (golem/both.lua required, WirePlumber can make its streams)"
+          (c.services.pipewire.wireplumber.extraScripts ? "golem/both.lua"
+           && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.both" == "required"
+           && c.services.pipewire.wireplumber.extraConfig ? "63-golem-both-context"))
         (ex "an update never restarts WirePlumber under the music (it applies at the next login)"
           (c.systemd.user.services.wireplumber.restartIfChanged == false))
         (ex "a headset is shown at its music link (WirePlumber's PipeWire carries pipewire-music-first.patch)"
