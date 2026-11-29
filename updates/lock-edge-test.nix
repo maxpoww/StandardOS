@@ -11,7 +11,8 @@
 #   4. a lock screen of still things rests: it draws nothing while nothing
 #      changes (a laptop's battery);
 #   5. the curtain: Space only wakes it (a space before the password would
-#      make it wrong), a click brings the card, the pointer moving keeps it.
+#      make it wrong), a click brings the card, a click off the card brings
+#      the curtain back (what was typed cleared, as Escape), one on it not.
 #
 # Run by hand before a merge that touches the lock screen's look:
 #   nix build .#lock-edge-test -L
@@ -236,7 +237,7 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_succeeds("test -z \"$(pgrep -u ${owner} -x ffmpeg)\"", timeout=10)
           assert zombies() == "", ("a dead player was left", zombies())
 
-      with subtest("the curtain: Space only wakes it, and the password typed after opens it; a click brings the card"):
+      with subtest("the curtain: Space only wakes it, and the password typed after opens it; a click brings the card, a click off the card the curtain"):
           def stage():
               return machine.succeed("grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1").strip()
           super_l()
@@ -248,15 +249,45 @@ pkgs.testers.runNixOSTest {
           machine.send_chars("${password}\n")
           machine.wait_until_fails(lock, timeout=30)
           machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
+          def cursor_to(x, y):
+              # (A dispatcher: the compositor warps it and tells the lock
+              # screen as a motion.)
+              said = machine.succeed(hyprctl("dispatch 'hl.dsp.cursor.move({ x = %d, y = %d })'" % (x, y))).strip()
+              pos = machine.succeed(hyprctl("cursorpos")).strip().replace(" ", "")
+              assert pos == "%d,%d" % (x, y), ("the pointer could not be put there", pos, said)
+          def click():
+              machine.send_monitor_command("mouse_button 1")
+              machine.send_monitor_command("mouse_button 0")
+          def wait_stage(want):
+              machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1)\" = 'stage: " + want + "'", timeout=10)
           # A click (a touch is one too) on the curtain, away from its buttons.
           super_l()
           machine.sleep(3)
           assert stage() == "stage: rest", stage()
-          machine.send_monitor_command("mouse_move 0 0")
-          machine.send_monitor_command("mouse_button 1")
-          machine.send_monitor_command("mouse_button 0")
-          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1)\" = 'stage: auth'", timeout=10)
-          unlock()
+          cursor_to(80, 400)
+          click()
+          wait_stage("auth")
+          # On the card: a click away from it (the left of the screen) brings
+          # the curtain back; one on it (its middle) does not.
+          machine.sleep(1)
+          click()
+          wait_stage("rest")
+          machine.succeed("grep -a -q 'stage: a click away from the card' " + lock_log)
+          machine.send_key("x")
+          wait_stage("auth")
+          cursor_to(640, 400)
+          click()
+          machine.sleep(1)
+          assert stage() == "stage: auth", ("a click on the card left it", stage())
+          # What was typed goes with a click away (the x): the password typed
+          # after it alone opens the lock.
+          cursor_to(80, 400)
+          click()
+          wait_stage("rest")
+          machine.sleep(1)
+          machine.send_chars("${password}\n")
+          machine.wait_until_fails(lock, timeout=30)
+          machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
 
       with subtest("a lock screen of still things rests: it draws nothing while nothing changes"):
           machine.succeed("echo iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mN4JidHEmIY1TCqYfhqAAD1FCIQPrrBgQAAAABJRU5ErkJggg== | base64 -d > /home/${owner}/wall.png && chown ${owner} /home/${owner}/wall.png")

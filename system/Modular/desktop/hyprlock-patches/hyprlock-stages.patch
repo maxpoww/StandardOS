@@ -1,6 +1,6 @@
 --- a/src/config/ConfigManager.cpp
 +++ b/src/config/ConfigManager.cpp
-@@ -242,6 +242,16 @@
+@@ -242,6 +242,17 @@
      m_config.addConfigValue("general:fractional_scaling", Hyprlang::INT{2});
      m_config.addConfigValue("general:screencopy_mode", Hyprlang::INT{0});
      m_config.addConfigValue("general:fail_timeout", Hyprlang::INT{2000});
@@ -14,10 +14,11 @@
 +    m_config.addConfigValue("stages:enabled", Hyprlang::INT{0});
 +    m_config.addConfigValue("stages:start", Hyprlang::STRING{"rest"});
 +    m_config.addConfigValue("stages:rest_after", Hyprlang::INT{10});
++    m_config.addConfigValue("stages:click_away", Hyprlang::INT{0}); // GOLEM: a click off the card: the curtain
  
      m_config.addConfigValue("auth:pam:enabled", Hyprlang::INT{1});
      m_config.addConfigValue("auth:pam:module", Hyprlang::STRING{"hyprlock"});
-@@ -254,6 +264,7 @@
+@@ -254,6 +265,7 @@
  
      m_config.addSpecialCategory("background", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("background", "monitor", Hyprlang::STRING{""});
@@ -25,7 +26,7 @@
      m_config.addSpecialConfigValue("background", "path", Hyprlang::STRING{""});
      m_config.addSpecialConfigValue("background", "color", Hyprlang::INT{0xFF111111});
      m_config.addSpecialConfigValue("background", "blur_size", Hyprlang::INT{8});
-@@ -272,6 +283,7 @@
+@@ -272,6 +284,7 @@
  
      m_config.addSpecialCategory("shape", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("shape", "monitor", Hyprlang::STRING{""});
@@ -33,7 +34,7 @@
      m_config.addSpecialConfigValue("shape", "size", LAYOUTCONFIG("100,100"));
      m_config.addSpecialConfigValue("shape", "rounding", Hyprlang::INT{0});
      m_config.addSpecialConfigValue("shape", "border_size", Hyprlang::INT{0});
-@@ -288,6 +300,7 @@
+@@ -288,6 +301,7 @@
  
      m_config.addSpecialCategory("image", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("image", "monitor", Hyprlang::STRING{""});
@@ -41,7 +42,7 @@
      m_config.addSpecialConfigValue("image", "path", Hyprlang::STRING{""});
      m_config.addSpecialConfigValue("image", "size", Hyprlang::INT{150});
      m_config.addSpecialConfigValue("image", "rounding", Hyprlang::INT{-1});
-@@ -305,6 +318,7 @@
+@@ -305,6 +319,7 @@
  
      m_config.addSpecialCategory("input-field", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("input-field", "monitor", Hyprlang::STRING{""});
@@ -49,7 +50,7 @@
      m_config.addSpecialConfigValue("input-field", "size", LAYOUTCONFIG("400,90"));
      m_config.addSpecialConfigValue("input-field", "inner_color", Hyprlang::INT{0xFFDDDDDD});
      m_config.addSpecialConfigValue("input-field", "outer_color", GRADIENTCONFIG("0xFF111111"));
-@@ -332,6 +346,7 @@
+@@ -332,6 +347,7 @@
      m_config.addSpecialConfigValue("input-field", "capslock_color", GRADIENTCONFIG(""));
      m_config.addSpecialConfigValue("input-field", "numlock_color", GRADIENTCONFIG(""));
      m_config.addSpecialConfigValue("input-field", "bothlock_color", GRADIENTCONFIG(""));
@@ -57,7 +58,7 @@
      m_config.addSpecialConfigValue("input-field", "invert_numlock", Hyprlang::INT{0});
      m_config.addSpecialConfigValue("input-field", "swap_font_color", Hyprlang::INT{0});
      m_config.addSpecialConfigValue("input-field", "zindex", Hyprlang::INT{0});
-@@ -339,6 +354,7 @@
+@@ -339,6 +355,7 @@
  
      m_config.addSpecialCategory("label", Hyprlang::SSpecialCategoryOptions{.key = nullptr, .anonymousKeyBased = true});
      m_config.addSpecialConfigValue("label", "monitor", Hyprlang::STRING{""});
@@ -65,7 +66,7 @@
      m_config.addSpecialConfigValue("label", "position", LAYOUTCONFIG("0,0"));
      m_config.addSpecialConfigValue("label", "color", Hyprlang::INT{0xFFFFFFFF});
      m_config.addSpecialConfigValue("label", "font_size", Hyprlang::INT{16});
-@@ -409,6 +425,7 @@
+@@ -409,6 +426,7 @@
              .type = "background",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("background", "monitor", k.c_str())),
              .values = {
@@ -73,7 +74,7 @@
                  {"path", m_config.getSpecialConfigValue("background", "path", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("background", "color", k.c_str())},
                  {"blur_size", m_config.getSpecialConfigValue("background", "blur_size", k.c_str())},
-@@ -436,6 +453,7 @@
+@@ -436,6 +454,7 @@
              .type = "shape",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("shape", "monitor", k.c_str())),
              .values = {
@@ -81,7 +82,7 @@
                  {"size", m_config.getSpecialConfigValue("shape", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("shape", "rounding", k.c_str())},
                  {"border_size", m_config.getSpecialConfigValue("shape", "border_size", k.c_str())},
-@@ -462,6 +480,7 @@
+@@ -462,6 +481,7 @@
              .type = "image",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("image", "monitor", k.c_str())),
              .values = {
@@ -89,7 +90,7 @@
                  {"path", m_config.getSpecialConfigValue("image", "path", k.c_str())},
                  {"size", m_config.getSpecialConfigValue("image", "size", k.c_str())},
                  {"rounding", m_config.getSpecialConfigValue("image", "rounding", k.c_str())},
-@@ -488,6 +507,7 @@
+@@ -488,6 +508,7 @@
              .type = "input-field",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("input-field", "monitor", k.c_str())),
              .values = {
@@ -97,7 +98,7 @@
                  {"size", m_config.getSpecialConfigValue("input-field", "size", k.c_str())},
                  {"inner_color", m_config.getSpecialConfigValue("input-field", "inner_color", k.c_str())},
                  {"outer_color", m_config.getSpecialConfigValue("input-field", "outer_color", k.c_str())},
-@@ -515,6 +535,7 @@
+@@ -515,6 +536,7 @@
                  {"capslock_color", m_config.getSpecialConfigValue("input-field", "capslock_color", k.c_str())},
                  {"numlock_color", m_config.getSpecialConfigValue("input-field", "numlock_color", k.c_str())},
                  {"bothlock_color", m_config.getSpecialConfigValue("input-field", "bothlock_color", k.c_str())},
@@ -105,7 +106,7 @@
                  {"invert_numlock", m_config.getSpecialConfigValue("input-field", "invert_numlock", k.c_str())},
                  {"swap_font_color", m_config.getSpecialConfigValue("input-field", "swap_font_color", k.c_str())},
                  {"zindex", m_config.getSpecialConfigValue("input-field", "zindex", k.c_str())},
-@@ -531,6 +552,7 @@
+@@ -531,6 +553,7 @@
              .type = "label",
              .monitor = std::any_cast<Hyprlang::STRING>(m_config.getSpecialConfigValue("label", "monitor", k.c_str())),
              .values = {
@@ -115,7 +116,7 @@
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
 --- a/src/renderer/widgets/IWidget.hpp
 +++ b/src/renderer/widgets/IWidget.hpp
-@@ -38,6 +38,37 @@
+@@ -38,6 +38,46 @@
      virtual void onHover(const Vector2D& pos) {}
      bool         containsPoint(const Vector2D& pos) const;
  
@@ -130,6 +131,15 @@
 +    double m_fGolemScale = 1.0;
 +    // It covers the whole screen (a veil): it stays put in the motion.
 +    bool m_bCoversScreen = false;
++    // What of it is a pane a click can land on (a shape that is not a veil):
++    // on the card, a click outside its panes is a click away from it.
++    virtual bool isPane() const {
++        return false;
++    }
++    // A ground under everything (a background, a veil): no part of the card.
++    virtual bool isGround() const {
++        return false;
++    }
 +    // A click on it does something (onclick): it does not bring the card.
 +    virtual bool clickable() const {
 +        return false;
@@ -385,7 +395,16 @@
  
 --- a/src/core/hyprlock.hpp
 +++ b/src/core/hyprlock.hpp
-@@ -35,6 +35,20 @@
+@@ -20,6 +20,8 @@
+ #include <gbm.h>
+ #include <xf86drm.h>
+ 
++class IWidget;
++
+ struct SDMABUFModifier {
+     uint32_t fourcc = 0;
+     uint64_t mod    = 0;
+@@ -35,6 +37,21 @@
      void                       unlock();
      bool                       isUnlocked();
  
@@ -395,6 +414,7 @@
 +    float                      stageAuthFactor() const;
 +    bool                       stageAnimating() const;
 +    void                       stageIdleCheck();
++    bool                       onTheCard(const std::vector<ASP<IWidget>>& widgets, const Vector2D& pos) const;
 +    bool                                  m_bStageAuth = true;
 +    // The motion between the screens: where it started, when.
 +    float                                 m_fStageFrom    = 1.F;
@@ -530,7 +550,7 @@
  void CHyprlock::onClick(uint32_t button, bool down, const Vector2D& pos) {
      if (!down)
          return;
-@@ -698,9 +799,19 @@
+@@ -698,10 +799,46 @@
  
      const auto SCALEDPOS = pos * m_focusedOutput->m_sessionLockSurface->fractionalScale;
      const auto widgets   = g_pRenderer->getOrCreateWidgetsFor(*m_focusedOutput->m_sessionLockSurface);
@@ -543,15 +563,42 @@
 +        }
 +    }
 +    // GOLEM: a click or a touch brings the card, as a key does (not one on a
-+    // button of the curtain's: the music's, Sleep).
++    // button of the curtain's: the music's, Sleep). On the card, one away
++    // from it brings the curtain back, as Escape does, what was typed
++    // cleared (stages:click_away; Max, 2026-11-28: "click outside the card
++    // to go back to the lockscreen").
 +    if (stagesEnabled()) {
 +        m_tLastInput = std::chrono::steady_clock::now();
-+        if (!took)
++        static const auto CLICKAWAY = g_pConfigManager->getValue<Hyprlang::INT>("stages:click_away");
++        if (!took && m_bStageAuth && *CLICKAWAY && !g_pAuth->checkWaiting() && !onTheCard(widgets, SCALEDPOS)) {
++            Log::logger->log(Log::INFO, "stage: a click away from the card");
++            m_sPasswordState.passBuffer = "";
++            setStage(false);
++        } else if (!took)
 +            setStage(true);
++    }
++}
++
++// The card, where a click lands on it: its panes (the shapes of the card's
++// stage that are not veils); a card of no pane is what of the card shows
++// (its picture, its field, its words) — never a ground under all.
++bool CHyprlock::onTheCard(const std::vector<ASP<IWidget>>& widgets, const Vector2D& pos) const {
++    bool panes = false, on = false, onPart = false;
++    for (const auto& w : widgets) {
++        if (w->m_show != "auth" || w->stageAlpha() <= 0.5F || w->isGround())
++            continue;
++        const bool IN = w->containsPoint(pos);
++        if (w->isPane()) {
++            panes = true;
++            on    = on || IN;
++        } else
++            onPart = onPart || IN;
      }
++    return panes ? on : onPart;
  }
  
-@@ -714,10 +825,14 @@
+ void CHyprlock::onHover(const Vector2D& pos) {
+@@ -714,10 +851,14 @@
      bool       outputNeedsRedraw = false;
      bool       cursorChanged     = false;
  
@@ -675,6 +722,16 @@
      virtual void    onAssetUpdate(ResourceID id, ASP<CTexture> newAsset);
  
      void            reset(); // Unload assets, remove timers, etc.
+@@ -60,6 +61,9 @@
+     // and ffmpeg waits.
+     // Every screen's player started before the lock shows (the resource
+     // manager, as it gathers the pictures); startVideo takes its own over.
++    virtual bool    isGround() const {
++        return true;
++    }
+     static void     startEarly(const std::string& path, const std::string& monitor);
+     static void     waitEarly(int maxMs);
+     void            startVideo();
 --- a/src/renderer/widgets/Label.cpp
 +++ b/src/renderer/widgets/Label.cpp
 @@ -143,7 +143,7 @@
@@ -758,7 +815,7 @@
      texbox.rot = angle;
 --- a/src/renderer/widgets/Shape.hpp
 +++ b/src/renderer/widgets/Shape.hpp
-@@ -22,6 +22,12 @@
+@@ -22,6 +22,18 @@
  
      virtual CBox getBoundingBoxWl() const;
      virtual void onClick(uint32_t button, bool down, const Vector2D& pos);
@@ -767,6 +824,12 @@
 +    }
 +    virtual bool shadowAtDesignSize() const {
 +        return !xray;
++    }
++    virtual bool isPane() const {
++        return !m_bCoversScreen;
++    }
++    virtual bool isGround() const {
++        return m_bCoversScreen;
 +    }
      virtual void onHover(const Vector2D& pos);
  

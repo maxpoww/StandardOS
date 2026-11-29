@@ -104,7 +104,7 @@ let
   # (With the curtain and the card: the countdown is on the card, in the
   # field's place, and the card stays — nothing to type, nothing to hide.)
   countdownOf = base: removeAttrs base [ "input-field" ] // lib.optionalAttrs (base ? stages) {
-    stages = base.stages // { start = "auth"; rest_after = 0; };
+    stages = base.stages // { start = "auth"; rest_after = 0; click_away = 0; };
   } // {
     label = base.label ++ [
       {
@@ -889,7 +889,10 @@ let
   };
   # The lock screen as the owner sees it: the base and the Standard's parts.
   standardSettings = lockSettings // {
-    stages = { enabled = 1; start = "rest"; rest_after = 10; };
+    # A click off the card (not on a button) brings the curtain back, as
+    # Escape does (Max, 2026-11-28: "click outside the card to go back to
+    # the lockscreen").
+    stages = { enabled = 1; start = "rest"; rest_after = 10; click_away = 1; };
     label = map standardLabel standardLabels;
     image = standardImages;
     background = [
