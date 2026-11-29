@@ -33,17 +33,6 @@
 -- time a headset's mic appears and no mic was ever chosen, the mic in use then
 -- is pinned as the chosen one: music stays in high quality and the laptop's
 -- mic is used, until the headset's mic is picked by hand.
---
--- THE HOLD (2026-11-28, Max: "when i put one [AirPod] on the case … the
--- music pauses when the put away one disconnect, there is a cut"). AirPods
--- hang the whole link up when the bud that carries it goes into the case, and
--- the bud left in the ear answers only when it is called: the dock calls it
--- at once (bt_reach.rs, THE REDIAL) and it is back in about two seconds. In
--- between, the music would have gone to the speaker (or a speaker still
--- connected) and come back. Instead, when Bluetooth HEADPHONES leave, the
--- players' streams wait, linked to nothing, for up to HOLD_MS: back in time,
--- the music goes on in them; not back, it goes where it always went, the
--- output used before them. A Bluetooth speaker that leaves is never held.
 
 cutils = require ("common-utils")
 log = Log.open_topic ("s-default-nodes")
@@ -54,8 +43,6 @@ local GRACE_MS = 3000
 -- After a jack reports headphones, how long the card may take to bring up
 -- the output that carries them (a profile change makes new nodes).
 local JACK_SETTLE_MS = 1500
--- How long the music waits for Bluetooth headphones that left to come back.
-local HOLD_MS = 3000
 
 local started = false
 Core.timeout_add (GRACE_MS, function ()
@@ -68,10 +55,6 @@ end)
 golem_follow_fresh = {}
 -- Each ALSA card's output routes as last seen: bound id → name → available.
 golem_follow_routes = {}
--- Bluetooth headphones' outputs, by node name (a speaker's is not held).
-golem_follow_headset = {}
--- The hold on now: { prefix, source, timer }, or nil.
-golem_follow_hold = nil
 
 -- The kind of device that takes the sound when it appears, or nil.
 function golemFollowKind (props)
@@ -115,13 +98,6 @@ function golemFollowPlugged (before, now)
     end
   end
   return out
-end
-
--- The part of a Bluetooth output's name that stays the same from one
--- connection to the next: "bluez_output.38_C4_3A_49_7B_19.1" →
--- "bluez_output.38_C4_3A_49_7B_19" (nil for any other output).
-function golemFollowHoldPrefix (name)
-  return (name or ""):match ("^(bluez_output%.[%w_]+)")
 end
 
 -- Whether a node of the card carries this route (its card.profile.device is
@@ -260,70 +236,6 @@ SimpleEventHook {
   end
 }:register ()
 
--- The hold ends: the streams are linked again, to the headphones if they
--- came back (their output is the chosen one again), else as ever.
-local function release (why)
-  local h = golem_follow_hold
-  if not h then
-    return
-  end
-  golem_follow_hold = nil
-  if h.timer then
-    h.timer:destroy ()
-  end
-  log:info ("golem-follow: the music waited for " .. h.prefix .. "; " .. why)
-  h.source:call ("push-event", "rescan-for-linking", nil, nil)
-end
-
--- Bluetooth headphones' output leaves: hold the streams that played on it.
-SimpleEventHook {
-  name = "linking/golem-follow-hold",
-  before = "linking/linkable-removed",
-  interests = {
-    EventInterest {
-      Constraint { "event.type", "=", "session-item-removed" },
-      Constraint { "item.node.type", "=", "device" },
-      Constraint { "item.node.direction", "=", "input" },
-    },
-  },
-  execute = function (event)
-    local si = event:get_subject ()
-    local node = si:get_associated_proxy ("node")
-    local name = (node and node.properties ["node.name"]) or si.properties ["node.name"]
-    local prefix = golemFollowHoldPrefix (name)
-    if not prefix or not golem_follow_headset [name] then
-      return
-    end
-    release ("other headphones left")
-    local h = { prefix = prefix, source = event:get_source () }
-    h.timer = Core.timeout_add (HOLD_MS, function ()
-      h.timer = nil
-      if golem_follow_hold == h then
-        release ("not back in time")
-      end
-      return false
-    end)
-    golem_follow_hold = h
-    log:info ("golem-follow: " .. name .. " left; the music waits for it")
-  end
-}:register ()
-
--- While the hold is on, no stream is linked anywhere.
-SimpleEventHook {
-  name = "linking/golem-follow-hold-rescan",
-  before = "linking/rescan",
-  interests = {
-    EventInterest {
-      Constraint { "event.type", "=", "rescan-for-linking" },
-    },
-  },
-  execute = function (event)
-    if golem_follow_hold then
-      event:stop_processing ()
-    end
-  end
-}:register ()
-
 SimpleEventHook {
   name = "node/golem-follow",
   interests = {
@@ -343,17 +255,12 @@ SimpleEventHook {
       return
     end
     local dev = tonumber (p ["device.id"])
-    if p ["device.api"] == "bluez5" and p ["node.name"] then
-      golem_follow_headset [p ["node.name"]] = golemFollowIsHeadphones (device_props (dev)) or nil
-    end
     local kind = dev and golem_follow_fresh [dev]
-    if kind then
-      golem_follow_fresh [dev] = nil
-      follow (node, kind .. " output connected")
+    if not kind then
+      return
     end
-    if golem_follow_hold and golemFollowHoldPrefix (p ["node.name"]) == golem_follow_hold.prefix then
-      release ("back")
-    end
+    golem_follow_fresh [dev] = nil
+    follow (node, kind .. " output connected")
   end
 }:register ()
 
