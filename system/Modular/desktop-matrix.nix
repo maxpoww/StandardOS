@@ -503,11 +503,15 @@ let
            && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.follow" == "required"))
         (ex "nothing searches for Bluetooth devices in the background (KDE Connect over Wi-Fi only)"
           (c.home-manager.users.${owner}.home.activation ? kdeconnectWifiOnly))
-        (ex "two outputs at once (golem/both.lua required, wanting WirePlumber's own adapter)"
+        (ex "two outputs at once (golem/both.lua required)"
           (c.services.pipewire.wireplumber.extraScripts ? "golem/both.lua"
-           && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.both" == "required"
-           && builtins.any (x: x.name == "golem/both.lua" && builtins.elem "pw.node-factory.adapter" (x.wants or [ ]))
-                c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.components"))
+           && c.services.pipewire.wireplumber.extraConfig."62-golem-follow"."wireplumber.profiles".main."golem.both" == "required"))
+        # NixOS writes WirePlumber fragments as JSON and 0.5.14 keeps the
+        # quotes of a list's strings: a component's `wants`/`requires` then
+        # names nothing, and WirePlumber does not start (2026-11-29).
+        (ex "no WirePlumber component of ours wants or requires a feature (JSON lists keep their quotes)"
+          (builtins.all (f: builtins.all (x: !(x ? wants) && !(x ? requires)) (f."wireplumber.components" or [ ]))
+            (builtins.attrValues c.services.pipewire.wireplumber.extraConfig)))
         (ex "nothing loads WirePlumber's factories a second time (that skipped monitor.bluez: no Bluetooth audio)"
           (builtins.all (f: !(builtins.hasAttr "context.modules" f))
             (builtins.attrValues c.services.pipewire.wireplumber.extraConfig)))

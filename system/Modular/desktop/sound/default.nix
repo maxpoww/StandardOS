@@ -56,13 +56,14 @@ in
         name = "golem/both.lua";
         type = "script/lua";
         provides = "golem.both";
-        # It loads PipeWire's combine-stream INSIDE WirePlumber, whose
-        # streams need the adapter and client-node factories: WirePlumber's
-        # own components, pulled in here so they load first, once. (Loading
-        # them again through context.modules, 29-Nov, made WirePlumber's own
-        # client-node fail as a duplicate, which skipped the adapter and with
-        # it monitor.bluez: no Bluetooth audio at all.)
-        wants = [ "pw.node-factory.adapter" ];
+        # (No `wants`/`requires` here: NixOS writes this file as JSON, and
+        # WirePlumber 0.5.14 keeps the quotes of a list's strings — it looked
+        # for '"pw.node-factory.adapter"', found none and did not start at all,
+        # 2026-11-29 15:48. The adapter and client-node are loaded by
+        # WirePlumber's own monitors; combine-stream is only made when the
+        # owner clicks +, long after. Never load those two again as
+        # context.modules either: WirePlumber's own copy then fails as a
+        # duplicate and monitor.bluez is skipped — no Bluetooth sound.)
       }
       {
         name = "golem/calls.lua";
