@@ -400,7 +400,13 @@ pkgs.testers.runNixOSTest {
           for k in ["ctrl-equal", "ctrl-equal", "ctrl-minus", "ctrl-equal", "ctrl-minus", "ctrl-minus", "ctrl-minus", "ctrl-equal", "ctrl-0", "ctrl-equal", "ctrl-minus", "ctrl-minus", "ctrl-0"]:
               machine.send_key(k)
               time.sleep(0.2)
-          machine.sleep(6)
+          machine.sleep(3)
+          # (A slow machine can pass the card's 10 s of rest before the
+          # picture: then the curtain is up — Space only brings the card back.)
+          if machine.succeed("grep -a -o 'stage: [a-z]*' " + lock_log + " | tail -1").strip() != "stage: auth":
+              machine.send_key("spc")
+              stage_is("auth")
+              machine.sleep(3)
           again = name_lit()
           print("the card's name, bright pixels: before", named, "after the sizes", again)
           assert named > 20 and again > named * 0.6, ("a word of the card went missing", named, again)
