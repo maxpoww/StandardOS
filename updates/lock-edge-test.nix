@@ -426,8 +426,10 @@ pkgs.testers.runNixOSTest {
           machine.succeed("rm -f " + zoomfile + " " + cardfile)
 
       with subtest("the banner: the system's strip and, drawn by the dock, its strip of readings — the network, the battery and its figure; Bluetooth only while connected"):
-          # (A battery for the VM: the kernel's test one, 50 %, discharging.)
+          # (A battery for the VM: the kernel's test one, 50 %, discharging;
+          # the palette's plain ground behind, so the bell's colour is its own.)
           machine.succeed("modprobe test_power")
+          owner_file(theme, "$golem_wallpaper = \n$golem_wallpaper_live = \n")
           super_l()
           machine.wait_until_succeeds("grep -q '50%' " + run + "/lock/status", timeout=20)
           status = machine.succeed("cat " + run + "/lock/status")
@@ -445,8 +447,28 @@ pkgs.testers.runNixOSTest {
           strip, bare = mean(8, 20, 6, 18), mean(500, 512, 6, 18)
           print("the banner, the dock's strip against the bare strip:", strip, bare)
           assert strip > bare + 4, ("the dock's strip is not on the lock screen", strip, bare)
+          # On its other side, the bar's bell: its pill, in the accent once a
+          # notification came unread.
+          machine.wait_until_succeeds("test -s " + run + "/lock/bell.png", timeout=20)
+          def bell():
+              w, h, px = shot(first)
+              v = [(px[(y * w + x) * 3], px[(y * w + x) * 3 + 1], px[(y * w + x) * 3 + 2]) for y in range(8, 22) for x in range(w - 22, w - 10)]
+              return [sum(c[i] for c in v) / len(v) for i in range(3)]
+          quiet = bell()
+          print("the bell, quiet (r, g, b):", quiet)
+          assert sum(quiet) / 3 > bare + 4, ("no bell on the lock screen", quiet, bare)
+          before = machine.succeed("stat -c %Y " + run + "/lock/bell.png").strip()
+          machine.succeed("su - ${owner} -c 'DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus ${pkgs.libnotify}/bin/notify-send Mail \"A letter\"'")
+          machine.wait_until_succeeds("test $(stat -c %Y " + run + "/lock/bell.png) != " + before, timeout=20)
+          machine.sleep(3)
+          lit = bell()
+          print("the bell, a notification unread (r, g, b):", lit)
+          # (Its "amber" is the palette's accent — this VM's a grey: the pill
+          # takes it on, lighter here, the accent's hue on a coloured one.)
+          assert sum(abs(a - b) for a, b in zip(lit, quiet)) > 20, ("the bell did not take the accent", quiet, lit)
           unlock()
           machine.wait_until_fails("test -e " + run + "/lock/pills.png", timeout=10)
+          machine.fail("test -e " + run + "/lock/bell.png")
           machine.succeed("rmmod test_power")
 
       with subtest("a lock screen of still things rests: it draws nothing while nothing changes"):

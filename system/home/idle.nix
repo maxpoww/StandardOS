@@ -295,6 +295,21 @@ let
     halign = "left";
     valign = "top";
   }
+  # …and on its other side the bar's bell (Max, 2026-11-29: "also show on
+  # the other side the notification pill only the pill with the color"):
+  # the pill alone, amber while notifications came unread (red with the
+  # battery's alarm), drawn by the dock the same way.
+  {
+    monitor = "";
+    path = "golem/lock/bell.png";
+    size = 34;
+    rounding = 0;
+    border_size = 0;
+    reload_time = 1;
+    position = "0, 3";
+    halign = "right";
+    valign = "top";
+  }
   {
     monitor = "";
     show = "auth";
@@ -569,7 +584,7 @@ let
     # would picture itself): the card stands on the wallpaper then. Kept in
     # the runtime dir only, and gone at the unlock.
     ${pkgs.coreutils}/bin/mkdir -p "$run/lock"
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png
     if [ "''${1:-}" != --login ] && [ "$(hyprctl locked 2>/dev/null)" != true ]; then
       shots=()
       for o in $(hyprctl monitors -j 2>/dev/null | ${pkgs.jq}/bin/jq -r '.[].name' 2>/dev/null); do
@@ -581,7 +596,7 @@ let
     fi
     # (Gone on every way out, the keymap's hand-back kept: exec below does not
     # run this, the end removes them itself.)
-    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
+    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
     # What the lock screen shows that changes (golem-lock-feed above), for as
     # long as this runs; it empties its files as it ends.
     ${pkgs.util-linux}/bin/setpriv --pdeathsig TERM -- ${golemLockFeed} 9>&- 2>> "$run/lock-feed.log" &
@@ -639,7 +654,7 @@ let
     done
     kill "$feed" 2>/dev/null
     wait "$feed" 2>/dev/null
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png
     # (exec ends the script without its EXIT trap: the keys first. And the
     # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
     # (Not when another lock screen took the session over and holds it: the
