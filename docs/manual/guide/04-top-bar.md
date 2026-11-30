@@ -12,6 +12,8 @@ At the far left. A click opens its box: volume, brightness, microphone, and swit
 
 Rest the pointer on the gear and small symbols slide out beside it: the computer's readings — Wi-Fi, Bluetooth, disk, processor, memory, graphics, battery. Their colour says how each one is doing — blue for connected, green for fine, yellow for worth a look, red for off or at its limit. Rest the pointer on one to read it ("Home · 78%"); click it to open its page.
 
+When something happens, the gear says it: for a few seconds it turns into that reading's pill and then folds back — headphones connected ("AirPods Pro · 80%"), the Wi-Fi joined, the volume or brightness you just changed (the level fills the pill), the disk nearly full, an app closed to free memory. What goes on for a while stands beside the gear until it is over: the battery while it charges, or when it runs low (yellow at 10 %, red and beating near the end), the processor overloaded or too hot, memory nearly full, the network lost. Each says in place when it changes or ends ("Charged · 100%", "CPU back to 24%") and goes back behind the gear. Several at once come out together, in one row. Put the pointer on the gear and it is the gear again, the readings out with that one open; on a moment's words it stays while your hand is there; a click on a moment, or on a pill beside the gear, opens its page. While your pointer is elsewhere on the bar, a moment that only confirms something waits for it to leave; in full screen only warnings come, and the keys' levels.
+
 ### The window pill
 
 In the middle: the name of the window you are working in.
@@ -44,7 +46,7 @@ A small round pill that turns [the card](#guide-card) on or off for the window y
 
 ### The bell — notifications
 
-Amber when there is something new (red when the battery is low). Hover it to read the newest; a new notification also shows by itself for a moment. Scroll on it for the history (it survives restarts); click a notification to open what it is about. The small pill behind the bell turns **Do not disturb** on and off: notifications then wait quietly in the bell.
+Amber when there is something new (the battery's warnings are the gear's). Hover it to read the newest; a new notification also shows by itself for a moment. Scroll on it for the history (it survives restarts); click a notification to open what it is about. The small pill behind the bell turns **Do not disturb** on and off: notifications then wait quietly in the bell.
 
 ### The clock
 

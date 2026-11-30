@@ -12,18 +12,24 @@ local ctl = require("standard.lib").ctl
 -- Not while locked: the lock screen covers the banner.
 hl.bind("XF86PowerOff", hl.dsp.exec_cmd(ctl .. " power"), { release = true, submap_universal = true })
 
--- Laptop multimedia keys for volume and LCD brightness
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true, submap_universal = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),      { locked = true, repeating = true, submap_universal = true })
+-- Laptop multimedia keys for volume and LCD brightness. Each key runs its own
+-- tool, then tells the dock, whose gear says the new level for a moment
+-- ("Volume 45%", the level filling the pill; Max, 2026-11-30 — the dock's
+-- `moments.rs`). A dock that does not answer changes nothing: the tool ran.
+local function then_say(cmd, what)
+    return "sh -c '" .. cmd .. "; " .. ctl .. " level " .. what .. "'"
+end
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(then_say("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", "volume")), { locked = true, repeating = true, submap_universal = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(then_say("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", "volume")),      { locked = true, repeating = true, submap_universal = true })
 -- No `repeating` on these two: they are TOGGLES, not steps. Key repeat would
 -- flip mute on and off at repeat rate while the key is held, so the state you
 -- land on is whatever the last repeat happened to set. One press, one flip.
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),     { locked = true, submap_universal = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, submap_universal = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd(then_say("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "volume")),   { locked = true, submap_universal = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd(then_say("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle", "mic")),    { locked = true, submap_universal = true })
 -- brightness picks the backlight driving the CONNECTED panel (adapts to the
 -- hybrid-GPU mux) — no hardcoded intel_backlight/nvidia_0. See system/golem-brightness.nix.
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("brightness set 5%+"),                       { locked = true, repeating = true, submap_universal = true })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("brightness set 5%-"),                       { locked = true, repeating = true, submap_universal = true })
+hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd(then_say("brightness set 5%+", "brightness")),  { locked = true, repeating = true, submap_universal = true })
+hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd(then_say("brightness set 5%-", "brightness")),  { locked = true, repeating = true, submap_universal = true })
 
 -- Keyboard backlight (MacBook, ThinkPad, most laptops with a lit keyboard). The
 -- device is matched by its kernel role, not a name: smc::kbd_backlight on a
