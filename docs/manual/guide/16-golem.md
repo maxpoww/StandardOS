@@ -46,12 +46,13 @@ Golem is one and the same in every StandardOS computer: the same name, the same 
 
 ## Ask Golem: AI, off unless you turn it on
 
-StandardOS can answer questions about your computer and about itself with an AI model that runs **on your computer**. It is off, and nothing of it runs, until you turn it on.
+StandardOS can answer questions about your computer and about itself with an AI model that runs **on your computer** — or, if you choose it, with Claude. It is off, and nothing of it runs, until you turn it on.
 
 - **Turn it on:** your computer must have it installed (`standard.ai.enable = true;` in `/etc/nixos`). Then **Controls → AI** → turn on **Ask Golem**, and **Download** the model (Qwen3.5 4B, about 2.7 GB, from Hugging Face, once). In a terminal: `ai on`, then `ai download`; `ai` alone says how it stands.
 - **Ask:** press **Super+G**, type a question, press Enter; the answer comes in under it. In a terminal: `ai "How do I take a screenshot?"`. The first question after a while takes a few seconds more: the model is woken.
 - **What it can do: only read.** To answer, it may search and read this manual, look at the computer's state (version, updates, disk, battery, network), read a setting, Golem's diary, Golem's notices, the hardware, and search the apps. It cannot change a setting, install, delete or send anything.
 - **Nothing leaves your computer.** The model runs as a service of its own with no network at all and no access to your home folder; only you can talk to it. After two minutes without a question it lets go of the memory it used, and wakes on the next one.
+- **Or Claude, if you choose it.** **Controls → AI** → **Where it thinks** → **Claude**, or `ai use claude` in a terminal (`ai use local` goes back). The answers are then made by Claude, **at Anthropic**: your question, what you hand it with the question (a selection, a session on the card), and what Golem's tools read to answer it go there, through your own Claude Code (install it and sign in with `claude` first). Claude gets only Golem's reading tools — none of its own, none of your Claude Code settings — and keeps no conversation. The model on your computer is not needed for it.
 - **What you asked is kept for you alone:** the questions and which tools answered them, in `~/.local/state/golem/ai-activity.jsonl`. Delete the file whenever you like.
 - **Turn it off:** **Controls → AI**, or `ai off`. The model stops at once.
 

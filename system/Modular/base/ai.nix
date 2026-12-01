@@ -29,7 +29,10 @@
 #   /etc/golem/ai.json         what the owner's programs read (the gate, the
 #                              dock): the model, the socket, the units.
 #   ai "question"              the answer in the terminal (golem-gate, from the
-#                              dock's workspace); `ai on|off|download`, `ai`.
+#                              dock's workspace); `ai on|off|download`, `ai`;
+#                              `ai use local|claude` — where it thinks (the
+#                              owner's choice: Claude is asked through the
+#                              owner's own Claude Code, at Anthropic).
 #
 # The owner starts, stops and downloads WITHOUT A PASSWORD: polkit opens these
 # two units to the owner alone (start and stop), as `update hold` opens its
@@ -131,9 +134,13 @@ let
       "") exec golem-gate status ;;
       on | off | status) exec golem-gate "$1" ;;
       download) exec golem-gate fetch ;;
+      # (Where it thinks: said to the gate, not asked as a question.)
+      use) shift; exec golem-gate use "$@" ;;
       -h | --help)
-        echo "ai \"question\"   the answer, made on this computer"
+        echo "ai \"question\"   the answer"
         echo "ai on | off      Ask Golem on or off (Controls → AI)"
+        echo "ai use local     answers made on this computer: nothing leaves it"
+        echo "ai use claude    answers made by Claude, at Anthropic, through your Claude Code"
         echo "ai download      download the model"
         echo "ai               what the AI is doing"
         exit 0 ;;
@@ -151,7 +158,9 @@ in
       description = ''
         Ask Golem: the local model's service, its download, the `ai` command.
         Nothing runs until the owner asks; the owner's switch in Controls → AI
-        is a second yes. Nothing leaves the computer.
+        is a second yes. The model runs on this computer and nothing leaves
+        it, unless the owner chooses Claude (`ai use claude`, Controls → AI →
+        Where it thinks), which is asked through the owner's own Claude Code.
       '';
     };
     model = lib.mkOption {

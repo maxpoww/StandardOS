@@ -15,9 +15,10 @@ A computer has to reach the internet for some things. This is what StandardOS it
 | Firmware updates | Device firmware, from the Linux firmware service, once a day |
 | Previews of copied links | When you copy a link, the page is asked for its title and picture |
 | The AI model (only if you ask for it) | Downloaded once from Hugging Face when you press Download in **Controls → AI**; the model itself has no network (see [Ask Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on)) |
+| Ask Golem with Claude (only if you choose it) | Your question, what you hand it with the question (a selection, a session on the card), and what Golem's tools read to answer it go to Anthropic through your own Claude Code, while **Where it thinks** in **Controls → AI** says Claude |
 | The browser's safety checks | Seam keeps Firefox's Safe Browsing (dangerous sites), certificate checks and the hotel Wi-Fi check, and uBlock Origin updates its block lists |
 
-None of these carries anything about you. The waves that spread updates over a week are worked out on your computer, not asked from anyone. Apps you install, and the websites you visit, are their own business; Seam blocks ads and trackers, and has Firefox's telemetry turned off.
+None of these carries anything about you, except Ask Golem with Claude, which carries what you ask it and only while you choose it. The waves that spread updates over a week are worked out on your computer, not asked from anyone. Apps you install, and the websites you visit, are their own business; Seam blocks ads and trackers, and has Firefox's telemetry turned off.
 
 ## The lock screen and your password
 
