@@ -12,12 +12,14 @@
 #   4. an UNLOCK during it gives the whole minute again: the hibernate is asked
 #      no sooner than a minute after the unlock;
 #   5. a hibernate refused (this VM has no swap) is a suspend; a hibernate that
-#      never happened is a suspend after the dock's patience — the VM sleeps
-#      (S3), wakes, and the countdown starts afresh on the lock screen.
+#      never happened is a suspend after the dock's patience (2 min), and the
+#      countdown comes again.
 #
-# The VM refuses every sleep until (5), so the dock's own sleeps cannot take
-# the test driver's line away early. After the sleep the driver has no line
-# into the VM: the dock's battery lines are copied to the console, read there.
+# The VM refuses every sleep: nothing in it comes back from a real one (S3) —
+# tried 2026-12-01: the kernel resumed ("PM: suspend exit") and no program
+# wrote a line after it, not the idle daemon nor the dock, and the driver's
+# own line never comes back (lock-test ends at that line too). A wake's fresh
+# countdown is the dock's unit tests' (battery.rs) and the real machine's.
 #
 # Run by hand before a merge that touches the battery's ladder:
 #   nix build .#battery-test -L
@@ -50,7 +52,6 @@ pkgs.testers.runNixOSTest {
       owner = nodes.machine.standard.owner;
       password = nodes.machine.users.users.${owner}.initialPassword;
     in ''
-      import time
       from datetime import datetime
 
       hyprland = "pgrep -u ${owner} -f '/bin/Hyprland( |$)'"
@@ -185,29 +186,12 @@ pkgs.testers.runNixOSTest {
           wait_dock("hibernate refused; suspending instead", timeout=20)
           machine.wait_until_fails("test -e " + words, timeout=10)
 
-      # LAST: a sleep. The test driver's line into the VM does not come back
-      # from it: the dock's battery lines go to the console, read there.
-      if machine.execute("grep -qw mem /sys/power/state && grep -q deep /sys/power/mem_sleep")[0] == 0:
-          with subtest("a hibernate that never happened is a suspend; woken, the countdown starts afresh"):
-              machine.succeed("echo deep > /sys/power/mem_sleep")
-              machine.succeed("mkdir -p /run/systemd/sleep.conf.d && printf '[Sleep]\\nAllowSuspend=yes\\n' > /run/systemd/sleep.conf.d/battery-test.conf")
-              machine.succeed("systemd-run --unit dock-to-console ${pkgs.bash}/bin/bash -c '"
-                              + "${pkgs.coreutils}/bin/tail -n0 -F " + dock_log + " | ${pkgs.gnugrep}/bin/grep --line-buffered battery: "
-                              + "| while IFS= read -r l; do printf \"DOCK %s\\n\" \"$l\" > /dev/kmsg; done'")
-              machine.succeed("echo BATTERY-TEST-SLEEPS-NEXT > /dev/kmsg")
-              machine.wait_for_console_text("BATTERY-TEST-SLEEPS-NEXT")
-              # The dock's patience (120 s after the hibernate was asked).
-              machine.wait_for_console_text("the hibernate did not happen; suspending instead", timeout=200)
-              machine.wait_for_console_text("PM: suspend entry", timeout=60)
-              time.sleep(30)
-              machine.send_monitor_command("system_wakeup")
-              machine.wait_for_console_text("PM: suspend exit", timeout=120)
-              machine.wait_for_console_text("battery: woke at 4%", timeout=60)
-              machine.wait_for_console_text("hibernating in 60 s unless plugged in", timeout=60)
-              time.sleep(8)
-              machine.screenshot("battery-countdown-after-wake")
-          machine.crash()
-      else:
-          print("this VM cannot sleep deep (S3): the wake is not tried")
+      with subtest("a hibernate that never happened is a suspend after the dock's patience; then the countdown again"):
+          wait_dock("the hibernate did not happen; suspending instead", timeout=200)
+          late = when(dock("the hibernate did not happen; suspending instead")[-1])
+          print("hibernate asked", asked, "given up for a suspend", late)
+          assert (late - asked).total_seconds() >= 119, ("the dock's patience was short", asked, late)
+          wait_dock("hibernating in 60 s unless plugged in", count=3, timeout=30)
+          machine.wait_until_succeeds("test -s " + words, timeout=10)
     '';
 }
