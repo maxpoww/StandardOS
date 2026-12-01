@@ -9,7 +9,8 @@
 #      left — are in the lock screen's folder, counting down;
 #   2. the charger ends it at once, words gone; unplugged again, it starts again;
 #   3. on the lock screen the words show under the clock (the red symbol):
-#      on the curtain, and on the card under its small clock;
+#      on the curtain, and on the card under its small clock — as big on a
+#      card made half its size (Ctrl + −) as on the curtain;
 #   4. an UNLOCK during it gives the whole minute again: the hibernate is asked
 #      no sooner than a minute after the unlock;
 #   5. a hibernate refused (this VM has no swap) is a suspend; a hibernate that
@@ -182,6 +183,9 @@ pkgs.testers.runNixOSTest {
           wait_dock("hibernating in 60 s unless plugged in", count=2, timeout=40)
 
       with subtest("on the lock screen, the words under the clock (the curtain's, the card's); an unlock gives the whole minute again"):
+          # A card made half its size (Ctrl + − on the card; Max's): read as the lock comes up.
+          machine.succeed("runuser -u ${owner} -- mkdir -p /home/${owner}/.local/state/golem")
+          owner_file("/home/${owner}/.local/state/golem/lock-zoom-card", "0.50")
           super_l()
           # (`lock` clears the folder as it comes up: the next tick writes them again.)
           machine.wait_until_succeeds("test -s " + words, timeout=10)
@@ -196,6 +200,8 @@ pkgs.testers.runNixOSTest {
           lit_card = red_under_clock("auth")
           print("red under the card's clock, counting down:", lit_card, "(none counting:", quiet_card, ")")
           assert lit_card > quiet_card + 15, ("no battery words under the card's clock", quiet_card, lit_card)
+          # The card made half its size (as Max keeps his): its words as big.
+          assert lit_card > 0.7 * lit, ("the card's words shrank with the card", lit, lit_card)
           machine.sleep(3)
           unlock()
           wait_dock("unlocked during the countdown", timeout=20)

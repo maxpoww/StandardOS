@@ -66,10 +66,12 @@
      m_config.addSpecialConfigValue("label", "position", LAYOUTCONFIG("0,0"));
      m_config.addSpecialConfigValue("label", "color", Hyprlang::INT{0xFFFFFFFF});
      m_config.addSpecialConfigValue("label", "font_size", Hyprlang::INT{16});
-@@ -349,6 +366,10 @@
+@@ -349,6 +366,12 @@
      m_config.addSpecialConfigValue("label", "rotate", Hyprlang::FLOAT{0});
      m_config.addSpecialConfigValue("label", "text_align", Hyprlang::STRING{""});
      m_config.addSpecialConfigValue("label", "zindex", Hyprlang::INT{0});
++    // GOLEM: "screen": the lock's sizes (Ctrl + −) leave it as the design has it.
++    m_config.addSpecialConfigValue("label", "zoom", Hyprlang::STRING{""});
 +    // GOLEM: a pill behind its words (the system banner's, on the lock).
 +    m_config.addSpecialConfigValue("label", "pill_color", Hyprlang::INT{0});
 +    m_config.addSpecialConfigValue("label", "pill_height", Hyprlang::INT{0});
@@ -125,10 +127,11 @@
                  {"position", m_config.getSpecialConfigValue("label", "position", k.c_str())},
                  {"color", m_config.getSpecialConfigValue("label", "color", k.c_str())},
                  {"font_size", m_config.getSpecialConfigValue("label", "font_size", k.c_str())},
-@@ -541,6 +568,9 @@
+@@ -541,6 +568,10 @@
                  {"rotate", m_config.getSpecialConfigValue("label", "rotate", k.c_str())},
                  {"text_align", m_config.getSpecialConfigValue("label", "text_align", k.c_str())},
                  {"zindex", m_config.getSpecialConfigValue("label", "zindex", k.c_str())},
++                {"zoom", m_config.getSpecialConfigValue("label", "zoom", k.c_str())},
 +                {"pill_color", m_config.getSpecialConfigValue("label", "pill_color", k.c_str())},
 +                {"pill_height", m_config.getSpecialConfigValue("label", "pill_height", k.c_str())},
 +                {"pill_pad", m_config.getSpecialConfigValue("label", "pill_pad", k.c_str())},
@@ -510,7 +513,7 @@
              // by type
              if (c.type == "background") {
                  createWidget<CBackground>(widgets[surf.m_outputID]);
-@@ -418,7 +664,24 @@
+@@ -418,7 +664,28 @@
                  continue;
              }
  
@@ -518,12 +521,16 @@
 +            // rest at the curtain's; a part of the card placed by the
 +            // screen's top or bottom (its clock) keeps its place there,
 +            // growing only in size — the card grows toward it.
++            // A warning that must be read (`zoom = screen`: the battery's
++            // countdown on the card) keeps the design's size whatever size
++            // the card was made (Max, 2026-12-01: on his half-size card it
++            // was too small, "twice as bigger on the card page").
 +            const bool   CARD = std::any_cast<Hyprlang::STRING>(c.values.at("show")) == std::string{"auth"};
-+            const double SIZE = golemF * (CARD ? golemZCard : golemZ);
 +            const auto   ALIGN = [&](const char* k) {
 +                const auto IT = c.values.find(k);
 +                return IT != c.values.end() && IT->second.type() == typeid(Hyprlang::STRING) ? std::string{std::any_cast<Hyprlang::STRING>(IT->second)} : std::string{};
 +            };
++            const double SIZE = ALIGN("zoom") == "screen" ? golemF : golemF * (CARD ? golemZCard : golemZ);
 +            const std::string HA = ALIGN("halign"), VA = ALIGN("valign");
 +            const double      OFFX = CARD && (HA == "left" || HA == "right") ? golemF : SIZE;
 +            const double      OFFY = CARD && (VA == "top" || VA == "bottom") ? golemF : SIZE;
