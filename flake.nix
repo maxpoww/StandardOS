@@ -425,6 +425,14 @@
           modules = desktopVmModules;
           specialArgs = { standardSrc = self; };
         };
+        # An empty battery end to end: the dock's countdown before the
+        # hibernate, on the lock screen, the charger, an unlock, a sleep and
+        # its wake (updates/battery-test.nix). By hand, as lock-test.
+        battery-test = import ./updates/battery-test.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          modules = desktopVmModules;
+          specialArgs = { standardSrc = self; };
+        };
 
         update-gate = import ./updates/gate.nix {
           pkgs = nixpkgs.legacyPackages.${system};
