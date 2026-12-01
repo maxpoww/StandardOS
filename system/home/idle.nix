@@ -260,6 +260,13 @@ let
     { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
     { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
     { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
+    # always — THE BATTERY'S COUNTDOWN before a hibernate (2026-11-30: at 5 %
+    # every wake hibernated again seconds later, and the lock screen said
+    # nothing — three wakes of lock screen then black). The dock writes it
+    # while the countdown runs (waverunner's battery.rs: "Battery empty —
+    # connect the charger" and the seconds left, the alert symbol red); no
+    # file, no words. Over the hint, on both the curtain and the card.
+    { text = "file[update:1000] ${feedPart "battery"}"; font_size = 16; position = "0, 110"; valign = "bottom"; text_align = "center"; }
     # always — Sleep bottom right (the banner: a shape and a picture, below).
     # (Sleep, not restart: a restart from here would end the owner's open work.)
     { text = "<span font_family='${icons}'>󰤄</span>  $golem_sleep"; font_size = 13; position = "-28, 22"; halign = "right"; valign = "bottom"; onclick = "systemctl suspend"; }
@@ -584,7 +591,7 @@ let
     # would picture itself): the card stands on the wallpaper then. Kept in
     # the runtime dir only, and gone at the unlock.
     ${pkgs.coreutils}/bin/mkdir -p "$run/lock"
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png "$run"/lock/battery
     if [ "''${1:-}" != --login ] && [ "$(hyprctl locked 2>/dev/null)" != true ]; then
       shots=()
       for o in $(hyprctl monitors -j 2>/dev/null | ${pkgs.jq}/bin/jq -r '.[].name' 2>/dev/null); do
@@ -596,7 +603,7 @@ let
     fi
     # (Gone on every way out, the keymap's hand-back kept: exec below does not
     # run this, the end removes them itself.)
-    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
+    trap '${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png "$run"/lock/battery; [ "$(type -t keys_back)" = function ] && keys_back' EXIT
     # What the lock screen shows that changes (golem-lock-feed above), for as
     # long as this runs; it empties its files as it ends.
     ${pkgs.util-linux}/bin/setpriv --pdeathsig TERM -- ${golemLockFeed} 9>&- 2>> "$run/lock-feed.log" &
@@ -654,7 +661,7 @@ let
     done
     kill "$feed" 2>/dev/null
     wait "$feed" 2>/dev/null
-    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png
+    ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png "$run"/lock/battery
     # (exec ends the script without its EXIT trap: the keys first. And the
     # one-at-a-time lock let go: the keyring's daemon would hold it for ever.)
     # (Not when another lock screen took the session over and holds it: the

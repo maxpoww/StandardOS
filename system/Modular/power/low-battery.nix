@@ -38,6 +38,8 @@ let
   low = 7;        # percent: the dock's sleep, Standard's "nearly empty"
   wait = 1200;    # seconds asleep before the wake that hibernates
   early = 30;     # back this much before the wake-up = a person, not the alarm
+  tries = 10;     # a hibernate refused is asked again this many times…
+  pause = 3;      # …this many seconds apart
 
   state = "/run/golem-low-battery";   # the wake-up's due time, in /proc/uptime seconds
 
@@ -111,7 +113,28 @@ let
           echo "golem-low-battery: nobody came back — hibernating"
           # A nearly empty battery beats whatever holds sleep off; the lock
           # before sleep (a delay, not a block) still comes first.
-          systemctl hibernate --check-inhibitors=no
+          #
+          # ASKED AGAIN WHILE REFUSED (2026-11-30, the dev box: the wake-up
+          # came at 21:40:57 and logind answered "Action suspend already in
+          # progress, refusing requested hibernate operation" — the sleep it
+          # woke from was not over yet. The machine then sat awake on the lock
+          # screen at 5 % until the dock hibernated it 4 min later.) The unit
+          # waits for the sleep's own service (After=), and a refusal is asked
+          # again for up to ${toString (tries * pause)} s. Still refused: a
+          # suspend, which sets the next wake-up (asleep beats flat).
+          for try in $(seq ${toString tries}); do
+            if out=$(systemctl hibernate --check-inhibitors=no 2>&1); then
+              exit 0
+            fi
+            echo "golem-low-battery: hibernate refused (''${out:-no reason}) — try $try of ${toString tries}"
+            sleep ${toString pause}
+            if on_mains; then
+              echo "golem-low-battery: the charger came — nothing to do"
+              exit 0
+            fi
+          done
+          echo "golem-low-battery: hibernate refused ${toString tries} times — suspending instead"
+          systemctl suspend --check-inhibitors=no
           ;;
         *) echo "usage: golem-low-battery arm|back|wake" >&2; exit 2 ;;
       esac
@@ -153,6 +176,9 @@ in
 
     systemd.services.golem-low-battery-wake = {
       description = "Hibernate a machine left asleep on a nearly empty battery";
+      # The wake-up comes as the sleep ends: its service first (logind
+      # refuses a hibernate while the suspend is still its action).
+      after = sleepServices;
       serviceConfig = oneshot "wake";
     };
   };
