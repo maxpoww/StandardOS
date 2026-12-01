@@ -69,8 +69,10 @@ pkgs.testers.runNixOSTest {
           return machine.succeed(hyprctl(args)).strip()
 
       def owner_file(path, text):
-          machine.succeed("cat > " + path + " <<'EOF'\n" + text + "\nEOF")
-          machine.succeed("chown ${owner}: " + path)
+          # (Whole, in one step: the dock watches its settings and puts a
+          # half-written file aside as corrupt — lock-test, 2026-12-01.)
+          machine.succeed("cat > " + path + ".new <<'EOF'\n" + text + "\nEOF")
+          machine.succeed("chown ${owner}: " + path + ".new && mv -f " + path + ".new " + path)
 
       def wait_locked():
           machine.wait_until_succeeds(lock, timeout=60)
