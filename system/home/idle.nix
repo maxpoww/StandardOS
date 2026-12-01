@@ -260,13 +260,17 @@ let
     { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
     { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
     { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
-    # always — THE BATTERY'S COUNTDOWN before a hibernate (2026-11-30: at 5 %
-    # every wake hibernated again seconds later, and the lock screen said
-    # nothing — three wakes of lock screen then black). The dock writes it
-    # while the countdown runs (waverunner's battery.rs: "Battery empty —
-    # connect the charger" and the seconds left, the alert symbol red); no
-    # file, no words. Over the hint, on both the curtain and the card.
-    { text = "file[update:1000] ${feedPart "battery"}"; font_size = 16; position = "0, 110"; valign = "bottom"; text_align = "center"; }
+    # THE BATTERY'S COUNTDOWN before a hibernate (2026-11-30: at 5 % every
+    # wake hibernated again seconds later, and the lock screen said nothing —
+    # three wakes of lock screen then black). The dock writes it while the
+    # countdown runs (waverunner's battery.rs: "Battery empty — connect the
+    # charger" and the seconds left, the alert symbol red); no file, no words.
+    # Under the clock (Max, 2026-12-01, seeing it at the foot: "it should be
+    # under the clock"): on the curtain in the music's place — what plays
+    # steps aside while it counts (golem-lock-feed.sh) — and on the card
+    # under its small clock, over the glass.
+    { show = "rest"; text = "file[update:1000] ${feedPart "battery"}"; font_size = 16; position = "0, -410"; valign = "top"; text_align = "center"; }
+    { show = "auth"; text = "file[update:1000] ${feedPart "battery"}"; font_size = 16; position = "0, -158"; valign = "top"; text_align = "center"; }
     # always — Sleep bottom right (the banner: a shape and a picture, below).
     # (Sleep, not restart: a restart from here would end the owner's open work.)
     { text = "<span font_family='${icons}'>󰤄</span>  $golem_sleep"; font_size = 13; position = "-28, 22"; halign = "right"; valign = "bottom"; onclick = "systemctl suspend"; }

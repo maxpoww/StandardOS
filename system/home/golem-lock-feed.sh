@@ -14,6 +14,8 @@
 #             (if connected), as the system's gear shows them
 #   caps      "Caps Lock is on", while it is
 #   media     what plays (title · artist); prev, play, next: its buttons' signs
+#             — none while the battery's countdown stands in their place under
+#             the clock (the dock's file `battery`: battery.rs)
 #   notes     the notifications that came while locked: app · count, never text
 #
 # Words and switches come from the dock's file for the lock screen
@@ -196,10 +198,13 @@ caps() {
 }
 
 # ---------------------------------------------------------------- the music
+playing=   # the player's last line, kept while the countdown hides it
+counting=  # the battery's countdown stands under the clock (1)
 music() {
   local state artist title line
+  playing=$1
   IFS=$'\t' read -r state artist title <<< "$1"
-  if [ "$state" != Playing ] && [ "$state" != Paused ]; then
+  if [ -n "$counting" ] || { [ "$state" != Playing ] && [ "$state" != Paused ]; }; then
     put media ""; put prev ""; put play ""; put next ""
     return
   fi
@@ -260,6 +265,9 @@ while :; do
     music ""
     coproc MEDIA { exec setpriv --pdeathsig TERM -- sleep infinity; }
   fi
+  # The battery's countdown came or went: the music steps aside or back.
+  c=; [ -s "$out/battery" ] && c=1
+  [ "$c" != "$counting" ] && { counting=$c; music "$playing"; }
   caps
   (( ++tick % 8 == 0 )) && notes
   (( tick % 20 == 0 )) && status

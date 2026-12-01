@@ -8,7 +8,8 @@
 #      and its words — "Battery empty — connect the charger", the seconds
 #      left — are in the lock screen's folder, counting down;
 #   2. the charger ends it at once, words gone; unplugged again, it starts again;
-#   3. on the lock screen the words show at its foot (the red symbol);
+#   3. on the lock screen the words show under the clock (the red symbol):
+#      on the curtain, and on the card under its small clock;
 #   4. an UNLOCK during it gives the whole minute again: the hibernate is asked
 #      no sooner than a minute after the unlock;
 #   5. a hibernate refused (this VM has no swap) is a suspend; a hibernate that
@@ -107,8 +108,23 @@ pkgs.testers.runNixOSTest {
           machine.succeed("echo " + ("on" if plugged else "off") + " > " + power + "ac_online")
           machine.succeed("echo " + ("charging" if plugged else "discharging") + " > " + power + "battery_status")
 
-      def red_at_foot():
-          """Red pixels where the lock screen's battery words stand: its foot, the middle."""
+      def stage():
+          return machine.succeed("grep -a -o 'stage: [a-z]*' " + run + "/lock.log | tail -1").strip()
+
+      def card():
+          """A key brings the card (and is typed there: taken back)."""
+          machine.send_key("x")
+          machine.wait_until_succeeds("test \"$(grep -a -o 'stage: [a-z]*' " + run + "/lock.log | tail -1)\" = 'stage: auth'", timeout=10)
+          machine.send_key("backspace")
+          machine.sleep(1)
+
+      # Where the battery's words stand under the clock (idle.nix, a 1440×900
+      # design): on the curtain in the music's place, on the card under its
+      # small clock (px down from the top).
+      UNDER = {"rest": (400, 470), "auth": (148, 218)}
+
+      def red_under_clock(where):
+          """Red pixels where the lock screen's battery words stand under the clock, the middle."""
           path = "/tmp/shot.ppm"
           machine.succeed("runuser -u ${owner} -- env XDG_RUNTIME_DIR=/run/user/$(id -u ${owner}) WAYLAND_DISPLAY=wayland-1 "
                           + grim + " -t ppm " + path + " && cp " + path + " /tmp/shared/")
@@ -118,7 +134,8 @@ pkgs.testers.runNixOSTest {
           px = hdr[3]
           F = min(w / 1440.0, h / 900.0)
           n = 0
-          for y in range(h - int(190 * F), h - int(95 * F)):
+          top, bottom = UNDER[where]
+          for y in range(int(top * F), int(bottom * F)):
               for x in range(w // 2 - int(320 * F), w // 2 + int(320 * F)):
                   i = (y * w + x) * 3
                   n += px[i] > 150 and px[i + 1] < 120 and px[i + 2] < 120
@@ -133,12 +150,14 @@ pkgs.testers.runNixOSTest {
       owner_file(theme, "$golem_wallpaper = \n$golem_wallpaper_live = \n")
       machine.wait_until_succeeds("test -s " + dock_log, timeout=60)
 
-      with subtest("no battery, no words: the lock screen's foot holds no red"):
+      with subtest("no battery, no words: under the lock screen's clocks no red"):
           super_l()
           machine.sleep(4)
           machine.fail("test -e " + words)
-          quiet = red_at_foot()
-          print("red at the lock's foot, no countdown:", quiet)
+          quiet = red_under_clock("rest")
+          card()
+          quiet_card = red_under_clock("auth")
+          print("red under the clock, no countdown:", quiet, "(the card's:", quiet_card, ")")
           unlock()
 
       with subtest("4 %, unplugged: the countdown starts, its words count down"):
@@ -162,16 +181,22 @@ pkgs.testers.runNixOSTest {
           battery(4, False)
           wait_dock("hibernating in 60 s unless plugged in", count=2, timeout=40)
 
-      with subtest("on the lock screen, the words at its foot; an unlock gives the whole minute again"):
+      with subtest("on the lock screen, the words under the clock (the curtain's, the card's); an unlock gives the whole minute again"):
           super_l()
           # (`lock` clears the folder as it comes up: the next tick writes them again.)
           machine.wait_until_succeeds("test -s " + words, timeout=10)
           machine.sleep(4)
+          assert stage() == "stage: rest", stage()
           machine.screenshot("battery-countdown-locked")
-          lit = red_at_foot()
-          print("red at the lock's foot, counting down:", lit, "(none counting:", quiet, ")")
-          assert lit > quiet + 15, ("no battery words on the lock screen", quiet, lit)
-          machine.sleep(6)
+          lit = red_under_clock("rest")
+          print("red under the clock, counting down:", lit, "(none counting:", quiet, ")")
+          assert lit > quiet + 15, ("no battery words under the lock screen's clock", quiet, lit)
+          card()
+          machine.screenshot("battery-countdown-card")
+          lit_card = red_under_clock("auth")
+          print("red under the card's clock, counting down:", lit_card, "(none counting:", quiet_card, ")")
+          assert lit_card > quiet_card + 15, ("no battery words under the card's clock", quiet_card, lit_card)
+          machine.sleep(3)
           unlock()
           wait_dock("unlocked during the countdown", timeout=20)
           unlocked = when(dock("unlocked during the countdown")[-1])
