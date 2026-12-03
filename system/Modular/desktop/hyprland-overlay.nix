@@ -256,7 +256,14 @@
 #                         "transparency", "blinks"; with the white left at 80
 #                         none of it); the frame is copied instead, the
 #                         screen's SDR white mapped to sRGB's, so a white
-#                         window captures white. Standard's own; keep.
+#                         window captures white. And an HDR screen WORKS in the
+#                         same sRGB-encoded buffer as an SDR one (its SDR white
+#                         = 1.0), turned into HDR only on the way to the panel:
+#                         stock blended in linear light, where a 50 % dark layer
+#                         over orange came out 165 instead of 121 (the shell's
+#                         glass twice as light); measured in a nested rig after
+#                         this, HDR equals SDR within one level, glass, blur and
+#                         all. Standard's own; keep.
 #
 # Alphabetical on purpose, like the dev box's list: the same patch list in the
 # same order gives the same Hyprland derivation, so the plugin and the system

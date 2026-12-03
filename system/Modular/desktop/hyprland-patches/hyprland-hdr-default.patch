@@ -73,7 +73,7 @@ index fa78fc6..4235190 100644
              getTearingBlockedReason(m, format), rc<uint64_t>(m->m_lastScanout.get()), getDSBlockedReason(m, format), (m->m_enabled ? "false" : "true"),
              formatToString(m->m_output->state->state().drmFormat), m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none", availableModesForOutput(m, format),
 diff --git a/src/helpers/Monitor.cpp b/src/helpers/Monitor.cpp
-index 07138b7..e90bbb8 100644
+index 07138b7..333951c 100644
 --- a/src/helpers/Monitor.cpp
 +++ b/src/helpers/Monitor.cpp
 @@ -78,8 +78,43 @@ CMonitor::CMonitor(SP<Aquamarine::IOutput> output_) : m_state(this), m_output(ou
@@ -205,6 +205,26 @@ index 07138b7..e90bbb8 100644
  }
  
  bool CMonitor::useFP16() {
+@@ -2746,8 +2778,17 @@ PImageDescription CMonitor::workBufferImageDescription() {
+ 
+     const auto& value = m_imageDescription->value();
+ 
+-    const bool  isHDRLikeTF =
+-        value.transferFunction == CM_TRANSFER_FUNCTION_ST2084_PQ || value.transferFunction == CM_TRANSFER_FUNCTION_HLG || value.transferFunction == CM_TRANSFER_FUNCTION_EXT_LINEAR;
++    // Golem (hyprland-hdr-default): an HDR screen (PQ, HLG) works in the SAME
++    // buffer as an SDR one, sRGB-encoded, its SDR white at 1.0, and is turned
++    // into HDR only on the way to the panel. Stock made it LINEAR light, where
++    // a translucent surface blends very differently: a 50 % dark layer over
++    // orange came out 165 instead of 121, the shell's ~90 % glass about twice
++    // as light (Max, 2026-12-03: "transparency"). Everything that draws, blurs
++    // or is captured now sees what it sees in SDR; HDR content (a video) is
++    // converted into it with its highlights compressed toward the screen's
++    // white, which with Golem's default IS the panel's peak. A linear output
++    // (scRGB) or an explicit render:fp16_sdr_tf keeps the linear buffer.
++    const bool  isHDRLikeTF = value.transferFunction == CM_TRANSFER_FUNCTION_EXT_LINEAR;
+ 
+     const auto& cached = m_cachedInternalDescription->value();
+ 
 diff --git a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
 index f3072b3..7dc001f 100644
 --- a/src/render/OpenGL.cpp
