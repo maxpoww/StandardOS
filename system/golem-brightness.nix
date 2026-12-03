@@ -635,9 +635,13 @@ in
   services.udev.packages = [ pkgs.brightnessctl pkgs.ddcutil ];
 
   # External screens over DDC/CI (the `brightness` tool's other half): the i2c
-  # buses as /dev/i2c-N (hardware.i2c: the i2c-dev module, and a group `i2c`
-  # nobody is in) and ddcutil's udev rule above, which hands the seat's user
-  # the buses of the DISPLAY adapters only (uaccess); SMBus, sensors and
-  # touchpads stay root's. KDE Plasma does the same for its monitors.
-  hardware.i2c.enable = true;
+  # buses as /dev/i2c-N (the i2c-dev module) and ddcutil's udev rule above,
+  # which hands the seat's user the buses of the DISPLAY adapters only
+  # (uaccess on a bus whose parent is a display controller, PCI class 0x03);
+  # the rest stay root's, in a group `i2c` nobody is in. NOT hardware.i2c:
+  # its rule gives the seat EVERY bus — on the dev box the SMBus (the RAM's
+  # SPD, sensors) and the touchpad's — and a write there can break hardware
+  # (seen 2026-12-03, the first build of this).
+  boot.kernelModules = [ "i2c-dev" ];
+  users.groups.i2c = { };
 }
