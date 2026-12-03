@@ -226,7 +226,10 @@
 #                         (Max, 2026-12-03: "issues with the transparencys …
 #                         patterns follow the pointer"). Both ways now use one
 #                         range. Drop at the bump to 0.56 or later.
-#   hdr-default           HDR and 10-bit are the default of every monitor rule:
+#   hdr-default           HDR and 10-bit are the default of every monitor rule
+#                         (CMonitorRule's own defaults: hl.monitor applies only
+#                         the fields it is given, so the Lua table's defaults
+#                         alone never reached a rule — the first build of this):
 #                         `bitdepth` 10, `cm` "hdr", and `sdr_max_luminance` -1
 #                         = the screen's own peak (its EDID) while it shows
 #                         HDR, so everyday content can use the whole panel and
@@ -243,7 +246,17 @@
 #                         an older Hyprland keeps 8-bit sRGB whatever the
 #                         config says. `hyprctl monitors -j` also says
 #                         `hdrCapable` per screen (the Monitors page offers
-#                         its HDR switch only there). Standard's own; keep.
+#                         its HDR switch only there). And for captures of an
+#                         HDR screen: no "unmodified copy" unless asked for
+#                         (render:keep_unmodified_copy 1) — a second render
+#                         target only some of 0.55.4's draws write, so with a
+#                         white of its own every capture read black and stale
+#                         patches and the dock, which tints its glass from a
+#                         capture, blinked (Max, 2026-12-03: "trails",
+#                         "transparency", "blinks"; with the white left at 80
+#                         none of it); the frame is copied instead, the
+#                         screen's SDR white mapped to sRGB's, so a white
+#                         window captures white. Standard's own; keep.
 #
 # Alphabetical on purpose, like the dev box's list: the same patch list in the
 # same order gives the same Hyprland derivation, so the plugin and the system

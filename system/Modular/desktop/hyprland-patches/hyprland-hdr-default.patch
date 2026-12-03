@@ -26,6 +26,30 @@ index 7adbf2c..f424abc 100644
           [](ILuaConfigValue* v, CMonitorRuleParser& p) {
               p.rule().m_sdrMaxLuminance = sc<int>(*sc<const Config::INTEGER*>(v->data()));
               return true;
+diff --git a/src/config/shared/monitor/MonitorRule.hpp b/src/config/shared/monitor/MonitorRule.hpp
+index c47a03b..8a56520 100644
+--- a/src/config/shared/monitor/MonitorRule.hpp
++++ b/src/config/shared/monitor/MonitorRule.hpp
+@@ -38,8 +38,8 @@ namespace Config {
+         bool                   m_disabled      = false;
+         wl_output_transform    m_transform     = WL_OUTPUT_TRANSFORM_NORMAL;
+         std::string            m_mirrorOf      = "";
+-        bool                   m_enable10bit   = false;
+-        NCMType::eCMType       m_cmType        = NCMType::CM_SRGB;
++        bool                   m_enable10bit   = true;            // Golem: 10-bit wherever the screen takes it
++        NCMType::eCMType       m_cmType        = NCMType::CM_HDR; // Golem: HDR wherever the screen has it (else sRGB)
+         NTransferFunction::eTF m_sdrEotf       = NTransferFunction::TF_DEFAULT;
+         float                  m_sdrSaturation = 1.F; // SDR -> HDR
+         float                  m_sdrBrightness = 1.F; // SDR -> HDR
+@@ -49,7 +49,7 @@ namespace Config {
+         int                    m_supportsWideColor = 0;    // 0 - auto, 1 - force enable, -1 - force disable
+         int                    m_supportsHDR       = 0;    // 0 - auto, 1 - force enable, -1 - force disable
+         float                  m_sdrMinLuminance   = 0.2F; // SDR -> HDR
+-        int                    m_sdrMaxLuminance   = 80;   // SDR -> HDR
++        int                    m_sdrMaxLuminance   = -1;   // SDR -> HDR; Golem: -1 = the screen's peak in HDR, 80 otherwise
+ 
+         // Incorrect values will result in reduced luminance range or incorrect tonemapping. Shouldn't damage the HW. Use with care in case of a faulty monitor firmware.
+         float              m_minLuminance    = -1.F; // >= 0 overrides EDID
 diff --git a/src/debug/HyprCtl.cpp b/src/debug/HyprCtl.cpp
 index fa78fc6..4235190 100644
 --- a/src/debug/HyprCtl.cpp
@@ -49,7 +73,7 @@ index fa78fc6..4235190 100644
              getTearingBlockedReason(m, format), rc<uint64_t>(m->m_lastScanout.get()), getDSBlockedReason(m, format), (m->m_enabled ? "false" : "true"),
              formatToString(m->m_output->state->state().drmFormat), m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none", availableModesForOutput(m, format),
 diff --git a/src/helpers/Monitor.cpp b/src/helpers/Monitor.cpp
-index 07138b7..e066c51 100644
+index 07138b7..e90bbb8 100644
 --- a/src/helpers/Monitor.cpp
 +++ b/src/helpers/Monitor.cpp
 @@ -78,8 +78,43 @@ CMonitor::CMonitor(SP<Aquamarine::IOutput> output_) : m_state(this), m_output(ou
@@ -152,3 +176,100 @@ index 07138b7..e066c51 100644
          applyCMType(m_cmType, m_sdrEotf);
  
          m_sdrSaturation = RULE->m_sdrSaturation;
+@@ -2699,20 +2736,15 @@ bool CMonitor::needsACopyFB() {
+ 
+ bool CMonitor::needsUnmodifiedCopy() {
+     static const auto PKEEP = CConfigValue<Hyprlang::INT>("render:keep_unmodified_copy");
+-    if (*PKEEP == 1)
+-        return true;
+-
+-    const bool HAS_MODS = m_sdrMinLuminance != SDR_MIN_LUMINANCE || m_sdrMaxLuminance != SDR_MAX_LUMINANCE || (m_sdrBrightness > 0 && m_sdrBrightness != 1.0) ||
+-        (m_sdrSaturation > 0 && m_sdrSaturation != 1.0);
+-
+-    if (!HAS_MODS)
+-        return false;
+-
+-    // TODO handle some FP16 cases
+-    if (m_imageDescription->value().transferFunction != CM_TRANSFER_FUNCTION_ST2084_PQ && m_imageDescription->value().transferFunction != CM_TRANSFER_FUNCTION_HLG)
+-        return false;
+ 
+-    return *PKEEP == 2 ? true : needsACopyFB();
++    // Golem (hyprland-hdr-default): only when asked for (1), never in "auto".
++    // The copy is a second render target every draw of the frame should
++    // write, and in 0.55.4 only some do: a capture of an HDR screen with its
++    // own SDR white (every one, with Golem's default) read black and stale
++    // patches, the dock tinted its glass from them and the screen blinked
++    // (Max, 2026-12-03). A capture now copies the frame itself, its SDR white
++    // mapped to sRGB's (saveBufferForMirror).
++    return *PKEEP == 1;
+ }
+ 
+ bool CMonitor::useFP16() {
+diff --git a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
+index f3072b3..7dc001f 100644
+--- a/src/render/OpenGL.cpp
++++ b/src/render/OpenGL.cpp
+@@ -1308,6 +1308,29 @@ WP<CShader> CHyprOpenGLImpl::renderToOutputInternal() {
+     return shader;
+ }
+ 
++// Golem (hyprland-hdr-default): while saveBufferForMirror copies an HDR screen's
++// frame for a capture or a mirror, the screen's SDR white becomes sRGB's white:
++// the inverse of how everyday content was put on it, so a white window captures
++// white and the dock, the title bars and screenshots read the colours the owner
++// sees. Only what is brighter than that white (HDR video, games) is tone-mapped.
++// Stock maps HDR's 203-nit reference to sRGB white: with the white at the
++// panel's peak every capture came out overexposed.
++static bool g_golemHDRCopy = false;
++
++static void golemCopyWhite(SCMSettings& s, const NColorManagement::PImageDescription& src, int sdrWhite) {
++    const auto TF = src->value().transferFunction;
++    if (sdrWhite <= 0 || s.dstTFRange.max <= 0 ||
++        (TF != NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR && TF != NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ &&
++         TF != NColorManagement::CM_TRANSFER_FUNCTION_HLG))
++        return;
++    const float k    = s.dstTFRange.max / sc<float>(sdrWhite);
++    const float peak = src->value().luminances.max > 0 ? src->value().luminances.max : src->value().getTFMaxLuminance(-1);
++    s.srcTFRange.min *= k;
++    s.srcTFRange.max *= k;
++    s.maxLuminance = peak * k;
++    s.needsTonemap = s.maxLuminance >= s.dstMaxLuminance * 1.01;
++}
++
+ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STextureRenderData& data, eTextureType texType, const CBox& newBox) {
+     static const auto  PENABLECM = CConfigValue<Config::INTEGER>("render:cm_enabled");
+     static auto        PBLEND    = CConfigValue<Config::INTEGER>("render:use_shader_blur_blend");
+@@ -1394,9 +1417,16 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
+         shaderFeatures |= SH_FEAT_ROUNDING;
+ 
+     if (!skipCM) {
+-        const auto settings =
++        auto settings =
+             g_pHyprRenderer->getCMSettings(SOURCE_IMAGE_DESCRIPTION, TARGET_IMAGE_DESCRIPTION, surface.valid() ? surface.lock() : nullptr, true,
+                                            g_pHyprRenderer->m_renderData.pMonitor->m_sdrMinLuminance, g_pHyprRenderer->m_renderData.pMonitor->m_sdrMaxLuminance, true);
++        // (Also any copy out of an HDR screen's linear work buffer into an SDR
++        // framebuffer: a plugin's picture of a desk, a sampled colour.)
++        const auto TGT_TF = TARGET_IMAGE_DESCRIPTION->value().transferFunction;
++        if (g_golemHDRCopy ||
++            (SOURCE_IMAGE_DESCRIPTION->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_EXT_LINEAR &&
++             (TGT_TF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB || TGT_TF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22)))
++            golemCopyWhite(settings, SOURCE_IMAGE_DESCRIPTION, g_pHyprRenderer->m_renderData.pMonitor->m_sdrMaxLuminance);
+ 
+         shaderFeatures |= SH_FEAT_CM;
+ 
+@@ -2452,6 +2482,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+ 
+     blend(false);
+ 
++    g_golemHDRCopy = true;
+     renderTexture(TEX, box,
+                   STextureRenderData{
+                       .damage        = &g_pHyprRenderer->m_renderData.finalDamage,
+@@ -2460,6 +2491,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+                       .discardActive = false,
+                       .allowCustomUV = false,
+                   });
++    g_golemHDRCopy = false;
+ 
+     blend(true);
+ 
