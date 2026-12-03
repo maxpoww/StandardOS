@@ -98,7 +98,8 @@ A change is made in the AirPods themselves. Everything here stays between the co
 | Setting | What you choose |
 |---|---|
 | **Keyboard layout** | One or several layouts (and the keys to switch between them), key repeat speed and delay. |
-| **Mouse and touchpad** | Speed, tap to click, how to right-click, natural scrolling, still while typing, left-handed, pointer size. |
+| **Mouse** | Speed, acceleration, the wheel's direction and speed, left-handed, pointer size. A Logitech mouse on Bluetooth (an MX Master) shows more: its sensor's DPI, SmartShift and the wheel's force, the thumb wheel's job, what each button does (press **Press a button**, then the button), gestures on a held button, and its haptics. |
+| **Touchpad** | Speed, tap to click, how to right-click, natural scrolling, still while typing, left-handed, pointer size. |
 | **Natural scrolling** | The page follows your fingers (on by default). |
 | **Shortcuts** | A list of the main keyboard shortcuts (the full list is in [Keyboard shortcuts](#guide-shortcuts)). |
 | **Accessibility** | Text size, pointer size, magnifier, reduce motion, a screen reader. |
