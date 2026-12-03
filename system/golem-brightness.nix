@@ -47,10 +47,100 @@ let
 
   brightnessTool = pkgs.writeShellApplication {
     name = "brightness";
-    runtimeInputs = [ pkgs.brightnessctl pkgs.coreutils ];
+    runtimeInputs = [ pkgs.brightnessctl pkgs.coreutils pkgs.ddcutil pkgs.jq pkgs.util-linux ];
     # shellcheck: the /sys globs are intentional and guarded.
     text = ''
 ${pick}
+      # THE SCREEN YOU ARE ON (Hyprland's focused screen). The laptop's own panel
+      # (eDP, LVDS, DSI) is its backlight, as always; any other screen is asked
+      # over DDC/CI, the monitor's own brightness through the video cable (Max,
+      # 2026-12-03, a TCL 27R94 on USB-C: "if we can control monitor brightness
+      # from the pc will be better"). So the keys, the gear's slider, the
+      # Brightness page and the level they show all follow the screen under your
+      # hand. A screen that cannot be reached that way (DDC/CI off in its menu,
+      # most TVs, no access) leaves them to the laptop's panel, as before.
+      focused() {
+        [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 1
+        command -v hyprctl >/dev/null 2>&1 || return 1
+        hyprctl -j monitors 2>/dev/null | jq -r 'first(.[] | select(.focused) | .name) // empty'
+      }
+
+      # The screen's DDC/CI bus: its connector's `ddc` link, an i2c adapter, as
+      # /dev/i2c-N (open to the seat's user through ddcutil's udev rule).
+      ddc_bus() {
+        for con in /sys/class/drm/card*-"$1"; do
+          [ -e "$con/ddc" ] || continue
+          bus=$(basename "$(readlink -f "$con/ddc")")
+          if [ -r "/dev/$bus" ] && [ -w "/dev/$bus" ]; then echo "''${bus#i2c-}"; return 0; fi
+        done
+        return 1
+      }
+
+      # brightnessctl's words for a DDC/CI screen: `-m` (the machine line the dock
+      # reads: name,class,current,NN%,max), `set NN%`, `set NN%+` or `+NN%`,
+      # `set NN%-` or `-NN%`, a raw value; nothing = the human lines. On the
+      # monitor's own scale, straight (its menu's numbers). Fails when the
+      # monitor does not answer, so the caller falls back to the panel.
+      ddc() {
+        name=$1; bus=$2; shift 2
+        dir="''${XDG_RUNTIME_DIR:-/tmp}/golem"; mkdir -p "$dir"
+        state="$dir/ddc-$bus"
+        # One at a time on the bus (the keys repeat); a screen that did not
+        # answer is not asked again for a minute (each try costs a second).
+        exec 9>"$state.lock"; flock 9
+        now=$(date +%s)
+        if [ -e "$state.dead" ] && [ $((now - $(stat -c %Y "$state.dead"))) -lt 60 ]; then return 1; fi
+        cur=""; max=""
+        # What was read or set in the last ten seconds stands (the monitor's own
+        # menu may move it: ten seconds later it is read again).
+        if [ -e "$state" ] && [ $((now - $(stat -c %Y "$state"))) -lt 10 ]; then read -r cur max < "$state" || true; fi
+        case "$cur$max" in
+          ""|*[!0-9]*)
+            # "VCP 10 C <current> <max>"
+            line=$(ddcutil --bus "$bus" --brief getvcp 10 2>/dev/null) || { touch "$state.dead"; return 1; }
+            read -r _ _ _ cur max <<< "$line" || true
+            case "$cur$max" in ""|*[!0-9]*) touch "$state.dead"; return 1 ;; esac
+            if [ "$max" -eq 0 ]; then touch "$state.dead"; return 1; fi ;;
+        esac
+        machine=0; want=""
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            -m|--machine-readable) machine=1 ;;
+            set|s) if [ $# -gt 1 ]; then shift; want=$1; fi ;;
+          esac
+          shift
+        done
+        if [ -n "$want" ]; then
+          n=''${want//[^0-9]/}; n=''${n:-0}
+          case "$want" in
+            +*%|*%+) new=$((cur + (n * max + 50) / 100)) ;;
+            -*%|*%-) new=$((cur - (n * max + 50) / 100)) ;;
+            *%) new=$(((n * max + 50) / 100)) ;;
+            +*|*+) new=$((cur + n)) ;;
+            -*|*-) new=$((cur - n)) ;;
+            *) new=$n ;;
+          esac
+          if [ "$new" -lt 0 ]; then new=0; fi
+          if [ "$new" -gt "$max" ]; then new=$max; fi
+          ddcutil --bus "$bus" --noverify setvcp 10 "$new" >/dev/null 2>&1 || { touch "$state.dead"; return 1; }
+          cur=$new
+        fi
+        echo "$cur $max" > "$state"
+        pct=$(((cur * 100 + max / 2) / max))
+        if [ "$machine" -eq 1 ]; then
+          echo "ddc:$name,ddc,$cur,$pct%,$max"
+        else
+          printf "Device 'ddc:%s' of class 'ddc':\n\tCurrent brightness: %s (%s%%)\n\tMax brightness: %s\n" "$name" "$cur" "$pct" "$max"
+        fi
+      }
+
+      if name=$(focused) && [ -n "$name" ]; then
+        case "$name" in
+          eDP-*|LVDS-*|DSI-*) ;;
+          *) if bus=$(ddc_bus "$name") && ddc "$name" "$bus" "$@"; then exit 0; fi ;;
+        esac
+      fi
+
       dev=$(pick) || { echo "brightness: no backlight device found" >&2; exit 1; }
       # -e4 exponential curve — Max's tuned feel. By hand it goes all the way
       # to 0, the screen off (Max, 2026-10-22: "i want to be able to turn my
@@ -542,5 +632,12 @@ in
   # permitted": the logind fallback refuses because under uwsm the session's
   # apps belong to the systemd-user MANAGER session, which has no seat
   # (golem-parity, thinkpad 2026-09-29: the helper existed, the write didn't).
-  services.udev.packages = [ pkgs.brightnessctl ];
+  services.udev.packages = [ pkgs.brightnessctl pkgs.ddcutil ];
+
+  # External screens over DDC/CI (the `brightness` tool's other half): the i2c
+  # buses as /dev/i2c-N (hardware.i2c: the i2c-dev module, and a group `i2c`
+  # nobody is in) and ddcutil's udev rule above, which hands the seat's user
+  # the buses of the DISPLAY adapters only (uaccess); SMBus, sensors and
+  # touchpads stay root's. KDE Plasma does the same for its monitors.
+  hardware.i2c.enable = true;
 }

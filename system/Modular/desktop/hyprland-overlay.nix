@@ -241,7 +241,9 @@
 #                         a screen that fell back is not set up again at every
 #                         config read. Only this binary changes the defaults:
 #                         an older Hyprland keeps 8-bit sRGB whatever the
-#                         config says. Standard's own; keep.
+#                         config says. `hyprctl monitors -j` also says
+#                         `hdrCapable` per screen (the Monitors page offers
+#                         its HDR switch only there). Standard's own; keep.
 #
 # Alphabetical on purpose, like the dev box's list: the same patch list in the
 # same order gives the same Hyprland derivation, so the plugin and the system

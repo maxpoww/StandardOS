@@ -26,6 +26,28 @@ index 7adbf2c..f424abc 100644
           [](ILuaConfigValue* v, CMonitorRuleParser& p) {
               p.rule().m_sdrMaxLuminance = sc<int>(*sc<const Config::INTEGER*>(v->data()));
               return true;
+diff --git a/src/debug/HyprCtl.cpp b/src/debug/HyprCtl.cpp
+index fa78fc6..4235190 100644
+--- a/src/debug/HyprCtl.cpp
++++ b/src/debug/HyprCtl.cpp
+@@ -253,6 +253,7 @@ std::string CHyprCtl::getMonitorData(Hyprutils::Memory::CSharedPointer<CMonitor>
+     "dpmsStatus": {},
+     "vrr": {},
+     "vrrCapable": {},
++    "hdrCapable": {},
+     "solitary": "{:x}",
+     "solitaryBlockedBy": {},
+     "activelyTearing": {},
+@@ -278,7 +279,8 @@ std::string CHyprCtl::getMonitorData(Hyprutils::Memory::CSharedPointer<CMonitor>
+             escapeJSONStrings(m->m_activeSpecialWorkspace ? m->m_activeSpecialWorkspace->m_name : ""), sc<int>(m->m_reservedArea.left()), sc<int>(m->m_reservedArea.top()),
+             sc<int>(m->m_reservedArea.right()), sc<int>(m->m_reservedArea.bottom()), m->m_scale, sc<int>(m->m_transform),
+             (m == Desktop::focusState()->monitor() ? "true" : "false"), (m->m_dpmsStatus ? "true" : "false"), (m->m_output->state->state().adaptiveSync ? "true" : "false"),
+-            (m->m_output->vrrCapable ? "true" : "false"), rc<uint64_t>(m->m_solitaryClient.get()), getSolitaryBlockedReason(m, format),
++            (m->m_output->vrrCapable ? "true" : "false"), (m->supportsHDR() ? "true" : "false"), rc<uint64_t>(m->m_solitaryClient.get()),
++            getSolitaryBlockedReason(m, format),
+             (m->m_tearingState.activelyTearing ? "true" : "false"),
+             getTearingBlockedReason(m, format), rc<uint64_t>(m->m_lastScanout.get()), getDSBlockedReason(m, format), (m->m_enabled ? "false" : "true"),
+             formatToString(m->m_output->state->state().drmFormat), m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none", availableModesForOutput(m, format),
 diff --git a/src/helpers/Monitor.cpp b/src/helpers/Monitor.cpp
 index 07138b7..e066c51 100644
 --- a/src/helpers/Monitor.cpp
