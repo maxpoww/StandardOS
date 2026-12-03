@@ -1,0 +1,73 @@
+diff --git a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
+index 944532f..f3072b3 100644
+--- a/src/render/OpenGL.cpp
++++ b/src/render/OpenGL.cpp
+@@ -1651,6 +1651,16 @@ void CHyprOpenGLImpl::renderTextureMatte(SP<ITexture> tex, const CBox& box, SP<I
+     tex->unbind();
+ }
+ 
++static SCMSettings blurIntermediateCMSettings(bool toIntermediate) {
++    const auto WORKBUFFER   = g_pHyprRenderer->workBufferImageDescription();
++    const auto INTERMEDIATE = getDefaultImageDescription();
++
++    auto       settings = toIntermediate ? g_pHyprRenderer->getCMSettings(WORKBUFFER, INTERMEDIATE) : g_pHyprRenderer->getCMSettings(INTERMEDIATE, WORKBUFFER);
++    auto&      range    = toIntermediate ? settings.dstTFRange : settings.srcTFRange;
++    range.max           = std::max(range.max, sc<float>(WORKBUFFER->value().luminances.max));
++    return settings;
++}
++
+ // This probably isn't the fastest
+ // but it works... well, I guess?
+ //
+@@ -1712,7 +1722,9 @@ SP<IFramebuffer> CHyprOpenGLImpl::blurFramebufferWithDamage(float a, CRegion* or
+         const bool skipCM = !m_cmSupported || !g_pHyprRenderer->workBufferImageDescription()->needsCM(getDefaultImageDescription());
+         if (!skipCM) {
+             shader = useShader(getShaderVariant(SH_FRAG_BLURPREPARE, SH_FEAT_CM));
+-            passCMUniforms(shader, g_pHyprRenderer->workBufferImageDescription(), getDefaultImageDescription());
++
++            passCMUniforms(shader, g_pHyprRenderer->workBufferImageDescription(), getDefaultImageDescription(), false, -1.F, -1,
++                           blurIntermediateCMSettings(/* toIntermediate */ true));
+             shader->setUniformFloat(SHADER_SDR_SATURATION,
+                                     m_renderData.pMonitor->m_sdrSaturation > 0 &&
+                                             g_pHyprRenderer->workBufferImageDescription()->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ ?
+@@ -1833,7 +1845,9 @@ SP<IFramebuffer> CHyprOpenGLImpl::blurFramebufferWithDamage(float a, CRegion* or
+         const bool skipCM = !m_cmSupported || !g_pHyprRenderer->workBufferImageDescription()->needsCM(getDefaultImageDescription());
+         if (!skipCM) {
+             shader = useShader(getShaderVariant(SH_FRAG_BLURFINISH, SH_FEAT_CM));
+-            passCMUniforms(shader, getDefaultImageDescription(), g_pHyprRenderer->workBufferImageDescription());
++
++            passCMUniforms(shader, getDefaultImageDescription(), g_pHyprRenderer->workBufferImageDescription(), false, -1.F, -1,
++                           blurIntermediateCMSettings(/* toIntermediate */ false));
+             shader->setUniformFloat(SHADER_SDR_SATURATION,
+                                     m_renderData.pMonitor->m_sdrSaturation > 0 &&
+                                             g_pHyprRenderer->workBufferImageDescription()->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ ?
+diff --git a/src/render/shaders/glsl/blurFinish.glsl b/src/render/shaders/glsl/blurFinish.glsl
+index 1c51e10..1e390e5 100644
+--- a/src/render/shaders/glsl/blurFinish.glsl
++++ b/src/render/shaders/glsl/blurFinish.glsl
+@@ -30,11 +30,7 @@ vec4 blurFinish(vec4 pixColor, vec2 v_texcoord, float noise, float brightness
+     pixColor.rgb *= min(1.0, brightness);
+ 
+ #if USE_CM
+-    if (targetTF == CM_TRANSFER_FUNCTION_EXT_LINEAR) {
+-        pixColor = doColorManagement(pixColor, 1.0, sourceTF, targetTF, convertMatrix, srcTFRange, vec2(0.0, 160.0)); // FIXME wtf
+-    } else {
+-        pixColor = doColorManagement(pixColor, 1.0, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange);
+-    }
++    pixColor = doColorManagement(pixColor, 1.0, sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange);
+ #endif
+ 
+     return pixColor;
+diff --git a/src/render/shaders/glsl/blurprepare.glsl b/src/render/shaders/glsl/blurprepare.glsl
+index e4a0daa..69acb47 100644
+--- a/src/render/shaders/glsl/blurprepare.glsl
++++ b/src/render/shaders/glsl/blurprepare.glsl
+@@ -22,7 +22,7 @@ vec4 blurPrepare(vec4 pixColor, float contrast, float brightness
+         pixColor.rgb /= sdrBrightnessMultiplier;
+     }
+     pixColor.rgb = convertMatrix * toLinearRGB(pixColor.rgb, sourceTF);
+-    pixColor     = toNit(pixColor, vec2(srcTFRange[0], srcRefLuminance));
++    pixColor     = toNit(pixColor, srcTFRange);
+     pixColor     = fromLinearNit(pixColor, targetTF, dstTFRange);
+ #endif
+ 

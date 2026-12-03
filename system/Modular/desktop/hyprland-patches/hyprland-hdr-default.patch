@@ -1,0 +1,132 @@
+diff --git a/src/config/lua/bindings/LuaBindingsConfigRules.cpp b/src/config/lua/bindings/LuaBindingsConfigRules.cpp
+index 7adbf2c..f424abc 100644
+--- a/src/config/lua/bindings/LuaBindingsConfigRules.cpp
++++ b/src/config/lua/bindings/LuaBindingsConfigRules.cpp
+@@ -107,12 +107,12 @@ namespace {
+              p.setMirror(*sc<const Config::STRING*>(v->data()));
+              return true;
+          }},
+-        {"bitdepth", []() -> ILuaConfigValue* { return new CLuaConfigInt(8); },
++        {"bitdepth", []() -> ILuaConfigValue* { return new CLuaConfigInt(10); }, // Golem: 10-bit wherever the screen takes it
+          [](ILuaConfigValue* v, CMonitorRuleParser& p) {
+              p.rule().m_enable10bit = *sc<const Config::INTEGER*>(v->data()) == 10;
+              return true;
+          }},
+-        {"cm", []() -> ILuaConfigValue* { return new CLuaConfigString("srgb"); },
++        {"cm", []() -> ILuaConfigValue* { return new CLuaConfigString("hdr"); }, // Golem: HDR wherever the screen has it (sRGB elsewhere)
+          [](ILuaConfigValue* v, CMonitorRuleParser& p) { return p.parseCM(*sc<const Config::STRING*>(v->data())); }},
+         {"sdr_eotf", []() -> ILuaConfigValue* { return new CLuaConfigString("default"); },
+          [](ILuaConfigValue* v, CMonitorRuleParser& p) {
+@@ -151,7 +151,7 @@ namespace {
+              p.rule().m_sdrMinLuminance = *sc<const Config::FLOAT*>(v->data());
+              return true;
+          }},
+-        {"sdr_max_luminance", []() -> ILuaConfigValue* { return new CLuaConfigInt(80); },
++        {"sdr_max_luminance", []() -> ILuaConfigValue* { return new CLuaConfigInt(-1); }, // Golem: -1 = the screen's own peak in HDR, 80 otherwise
+          [](ILuaConfigValue* v, CMonitorRuleParser& p) {
+              p.rule().m_sdrMaxLuminance = sc<int>(*sc<const Config::INTEGER*>(v->data()));
+              return true;
+diff --git a/src/helpers/Monitor.cpp b/src/helpers/Monitor.cpp
+index 07138b7..e066c51 100644
+--- a/src/helpers/Monitor.cpp
++++ b/src/helpers/Monitor.cpp
+@@ -78,8 +78,43 @@ CMonitor::CMonitor(SP<Aquamarine::IOutput> output_) : m_state(this), m_output(ou
+ 
+ std::unordered_set<const CMonitor*> g_vfrHoldShareOnly;
+ 
++// Golem (hyprland-hdr-default): HDR and 10-bit are the default of every rule,
++// and a screen that cannot have them falls back (sRGB, 8-bit). A rule is then
++// compared with what it RESOLVES to on this screen, not with what it asks:
++// otherwise every screen that fell back would look changed at every config
++// read and have its whole rule applied again.
++// Screens whose rule asked for 10-bit and did not get it.
++static std::unordered_set<const CMonitor*> g_golemTenBitRefused;
++
++// The colour a rule's `cm` comes to on this screen. HDR needs the screen's
++// EDID to say so AND 10-bit to have taken (8-bit PQ bands, and Hyprland warns
++// about wide colour without 10-bit).
++static NCMType::eCMType golemResolvedCM(CMonitor* m, NCMType::eCMType asked, bool tenBit) {
++    switch (asked) {
++        case NCMType::CM_AUTO: return tenBit && m->supportsWideColor() ? NCMType::CM_WIDE : NCMType::CM_SRGB;
++        case NCMType::CM_EDID: return m->m_output->parsedEDID.chromaticityCoords.has_value() ? NCMType::CM_EDID : NCMType::CM_SRGB;
++        case NCMType::CM_HDR:
++        case NCMType::CM_HDR_EDID: return m->supportsHDR() && tenBit ? asked : NCMType::CM_SRGB;
++        default: return asked;
++    }
++}
++
++// The SDR white a rule's `sdr_max_luminance` comes to: as asked, or (-1, the
++// default) the screen's own peak when it shows HDR, so everyday content can
++// use the whole brightness of the panel and the brightness control (backlight
++// or the screen's menu) dims it from there; 80 (sRGB's) when it does not.
++static int golemSdrWhite(CMonitor* m, int asked, NCMType::eCMType cm) {
++    if (asked >= 0)
++        return asked;
++    if (cm != NCMType::CM_HDR && cm != NCMType::CM_HDR_EDID)
++        return sc<int>(SDR_MAX_LUMINANCE);
++    const int peak = m->maxLuminance(sc<int>(HDR_REF_LUMINANCE));
++    return peak > 0 ? peak : sc<int>(HDR_REF_LUMINANCE);
++}
++
+ CMonitor::~CMonitor() {
+     g_vfrHoldShareOnly.erase(this);
++    g_golemTenBitRefused.erase(this);
+     m_events.destroy.emit();
+     if (g_pHyprRenderer && g_pHyprRenderer->glBackend())
+         g_pHyprRenderer->glBackend()->destroyMonitorResources(m_self);
+@@ -695,8 +730,12 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
+         (DELTALESSTHAN(m_position.x, RULE->m_offset.x, 1) && DELTALESSTHAN(m_position.y, RULE->m_offset.y, 1)) || RULE->m_offset == Vector2D(-INT32_MAX, -INT32_MAX);
+ 
+     const bool sameTransform  = m_transform == RULE->m_transform;
+-    const bool sameColorProps = RULE->m_enable10bit == m_enabled10bit && RULE->m_cmType == m_cmType && RULE->m_sdrSaturation == m_sdrSaturation &&
+-        RULE->m_sdrBrightness == m_sdrBrightness && RULE->m_sdrMinLuminance == m_sdrMinLuminance && RULE->m_sdrMaxLuminance == m_sdrMaxLuminance &&
++    // (Golem: what the rule resolves to here, see golemResolvedCM.)
++    const bool same10bit  = RULE->m_enable10bit == m_enabled10bit || (RULE->m_enable10bit && !m_enabled10bit && g_golemTenBitRefused.contains(this));
++    const auto RULECM     = RULE->m_iccFile.empty() ? golemResolvedCM(this, RULE->m_cmType, m_enabled10bit) : RULE->m_cmType;
++    const int  RULESDRMAX = RULE->m_iccFile.empty() ? golemSdrWhite(this, RULE->m_sdrMaxLuminance, RULECM) : RULE->m_sdrMaxLuminance;
++    const bool sameColorProps = same10bit && RULECM == m_cmType && RULE->m_sdrSaturation == m_sdrSaturation &&
++        RULE->m_sdrBrightness == m_sdrBrightness && RULE->m_sdrMinLuminance == m_sdrMinLuminance && RULESDRMAX == m_sdrMaxLuminance &&
+         RULE->m_supportsWideColor == m_supportsWideColor && RULE->m_supportsHDR == m_supportsHDR && RULE->m_minLuminance == m_minLuminance &&
+         RULE->m_maxLuminance == m_maxLuminance && RULE->m_maxAvgLuminance == m_maxAvgLuminance;
+ 
+@@ -1008,6 +1047,10 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
+     }
+ 
+     m_enabled10bit = set10bit;
++    if (RULE->m_enable10bit && !set10bit)
++        g_golemTenBitRefused.insert(this);
++    else
++        g_golemTenBitRefused.erase(this);
+ 
+     m_supportsWideColor = RULE->m_supportsWideColor;
+     m_supportsHDR       = RULE->m_supportsHDR;
+@@ -1015,24 +1058,18 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
+     if (RULE->m_iccFile.empty()) {
+         // only apply explicit cm settings if we have no icc file
+ 
+-        m_cmType = RULE->m_cmType;
+-        switch (m_cmType) {
+-            case NCMType::CM_AUTO: m_cmType = m_enabled10bit && supportsWideColor() ? NCMType::CM_WIDE : NCMType::CM_SRGB; break;
+-            case NCMType::CM_EDID: m_cmType = m_output->parsedEDID.chromaticityCoords.has_value() ? NCMType::CM_EDID : NCMType::CM_SRGB; break;
+-            case NCMType::CM_HDR:
+-            case NCMType::CM_HDR_EDID: m_cmType = supportsHDR() ? m_cmType : NCMType::CM_SRGB; break;
+-            default: break;
+-        }
++        m_cmType = golemResolvedCM(this, RULE->m_cmType, m_enabled10bit);
+ 
+         m_sdrEotf = RULE->m_sdrEotf;
+ 
+-        m_sdrMinLuminance = RULE->m_sdrMinLuminance;
+-        m_sdrMaxLuminance = RULE->m_sdrMaxLuminance;
+-
+         m_minLuminance    = RULE->m_minLuminance;
+         m_maxLuminance    = RULE->m_maxLuminance;
+         m_maxAvgLuminance = RULE->m_maxAvgLuminance;
+ 
++        // (After the screen's own luminances: the default SDR white is its peak.)
++        m_sdrMinLuminance = RULE->m_sdrMinLuminance;
++        m_sdrMaxLuminance = golemSdrWhite(this, RULE->m_sdrMaxLuminance, m_cmType);
++
+         applyCMType(m_cmType, m_sdrEotf);
+ 
+         m_sdrSaturation = RULE->m_sdrSaturation;

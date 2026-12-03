@@ -1,4 +1,4 @@
-# Standard's Hyprland: stock 0.55.4 plus twenty-five patches, the same build Max's dev box
+# Standard's Hyprland: stock 0.55.4 plus twenty-seven patches, the same build Max's dev box
 # runs (/etc/nixos/configuration.nix). One overlay, used in TWO places that
 # must agree: the system's Hyprland (desktop/hyprland.nix) and the `pkgs`
 # the waveview plugin is compiled against (flake.nix). A plugin built against
@@ -216,11 +216,39 @@
 #                         minimized workspace kept its old box under the
 #                         pointer, and stock fell to the first tile again).
 #                         Standard's own; keep.
+#   hdr-blur-symmetric    upstream 7d90874c9 (#15371, July 2026, in 0.56+): on an
+#                         HDR screen blur leaves the screen's colours for an
+#                         sRGB buffer with the 203-nit HDR reference as its
+#                         white and comes back with the SDR white, so every
+#                         blurred surface came out darker than the rest (about
+#                         3x with the SDR white at the panel's peak), and each
+#                         small re-blur around the pointer showed as a trail
+#                         (Max, 2026-12-03: "issues with the transparencys …
+#                         patterns follow the pointer"). Both ways now use one
+#                         range. Drop at the bump to 0.56 or later.
+#   hdr-default           HDR and 10-bit are the default of every monitor rule:
+#                         `bitdepth` 10, `cm` "hdr", and `sdr_max_luminance` -1
+#                         = the screen's own peak (its EDID) while it shows
+#                         HDR, so everyday content can use the whole panel and
+#                         its brightness control dims it from there (Max,
+#                         2026-12-03: "i want hdr, 10 bit color, etc, all by
+#                         default on monitors that support it", "i want to have
+#                         max brightness available"). A screen without HDR in
+#                         its EDID stays sRGB, one that refuses a 10-bit format
+#                         stays 8-bit, and HDR needs 10-bit to have taken (8-bit
+#                         PQ bands, and stock warns about it). A rule is
+#                         compared with what it resolves to on the screen, so
+#                         a screen that fell back is not set up again at every
+#                         config read. Only this binary changes the defaults:
+#                         an older Hyprland keeps 8-bit sRGB whatever the
+#                         config says. Standard's own; keep.
 #
 # Alphabetical on purpose, like the dev box's list: the same patch list in the
 # same order gives the same Hyprland derivation, so the plugin and the system
-# share one compile. If a Hyprland bump rejects a patch, the build fails loudly
-# and the running system is untouched: rebase the hunks.
+# share one compile. The two HDR patches come LAST: they were written on top
+# of all the others (hdr-default touches the lines vfr-hold-share adds). If a
+# Hyprland bump rejects a patch, the build fails loudly and the running system
+# is untouched: rebase the hunks.
 final: prev: {
   hyprland = prev.hyprland.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
@@ -249,6 +277,9 @@ final: prev: {
       ./hyprland-patches/hyprland-window-square-top.patch
       ./hyprland-patches/hyprland-workspace-swipe-one-empty.patch
       ./hyprland-patches/hyprland-workspace-swipe-screen.patch
+      # (Last, on top of the others: see the note above.)
+      ./hyprland-patches/hyprland-hdr-blur-symmetric.patch
+      ./hyprland-patches/hyprland-hdr-default.patch
     ];
     # Hyprland's own pictures — three anime wallpapers (48 MB) and the
     # "lock screen died" images — are drawn whenever Standard's config is not in
