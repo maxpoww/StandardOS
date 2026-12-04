@@ -111,6 +111,20 @@ prepare_tree() {  # a clean checkout of $1 (default origin/main), detached
 
 flake() { printf 'git+file://%s' "$TREE"; }
 
+# THE INSTALLER'S LOCK FOLLOWS (2026-12-04). Installer/preinstall has a lock of
+# its own holding a COPY of this flake's pins (its inputs follow `standard`,
+# a path input to the tree), and checks.installer-lock refuses a tree whose
+# copy is behind (flake.nix, 2026-11-20). The bump moved only the root lock,
+# so every run from 30-Nov on stopped at the gate on that check ("the
+# installer's lock is behind: home-manager, nixpkgs") and `stable` stayed
+# where it was. Now every move of the root lock takes the copy along, staged
+# with it.
+follow_installer_lock() {
+  [ -f "$TREE/Installer/preinstall/flake.lock" ] || return 0
+  (cd "$TREE/Installer/preinstall" && nix "${NIXF[@]}" flake update standard) >> "$LOG" 2>&1 || return 1
+  git -C "$TREE" add Installer/preinstall/flake.lock
+}
+
 # Weekly: nixpkgs and home-manager to the newest commit of their release
 # branch (nixos-YY.MM is the CHANNEL branch: Hydra built and tested it).
 bump() {
@@ -132,6 +146,7 @@ bump() {
       || fail bump "the package index could not be refreshed for nixpkgs ${after:0:12}"
     git -C "$TREE" add system/home/package-index.tsv system/home/package-index.rev tools/package-index/dropped.txt
   fi
+  follow_installer_lock || fail bump "the installer's lock could not follow the new pins (Installer/preinstall: nix flake update standard)"
   git -C "$TREE" -c user.name="Standard update lane" commit -q -m "flake.lock: weekly upstream — nixpkgs ${before:0:12} → ${after:0:12}, home-manager
 
 Moved by the update lane (updates/README.md): the newest tested commit of
@@ -462,6 +477,7 @@ move_release() {  # move_release <to>
   nix "${NIXF[@]}" flake update nixpkgs home-manager --flake "$(flake)" >> "$LOG" 2>&1 || return 1
   (cd "$TREE" && tools/package-index/refresh.sh) >> "$LOG" 2>&1 || return 1
   git -C "$TREE" add flake.nix flake.lock system/home/package-index.tsv system/home/package-index.rev tools/package-index/dropped.txt
+  follow_installer_lock || return 1
   git -C "$TREE" -c user.name="Standard update lane" commit -q -m "flake: NixOS $from → $to
 
 Moved by the update lane (updates/README.md, the release jump): NixOS $to
