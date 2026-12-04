@@ -106,7 +106,7 @@ index fa78fc6..4235190 100644
              getTearingBlockedReason(m, format), rc<uint64_t>(m->m_lastScanout.get()), getDSBlockedReason(m, format), (m->m_enabled ? "false" : "true"),
              formatToString(m->m_output->state->state().drmFormat), m->m_mirrorOf ? std::format("{}", m->m_mirrorOf->m_id) : "none", availableModesForOutput(m, format),
 diff --git a/src/helpers/Monitor.cpp b/src/helpers/Monitor.cpp
-index 07138b7..1b28748 100644
+index 07138b7..c5da3e6 100644
 --- a/src/helpers/Monitor.cpp
 +++ b/src/helpers/Monitor.cpp
 @@ -1,3 +1,4 @@
@@ -195,7 +195,20 @@ index 07138b7..1b28748 100644
      m_events.destroy.emit();
      if (g_pHyprRenderer && g_pHyprRenderer->glBackend())
          g_pHyprRenderer->glBackend()->destroyMonitorResources(m_self);
-@@ -695,8 +768,14 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
+@@ -644,7 +717,11 @@ void CMonitor::applyCMType(NCMType::eCMType cmType, NTransferFunction::eTF cmSdr
+             .reference = m_imageDescription->value().luminances.reference                                   //
+         });
+ 
+-    if (oldImageDescription != m_imageDescription) {
++    // (Told again also when only the SDR white moved: apps aim at it.)
++    static std::unordered_map<uint64_t, uint64_t> toldClients; // screen id → description id
++    const auto                                    CLIENTDESC = golemClientImageDescription(this);
++    if (oldImageDescription != m_imageDescription || toldClients[m_id] != CLIENTDESC->id()) {
++        toldClients[m_id] = CLIENTDESC->id();
+         if (PROTO::colorManagement)
+             PROTO::colorManagement->onMonitorImageDescriptionChanged(m_self);
+         m_blurFBDirty = true;
+@@ -695,8 +772,14 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
          (DELTALESSTHAN(m_position.x, RULE->m_offset.x, 1) && DELTALESSTHAN(m_position.y, RULE->m_offset.y, 1)) || RULE->m_offset == Vector2D(-INT32_MAX, -INT32_MAX);
  
      const bool sameTransform  = m_transform == RULE->m_transform;
@@ -212,7 +225,7 @@ index 07138b7..1b28748 100644
          RULE->m_supportsWideColor == m_supportsWideColor && RULE->m_supportsHDR == m_supportsHDR && RULE->m_minLuminance == m_minLuminance &&
          RULE->m_maxLuminance == m_maxLuminance && RULE->m_maxAvgLuminance == m_maxAvgLuminance;
  
-@@ -992,7 +1071,12 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
+@@ -992,7 +1075,12 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
  
      bool set10bit = false;
  
@@ -226,7 +239,7 @@ index 07138b7..1b28748 100644
          m_output->state->setFormat(fmt.second);
          m_prevDrmFormat = m_drmFormat;
          m_drmFormat     = fmt.second;
-@@ -1001,39 +1085,37 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
+@@ -1001,39 +1089,37 @@ bool CMonitor::applyMonitorRule(Config::CMonitorRule&& pMonitorRule, bool force)
              Log::logger->log(Log::ERR, "output {} failed basic test on format {}", m_name, fmt.first);
          } else {
              Log::logger->log(Log::DEBUG, "output {} succeeded basic test on format {}", m_name, fmt.first);
@@ -279,7 +292,7 @@ index 07138b7..1b28748 100644
  
          m_sdrSaturation = RULE->m_sdrSaturation;
          m_sdrBrightness = RULE->m_sdrBrightness;
-@@ -1789,6 +1871,10 @@ void CMonitor::scheduleDone() {
+@@ -1789,6 +1875,10 @@ void CMonitor::scheduleDone() {
  void CMonitor::setCTM(const Mat3x3& ctm_) {
      m_ctm        = ctm_;
      m_ctmUpdated = true;
@@ -290,16 +303,16 @@ index 07138b7..1b28748 100644
      g_pCompositor->scheduleFrameForMonitor(m_self.lock(), Aquamarine::IOutput::scheduleFrameReason::AQ_SCHEDULE_NEEDS_FRAME);
  }
  
-@@ -2699,20 +2785,15 @@ bool CMonitor::needsACopyFB() {
+@@ -2699,20 +2789,15 @@ bool CMonitor::needsACopyFB() {
  
  bool CMonitor::needsUnmodifiedCopy() {
      static const auto PKEEP = CConfigValue<Hyprlang::INT>("render:keep_unmodified_copy");
 -    if (*PKEEP == 1)
 -        return true;
- 
+-
 -    const bool HAS_MODS = m_sdrMinLuminance != SDR_MIN_LUMINANCE || m_sdrMaxLuminance != SDR_MAX_LUMINANCE || (m_sdrBrightness > 0 && m_sdrBrightness != 1.0) ||
 -        (m_sdrSaturation > 0 && m_sdrSaturation != 1.0);
--
+ 
 -    if (!HAS_MODS)
 -        return false;
 -
@@ -319,7 +332,7 @@ index 07138b7..1b28748 100644
  }
  
  bool CMonitor::useFP16() {
-@@ -2729,11 +2810,13 @@ bool CMonitor::useFP16() {
+@@ -2729,15 +2814,30 @@ bool CMonitor::useFP16() {
      };
  
      // Auto: use FP16 if the monitor is not sRGB
@@ -338,7 +351,24 @@ index 07138b7..1b28748 100644
      }
      return shouldUse;
  }
-@@ -2746,8 +2829,17 @@ PImageDescription CMonitor::workBufferImageDescription() {
+ 
++// Golem (hyprland-hdr-default): what APPS are told about this screen. On an HDR
++// screen the reference white is the white Golem really draws SDR with, not the
++// textbook 203 nits: an app that paints its own SDR content in HDR (Chrome does,
++// its whole window) aims at the reference, and at 203 its window came out grey
++// next to every other window.
++PImageDescription golemClientImageDescription(CMonitor* m) {
++    const auto& v  = m->m_imageDescription->value();
++    const auto  TF = v.transferFunction;
++    if (v.icc.present || m->m_sdrMaxLuminance <= 0 || (TF != NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ && TF != NColorManagement::CM_TRANSFER_FUNCTION_HLG))
++        return m->m_imageDescription;
++    return m->m_imageDescription->with({.min = v.luminances.min, .max = v.luminances.max, .reference = sc<uint32_t>(m->m_sdrMaxLuminance)});
++}
++
+ PImageDescription CMonitor::workBufferImageDescription() {
+     static const auto PFP16TF = CConfigValue<Hyprlang::INT>("render:fp16_sdr_tf");
+ 
+@@ -2746,8 +2846,17 @@ PImageDescription CMonitor::workBufferImageDescription() {
  
      const auto& value = m_imageDescription->value();
  
@@ -358,8 +388,46 @@ index 07138b7..1b28748 100644
  
      const auto& cached = m_cachedInternalDescription->value();
  
+diff --git a/src/helpers/Monitor.hpp b/src/helpers/Monitor.hpp
+index f0aa659..90058df 100644
+--- a/src/helpers/Monitor.hpp
++++ b/src/helpers/Monitor.hpp
+@@ -452,3 +452,7 @@ class CMonitor {
+ // that samples the screen a few times a second (the dock) the panel never left its full rate.
+ // Taken out at any other damage (CMonitor::addDamage) and at every frame (renderMonitor).
+ extern std::unordered_set<const CMonitor*> g_vfrHoldShareOnly;
++
++// Golem (hyprland-hdr-default): what apps are told about a screen (a free
++// function: the class, and so a plugin's view of it, stays as it was).
++NColorManagement::PImageDescription golemClientImageDescription(CMonitor* m);
+diff --git a/src/protocols/ColorManagement.cpp b/src/protocols/ColorManagement.cpp
+index a704d4d..8590940 100644
+--- a/src/protocols/ColorManagement.cpp
++++ b/src/protocols/ColorManagement.cpp
+@@ -246,7 +246,7 @@ CColorManagementOutput::CColorManagementOutput(SP<CWpColorManagementOutputV1> re
+         if (!m_output || !m_output->m_monitor.valid())
+             RESOURCE->m_resource->sendFailed(WP_IMAGE_DESCRIPTION_V1_CAUSE_NO_OUTPUT, "No output");
+         else {
+-            RESOURCE->m_settings = m_output->m_monitor->m_imageDescription;
++            RESOURCE->m_settings = golemClientImageDescription(m_output->m_monitor.get());
+ 
+             RESOURCE->sendMaybeReady();
+         }
+diff --git a/src/protocols/core/Compositor.cpp b/src/protocols/core/Compositor.cpp
+index dba4517..9d16d20 100644
+--- a/src/protocols/core/Compositor.cpp
++++ b/src/protocols/core/Compositor.cpp
+@@ -628,7 +628,7 @@ PImageDescription CWLSurfaceResource::getPreferredImageDescription() {
+     else if (m_hlSurface.valid() && WINDOW)
+         monitor = WINDOW->m_monitor;
+ 
+-    return monitor ? monitor->m_imageDescription : g_pCompositor->getPreferredImageDescription();
++    return monitor ? golemClientImageDescription(monitor.get()) : g_pCompositor->getPreferredImageDescription();
+ }
+ 
+ void CWLSurfaceResource::sortSubsurfaces() {
 diff --git a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
-index f3072b3..372b5ed 100644
+index f3072b3..29d2e83 100644
 --- a/src/render/OpenGL.cpp
 +++ b/src/render/OpenGL.cpp
 @@ -1,5 +1,6 @@
@@ -369,7 +437,7 @@ index f3072b3..372b5ed 100644
  #include <hyprgraphics/color/Color.hpp>
  #include <hyprutils/memory/SharedPtr.hpp>
  #include <hyprutils/memory/UniquePtr.hpp>
-@@ -1308,6 +1309,172 @@ WP<CShader> CHyprOpenGLImpl::renderToOutputInternal() {
+@@ -1308,6 +1309,194 @@ WP<CShader> CHyprOpenGLImpl::renderToOutputInternal() {
      return shader;
  }
  
@@ -505,6 +573,20 @@ index f3072b3..372b5ed 100644
 +// surface's range for 10 000 nits whatever it said and compressed all of it
 +// into the screen's: measured with mpv on a 1000-nit screen, a 1000-nit
 +// highlight came out at 235 nits and a 203-nit white at 110.
++// SDR pictures in an HDR wrapper: the surface says PQ/HLG, and also says its
++// brightest pixel is its reference white (max content light <= reference). A
++// browser painting its whole window "in HDR" does this. That is the SDR signal
++// by another name: its white is the screen's SDR white, its colours the SDR
++// signal's, exactly like the untagged window next to it.
++static bool golemSdrLevel(const NColorManagement::PImageDescription& src) {
++    const auto& v  = src->value();
++    const auto  TF = v.transferFunction;
++    if (TF != NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ && TF != NColorManagement::CM_TRANSFER_FUNCTION_HLG)
++        return false;
++    const float ref = v.luminances.reference > 0 ? sc<float>(v.luminances.reference) : v.getTFRefLuminance(-1);
++    return v.maxCLL > 0 && ref > 0 && sc<float>(v.maxCLL) <= ref * 1.01F;
++}
++
 +static void golemHDRContent(SCMSettings& s, const NColorManagement::PImageDescription& src, PHLMONITOR m) {
 +    const auto& v  = src->value();
 +    const auto  TF = v.transferFunction;
@@ -515,14 +597,22 @@ index f3072b3..372b5ed 100644
 +    const float white  = sc<float>(m->m_sdrMaxLuminance);
 +    const float monMax = m->m_imageDescription->value().luminances.max;
 +    const float peak   = std::max(white, monMax > 0 ? monMax : white);
++    // The protocol's rule: the surface's reference white lands on the screen's
++    // SDR white (the reference apps are told, golemClientImageDescription), and
++    // what it holds above that goes into the room above the SDR white, up to
++    // the panel's peak. An app that paints SDR in an HDR wrapper (a browser)
++    // so matches the window next to it; a player that was told the screen's
++    // white has already fitted its picture to it.
++    const float ref   = v.luminances.reference > 0 ? sc<float>(v.luminances.reference) : v.getTFRefLuminance(-1);
++    const float k     = ref > 0 ? white / ref : 1.F;
 +    float       srcPeak = v.maxCLL > 0 ? sc<float>(v.maxCLL) : (v.masteringLuminances.max > 0 ? sc<float>(v.masteringLuminances.max) : 0.F);
 +    if (srcPeak <= 0)
 +        srcPeak = v.luminances.max > 0 && v.luminances.max < v.getTFMaxLuminance(-1) ? sc<float>(v.luminances.max) : 1000.F;
-+    s.dstTFRange      = {.min = std::max(0.F, m->m_sdrMinLuminance), .max = white};
-+    s.dstMaxLuminance = peak;
-+    s.dstRefLuminance = peak; // (the tone curve's unit: it bends at the screen's peak)
++    s.dstTFRange      = {.min = std::max(0.F, m->m_sdrMinLuminance) / k, .max = white / k};
++    s.dstMaxLuminance = peak / k;
++    s.dstRefLuminance = peak / k; // (the tone curve's unit: it bends at the screen's peak)
 +    s.maxLuminance    = srcPeak;
-+    s.needsTonemap    = srcPeak >= peak * 1.01F;
++    s.needsTonemap    = srcPeak >= s.dstMaxLuminance * 1.01F;
 +}
 +
 +static void golemCopyWhite(SCMSettings& s, const NColorManagement::PImageDescription& src, int sdrWhite) {
@@ -542,7 +632,7 @@ index f3072b3..372b5ed 100644
  WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STextureRenderData& data, eTextureType texType, const CBox& newBox) {
      static const auto  PENABLECM = CConfigValue<Config::INTEGER>("render:cm_enabled");
      static auto        PBLEND    = CConfigValue<Config::INTEGER>("render:use_shader_blur_blend");
-@@ -1394,9 +1561,31 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
+@@ -1394,9 +1583,31 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
          shaderFeatures |= SH_FEAT_ROUNDING;
  
      if (!skipCM) {
@@ -575,7 +665,7 @@ index f3072b3..372b5ed 100644
  
          shaderFeatures |= SH_FEAT_CM;
  
-@@ -1416,6 +1605,14 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
+@@ -1416,6 +1627,15 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
  
          passCMUniforms(shader, SOURCE_IMAGE_DESCRIPTION, TARGET_IMAGE_DESCRIPTION, true, g_pHyprRenderer->m_renderData.pMonitor->m_sdrMinLuminance,
                         g_pHyprRenderer->m_renderData.pMonitor->m_sdrMaxLuminance, settings);
@@ -584,13 +674,14 @@ index f3072b3..372b5ed 100644
 +            golemFinalMatrix(shader, SDR, TARGET_IMAGE_DESCRIPTION, MON);
 +        else if (INTO_SDR && SOURCE_IMAGE_DESCRIPTION->getPrimaries()->id() != NColorManagement::CPrimaries::from(NColorManagement::CM_PRIMARIES_SRGB)->id()) {
 +            // (sRGB content IS the SDR signal; anything else is converted into its primaries.)
-+            auto conv = SOURCE_IMAGE_DESCRIPTION->getPrimaries()->convertMatrix(SDR.primaries);
++            // (SDR pictures in an HDR wrapper become plain sRGB: the SDR signal.)
++            auto conv = SOURCE_IMAGE_DESCRIPTION->getPrimaries()->convertMatrix(golemSdrLevel(SOURCE_IMAGE_DESCRIPTION) ? NColorManagement::CPrimaries::from(NColorManagement::CM_PRIMARIES_SRGB) : SDR.primaries);
 +            golemSetConvertMatrix(shader, conv.mat());
 +        }
      } else {
          if (!shader)
              shader = getShaderVariant(SH_FRAG_SURFACE, shaderFeatures | globalFeatures());
-@@ -2452,6 +2649,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+@@ -2452,6 +2672,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
  
      blend(false);
  
@@ -598,7 +689,7 @@ index f3072b3..372b5ed 100644
      renderTexture(TEX, box,
                    STextureRenderData{
                        .damage        = &g_pHyprRenderer->m_renderData.finalDamage,
-@@ -2460,6 +2658,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+@@ -2460,6 +2681,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
                        .discardActive = false,
                        .allowCustomUV = false,
                    });
