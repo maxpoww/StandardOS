@@ -359,7 +359,7 @@ index 07138b7..1b28748 100644
      const auto& cached = m_cachedInternalDescription->value();
  
 diff --git a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
-index f3072b3..40c00ad 100644
+index f3072b3..372b5ed 100644
 --- a/src/render/OpenGL.cpp
 +++ b/src/render/OpenGL.cpp
 @@ -1,5 +1,6 @@
@@ -369,7 +369,7 @@ index f3072b3..40c00ad 100644
  #include <hyprgraphics/color/Color.hpp>
  #include <hyprutils/memory/SharedPtr.hpp>
  #include <hyprutils/memory/UniquePtr.hpp>
-@@ -1308,6 +1309,162 @@ WP<CShader> CHyprOpenGLImpl::renderToOutputInternal() {
+@@ -1308,6 +1309,172 @@ WP<CShader> CHyprOpenGLImpl::renderToOutputInternal() {
      return shader;
  }
  
@@ -494,25 +494,35 @@ index f3072b3..40c00ad 100644
 +}
 +
 +// Golem (hyprland-hdr-default): HDR CONTENT (a PQ or HLG surface: a video, a
-+// game) drawn into an HDR screen's work buffer, which holds the SDR signal with
-+// the screen's SDR white at 1.0, keeps its own brightness: 1.0 is that white in
-+// nits, a 203-nit diffuse white shows at 203 nits, and only what is brighter
-+// than the screen's white is tone-mapped down to it. Stock mapped it like HDR
-+// onto an SDR screen (the 203-nit reference to 1.0), so every video came out
-+// near the panel's peak, flat and far too bright.
++// game) drawn into an HDR screen's work buffer keeps its own brightness. The
++// buffer holds the SDR signal with the screen's SDR white at 1.0; it is a float
++// buffer, so what is brighter than that white goes above 1.0, up to the screen's
++// peak. Content that fits the screen is shown nit for nit; only content whose
++// peak is over the screen's is tone-mapped, on a curve that bends at the
++// screen's peak (mid-tones stay). The content's peak is what it SAYS: its
++// light level (maxCLL), else its mastering display's, else the luminances it
++// gave, else 1000 nits (HDR10's usual mastering peak). Stock took a PQ
++// surface's range for 10 000 nits whatever it said and compressed all of it
++// into the screen's: measured with mpv on a 1000-nit screen, a 1000-nit
++// highlight came out at 235 nits and a 203-nit white at 110.
 +static void golemHDRContent(SCMSettings& s, const NColorManagement::PImageDescription& src, PHLMONITOR m) {
-+    const auto TF = src->value().transferFunction;
++    const auto& v  = src->value();
++    const auto  TF = v.transferFunction;
 +    if (!m || (TF != NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ && TF != NColorManagement::CM_TRANSFER_FUNCTION_HLG))
 +        return;
-+    const auto OUT = m->m_imageDescription->value().transferFunction;
-+    if ((OUT != NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ && OUT != NColorManagement::CM_TRANSFER_FUNCTION_HLG) || m->m_sdrMaxLuminance <= 0)
++    if (!golemHDROut(m) || m->m_sdrMaxLuminance <= 0)
 +        return;
 +    const float white  = sc<float>(m->m_sdrMaxLuminance);
-+    s.dstTFRange       = {.min = std::max(0.F, m->m_sdrMinLuminance), .max = white};
-+    s.dstMaxLuminance  = white;
-+    s.dstRefLuminance  = src->value().luminances.reference > 0 ? src->value().luminances.reference : HDR_REF_LUMINANCE;
-+    s.maxLuminance     = src->value().luminances.max > 0 ? src->value().luminances.max : src->value().getTFMaxLuminance(-1);
-+    s.needsTonemap     = s.maxLuminance >= s.dstMaxLuminance * 1.01;
++    const float monMax = m->m_imageDescription->value().luminances.max;
++    const float peak   = std::max(white, monMax > 0 ? monMax : white);
++    float       srcPeak = v.maxCLL > 0 ? sc<float>(v.maxCLL) : (v.masteringLuminances.max > 0 ? sc<float>(v.masteringLuminances.max) : 0.F);
++    if (srcPeak <= 0)
++        srcPeak = v.luminances.max > 0 && v.luminances.max < v.getTFMaxLuminance(-1) ? sc<float>(v.luminances.max) : 1000.F;
++    s.dstTFRange      = {.min = std::max(0.F, m->m_sdrMinLuminance), .max = white};
++    s.dstMaxLuminance = peak;
++    s.dstRefLuminance = peak; // (the tone curve's unit: it bends at the screen's peak)
++    s.maxLuminance    = srcPeak;
++    s.needsTonemap    = srcPeak >= peak * 1.01F;
 +}
 +
 +static void golemCopyWhite(SCMSettings& s, const NColorManagement::PImageDescription& src, int sdrWhite) {
@@ -532,7 +542,7 @@ index f3072b3..40c00ad 100644
  WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STextureRenderData& data, eTextureType texType, const CBox& newBox) {
      static const auto  PENABLECM = CConfigValue<Config::INTEGER>("render:cm_enabled");
      static auto        PBLEND    = CConfigValue<Config::INTEGER>("render:use_shader_blur_blend");
-@@ -1394,9 +1551,31 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
+@@ -1394,9 +1561,31 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
          shaderFeatures |= SH_FEAT_ROUNDING;
  
      if (!skipCM) {
@@ -565,7 +575,7 @@ index f3072b3..40c00ad 100644
  
          shaderFeatures |= SH_FEAT_CM;
  
-@@ -1416,6 +1595,14 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
+@@ -1416,6 +1605,14 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
  
          passCMUniforms(shader, SOURCE_IMAGE_DESCRIPTION, TARGET_IMAGE_DESCRIPTION, true, g_pHyprRenderer->m_renderData.pMonitor->m_sdrMinLuminance,
                         g_pHyprRenderer->m_renderData.pMonitor->m_sdrMaxLuminance, settings);
@@ -580,7 +590,7 @@ index f3072b3..40c00ad 100644
      } else {
          if (!shader)
              shader = getShaderVariant(SH_FRAG_SURFACE, shaderFeatures | globalFeatures());
-@@ -2452,6 +2639,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+@@ -2452,6 +2649,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
  
      blend(false);
  
@@ -588,7 +598,7 @@ index f3072b3..40c00ad 100644
      renderTexture(TEX, box,
                    STextureRenderData{
                        .damage        = &g_pHyprRenderer->m_renderData.finalDamage,
-@@ -2460,6 +2648,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+@@ -2460,6 +2658,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
                        .discardActive = false,
                        .allowCustomUV = false,
                    });

@@ -262,9 +262,15 @@
 #                         debug:cm_hdr_sdr_primaries (a screen whose EDID lies;
 #                         the test rig). Content that says it is not sRGB (HDR
 #                         video, P3) is converted into that space exactly;
-#                         HDR content (video, games) keeps its own nits, only what
-#                         is brighter than the white is tone-mapped (stock put a
-#                         video near the peak); a fullscreen SDR app never turns an
+#                         HDR content (video, games) keeps its own nits: what is
+#                         brighter than the SDR white goes above 1.0 in the float
+#                         buffer, up to the screen's peak, and only content whose
+#                         SAID peak (maxCLL, else its mastering display's, else
+#                         1000 nits) is over the screen's is tone-mapped, on a
+#                         curve that bends at the screen's peak. Stock took every
+#                         PQ surface for 10 000 nits and squeezed it all: with mpv
+#                         on a 1000-nit screen a 1000-nit highlight came out at
+#                         235 nits, a 203-nit white at 110 (measured, work/hdr-rig); a fullscreen SDR app never turns an
 #                         HDR screen to SDR (stock: washed out, blanking); night
 #                         light (the CTM) is drawn in the final pass in linear
 #                         light, the hardware neutral (on the PQ signal it was far
