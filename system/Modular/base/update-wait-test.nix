@@ -16,7 +16,7 @@ let
 in
 pkgs.runCommand "golem-update-wait"
 {
-  nativeBuildInputs = [ cmds.busy cmds.waitBusy pkgs.coreutils ];
+  nativeBuildInputs = [ cmds.busy cmds.waitBusy cmds.unplugged pkgs.coreutils ];
 }
   ''
     pass=0; fail=0
@@ -85,6 +85,56 @@ pkgs.runCommand "golem-update-wait"
     is "asked for WHILE it waits (Update now, in the middle of a film): it goes ahead then" \
       "$rc $([ $((t1 - t0)) -ge 2 ] && [ $((t1 - t0)) -le 8 ] && echo then) $(grep -c 'going ahead' <<< "$got")" "0 then 0"
     rm -f run/standard/busy asked
+
+    # ── on the battery: the nightly update waits for the charger (--charger) ─
+    # (2026-12-04; 28-Nov the nightly jobs drained the dev box flat.) A made-up
+    # /sys/class/power_supply: GOLEM_POWER_SUPPLY.
+    export GOLEM_POWER_SUPPLY=$PWD/ps GOLEM_WAIT_MARK=$PWD/waits
+    supply() {  # supply NAME TYPE [online|capacity] [scope]
+      mkdir -p "ps/$1"; echo "$2" > "ps/$1/type"
+      case "$2" in Battery) echo "$3" > "ps/$1/capacity"; echo "''${4:-System}" > "ps/$1/scope" ;; *) echo "$3" > "ps/$1/online" ;; esac
+    }
+    unplugged() { golem-unplugged 2>/dev/null || echo plugged; }
+    mkdir ps
+    is "no power supply at all (a desktop, a VM): never unplugged" "$(unplugged)" plugged
+    supply BAT1 Battery 80; supply ADP1 Mains 1
+    is "a battery and the charger in: plugged" "$(unplugged)" plugged
+    echo 0 > ps/ADP1/online
+    is "the charger out: unplugged, and the charge is said" "$(unplugged)" 80
+    supply ucsi-source-psy-USBC000:001 USB 1
+    is "fed through a USB-C port: plugged" "$(unplugged)" plugged
+    echo 0 > ps/ucsi-source-psy-USBC000:001/online
+    rm -r ps/BAT1; supply hidpp_battery_0 Battery 40 Device
+    is "only a mouse's battery: a desktop, never unplugged" "$(unplugged)" plugged
+    supply BAT1 Battery 80
+    got=$(golem-wait-busy --unless "$PWD/asked" 2>&1) && rc=0 || rc=$?
+    is "on the battery, without --charger (the browser's lane): no wait" "$rc [$got]" "0 []"
+    ( sleep 2.5; echo 1 > ps/ADP1/online ) &
+    t0=$(date +%s); got=$(golem-wait-busy --unless "$PWD/asked" --charger 2>&1) && rc=0 || rc=$?; t1=$(date +%s)
+    wait
+    is "on the battery with --charger: it waits for the charger, then goes" \
+      "$rc $([ $((t1 - t0)) -ge 2 ] && echo waited) $(grep -c 'waiting for the charger' <<< "$got")" "0 waited 1"
+    is "…and its mark (waiting, not working) is gone after" "$([ -e waits ] && echo there || echo gone)" gone
+    echo 0 > ps/ADP1/online
+    ( golem-wait-busy --charger > /dev/null 2>&1 ) & w=$!
+    sleep 1.5
+    is "while it waits for the charger, its mark is there (the idle sleep goes ahead)" "$([ -e waits ] && echo there || echo gone)" there
+    echo 1 > ps/ADP1/online; wait $w; echo 0 > ps/ADP1/online
+    : > asked
+    got=$(golem-wait-busy --unless "$PWD/asked" --charger 2>&1) && rc=0 || rc=$?
+    is "Update now (asked for) on the battery: no wait" "$rc [$got]" "0 []"
+    rm asked
+    # THE DAYS UP (three seconds here): a battery at least half full goes ahead…
+    t0=$(date +%s); got=$(GOLEM_BUSY_MOST=2 golem-wait-busy --charger 2>&1) && rc=0 || rc=$?; t1=$(date +%s)
+    is "the days up on a battery at 80 %: it goes ahead" "$rc $(grep -c 'going ahead' <<< "$got") $([ $((t1 - t0)) -le 7 ] && echo in-time)" "0 1 in-time"
+    # …one below half never does: it waits on, for the charger.
+    echo 30 > ps/BAT1/capacity
+    ( GOLEM_BUSY_MOST=1 golem-wait-busy --charger > low.log 2>&1; date +%s > low.end ) & w=$!
+    sleep 4
+    is "the days up on a battery at 30 %: still waiting" "$([ -e low.end ] && echo ended || echo waiting)" waiting
+    echo 1 > ps/ADP1/online; wait $w
+    is "…until the charger comes" "$([ -e low.end ] && echo ended || echo waiting) $(grep -c 'going ahead' low.log)" "ended 0"
+    unset GOLEM_POWER_SUPPLY GOLEM_WAIT_MARK
 
     echo "update-wait: $pass passed, $fail failed" >&2
     [ "$fail" = 0 ] || exit 1

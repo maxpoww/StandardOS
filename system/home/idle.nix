@@ -740,7 +740,14 @@ let
     busy() {
       for u in waverunner-apply golem-postinstall-apply golem-autoupdate seam-update golem-first-boot; do
         case "$(systemctl is-active "$u.service" 2>/dev/null)" in
-          active | activating | reloading | deactivating) echo "$u"; return 0 ;;
+          active | activating | reloading | deactivating)
+            # The nightly update only WAITING (for the charger: base/
+            # update-wait.nix leaves this mark while it does) is no update
+            # running: the sleep goes ahead, or a laptop would stay awake on
+            # the battery that update is sparing (2026-12-04).
+            # (GOLEM_IDLE_WAIT_MARK: home/idle-test.sh's.)
+            if [ "$u" = golem-autoupdate ] && [ -e "''${GOLEM_IDLE_WAIT_MARK:-/run/golem-update-waits}" ]; then continue; fi
+            echo "$u"; return 0 ;;
         esac
       done
       return 1

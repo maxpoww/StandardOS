@@ -116,18 +116,70 @@ rec {
       '';
   };
 
+  # ON THE BATTERY (2026-12-04). On 28-Nov the nightly jobs ran on the dev
+  # box's battery and took its last charge: it died in the night and the
+  # session was lost. The nightly update waits for the charger now
+  # (golem-wait-busy --charger, below).
+  unplugged = pkgs.writeShellApplication {
+    name = "golem-unplugged";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      # Answers 0, and prints the charge (%), while this computer runs on its
+      # battery: a battery of its own (not a mouse's: scope Device), and no
+      # charger, USB-C port or dock feeding it. A computer with no battery is
+      # never unplugged. (GOLEM_POWER_SUPPLY: the check's own folder.)
+      ps="''${GOLEM_POWER_SUPPLY:-/sys/class/power_supply}"
+      fed=0 bat=0 charge=""
+      for s in "$ps"/*; do
+        [ -r "$s/type" ] || continue
+        type=$(cat "$s/type" 2>/dev/null || true)
+        if [ "$type" = Battery ]; then
+          [ "$(cat "$s/scope" 2>/dev/null || true)" = Device ] && continue
+          bat=1
+          c=$(cat "$s/capacity" 2>/dev/null || true)
+          if [[ "$c" =~ ^[0-9]{1,3}$ ]] && { [ -z "$charge" ] || [ "$c" -gt "$charge" ]; }; then charge=$c; fi
+        elif [ "$(cat "$s/online" 2>/dev/null || true)" = 1 ]; then
+          fed=1
+        fi
+      done
+      { [ "$bat" = 1 ] && [ "$fed" = 0 ]; } || exit 1
+      echo "''${charge:-0}"
+    '';
+  };
+
   waitBusy = pkgs.writeShellApplication {
     name = "golem-wait-busy";
-    runtimeInputs = [ busy pkgs.coreutils ];
+    runtimeInputs = [ busy unplugged pkgs.coreutils ];
     text = ''
-      # golem-wait-busy [--unless FILE]: waits while the owner is busy, and
-      # answers 0 when the job may start. With --unless, a job the owner
-      # asked for (FILE is there) does not wait — asked before the wait, or
-      # while it lasts ("Update now" pressed in the middle of a film).
-      unless=""
-      if [ "''${1:-}" = --unless ]; then unless=''${2:-}; fi
+      # golem-wait-busy [--unless FILE] [--charger]: waits while the owner is
+      # busy, and answers 0 when the job may start. With --unless, a job the
+      # owner asked for (FILE is there) does not wait — asked before the wait,
+      # or while it lasts ("Update now" pressed in the middle of a film).
+      # With --charger it also waits while the computer runs on its battery
+      # (the nightly update: the build and the downloads drained a laptop flat
+      # on 28-Nov); after the same days at most it goes ahead on a battery at
+      # least half full, never on one below that.
+      unless="" charger=0
+      while [ $# -gt 0 ]; do
+        case "$1" in
+          --unless) unless=''${2:-}; shift ;;
+          --charger) charger=1 ;;
+        esac
+        shift
+      done
       asked() { [ -n "$unless" ] && [ -e "$unless" ]; }
+      onbattery() { [ "$charger" = 1 ] && golem-unplugged > /dev/null; }
       if asked; then exit 0; fi
+      # WHILE IT ONLY WAITS, IT IS NOT AN UPDATE RUNNING. The idle sleep waits
+      # for a running update (home/idle.nix, golem-idle-suspend): a nightly
+      # run waiting here for the charger would keep a laptop awake on the very
+      # battery it is sparing. This mark says "waiting, not working" for as
+      # long as the wait lasts (root's: /run). (GOLEM_WAIT_MARK: the check's.)
+      mark="''${GOLEM_WAIT_MARK:-/run/golem-update-waits}"
+      if [ "$charger" = 1 ]; then
+        trap 'rm -f "$mark"' EXIT
+        { : > "$mark"; } 2>/dev/null || true
+      fi
       # (GOLEM_BUSY_STEP and GOLEM_BUSY_MOST are the check's, as golem-busy's
       # GOLEM_BUSY_RUN is: checks.update-wait.)
       step="''${GOLEM_BUSY_STEP:-60}"
@@ -138,19 +190,29 @@ rec {
       # could start the three days over for the browser's lane, for ever, by
       # making the nightly run look in at the right second.
       start=$(date +%s)
-      said=0
-      while golem-busy; do
+      said=0 saidbat=0
+      while golem-busy || onbattery; do
         if asked; then exit 0; fi
         now=$(date +%s)
         # (A clock set back while it waited: counted from then.)
         if [ "$now" -lt "$start" ]; then start=$now; fi
         if [ $(( now - start )) -ge "$most" ]; then
-          echo "golem-wait-busy: waited ${toString busyMostDays} days for a quiet moment — going ahead"
-          exit 0
+          # The days are up. On a battery below half, still not: a run that
+          # empties it loses the session (it waits on, for the charger).
+          charge=$(golem-unplugged 2>/dev/null || echo 100)
+          if [ "$charger" = 0 ] || [ "$charge" -ge 50 ]; then
+            echo "golem-wait-busy: waited ${toString busyMostDays} days for a quiet moment — going ahead"
+            exit 0
+          fi
         fi
-        if [ "$said" = 0 ]; then
-          echo "golem-wait-busy: a game or a film fills the screen — waiting for it to end"
-          said=1
+        if golem-busy; then
+          if [ "$said" = 0 ]; then
+            echo "golem-wait-busy: a game or a film fills the screen — waiting for it to end"
+            said=1
+          fi
+        elif [ "$saidbat" = 0 ]; then
+          echo "golem-wait-busy: on the battery ($(golem-unplugged 2>/dev/null || echo "?") %) — waiting for the charger"
+          saidbat=1
         fi
         sleep "$step"
       done
