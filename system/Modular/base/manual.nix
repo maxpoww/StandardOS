@@ -24,6 +24,13 @@ let
 
   manual = pkgs.writeShellScriptBin "manual" ''
     page=${page}/share/doc/standardos/index.html
+    # The short path that does not move (below), where it is this page: the
+    # browser's address bar showed file:///nix/store/<hash>-standardos-manual/…
+    # (the manual's own pictures, 23-Nov). The page is one file: nothing in it
+    # is found relative to its folder.
+    if [ "$(readlink -f /etc/golem/manual.html 2>/dev/null)" = "$(readlink -f "$page")" ]; then
+      page=/etc/golem/manual.html
+    fi
     anchor=''${1:+#$1}
     if [ -n "''${WAYLAND_DISPLAY:-}''${DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
       exec xdg-open "file://$page$anchor"

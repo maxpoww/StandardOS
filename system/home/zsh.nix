@@ -145,11 +145,12 @@ programs.fzf = {
       # Nixos 
       build = "rebuild && hyprctl reload";
 
-      # Better ls
-      ls = "eza --icons";
-      ll = "eza -lh --icons --git";
-      la = "eza -lah --icons --git";
-      tree = "eza --tree --icons";
+      # Better ls. (`--icons=auto`: a bare --icons takes the next word as its
+      # WHEN, so `ls Documents` failed — the manual's findings, 22-Nov.)
+      ls = "eza --icons=auto";
+      ll = "eza -lh --icons=auto --git";
+      la = "eza -lah --icons=auto --git";
+      tree = "eza --tree --icons=auto";
 
       # Core utilities
       cat = "bat";
