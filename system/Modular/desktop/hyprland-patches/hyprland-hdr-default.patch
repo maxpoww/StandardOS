@@ -58,6 +58,31 @@ index c47a03b..eb39441 100644
  
          // Incorrect values will result in reduced luminance range or incorrect tonemapping. Shouldn't damage the HW. Use with care in case of a faulty monitor firmware.
          float              m_minLuminance    = -1.F; // >= 0 overrides EDID
+diff --git a/src/config/values/ConfigValues.cpp b/src/config/values/ConfigValues.cpp
+index 9e45186..c33f4da 100644
+--- a/src/config/values/ConfigValues.cpp
++++ b/src/config/values/ConfigValues.cpp
+@@ -550,6 +550,11 @@ std::vector<SP<IValue>> Values::getConfigValues() {
+         MS<Bool>("render:new_render_scheduling", "enable new render scheduling, which should improve FPS on underpowered devices.", false),
+         MS<Int>("render:non_shader_cm", "Enable CM without shader.", 3, {.min = 0, .max = 3, .map = OptionMap{{"disable", 0}, {"always", 1}, {"ondemand", 2}, {"ignore", 3}}}),
+         MS<String>("render:cm_sdr_eotf", "Default transfer function for displaying SDR apps.", "default"),
++        // Golem (hyprland-hdr-default): how an HDR screen shows everyday (SDR) content.
++        MS<Float>("render:cm_hdr_sdr_gamut", "how much of an HDR screen's own gamut SDR content uses: 1 = as the screen shows it with HDR off, 0 = exact sRGB", 1,
++                  {.min = 0, .max = 1, .refresh = Supplementary::REFRESH_BLUR_FB}),
++        MS<Bool>("render:cm_hdr_sdr_gamma22", "on an HDR screen decode SDR content with gamma 2.2, as a monitor does (off: the sRGB piecewise curve)", true,
++                 {.refresh = Supplementary::REFRESH_BLUR_FB}),
+         MS<Bool>("render:commit_timing_enabled", "Enable commit timing proto. Requires restart", true),
+         MS<Bool>("render:icc_vcgt_enabled", "Enable sending VCGT ramps to KMS with ICC profiles", true),
+         MS<Bool>("render:use_shader_blur_blend", "Use experimental blurred bg blending", false),
+@@ -624,6 +629,8 @@ std::vector<SP<IValue>> Values::getConfigValues() {
+         MS<Bool>("debug:render_solitary_wo_damage", "Render solitary window with empty damage", false),
+         MS<Bool>("debug:vfr", "controls the VFR status of Hyprland. Do not turn off unless debugging", true),
+         MS<Int>("debug:invalidate_fp16", "allow fp16 buffer invalidation.", 1, {.min = 0, .max = 2, .map = OptionMap{{"disable", 0}, {"enable", 1}, {"auto", 2}}}),
++        MS<String>("debug:cm_hdr_sdr_primaries", "override the primaries an HDR screen's SDR gamut is taken from (its EDID's): rx,ry,gx,gy,bx,by", STRVAL_EMPTY,
++                   {.refresh = Supplementary::REFRESH_BLUR_FB}),
+         MS<Bool>("debug:invalidate_work_buffers", "invalidate the render work buffers after every frame (each is then cleared whole at its next use)", false),
+ 
+         /*
 diff --git a/src/debug/HyprCtl.cpp b/src/debug/HyprCtl.cpp
 index fa78fc6..4235190 100644
 --- a/src/debug/HyprCtl.cpp
@@ -334,10 +359,17 @@ index 07138b7..1b28748 100644
      const auto& cached = m_cachedInternalDescription->value();
  
 diff --git a/src/render/OpenGL.cpp b/src/render/OpenGL.cpp
-index f3072b3..fe6e526 100644
+index f3072b3..40c00ad 100644
 --- a/src/render/OpenGL.cpp
 +++ b/src/render/OpenGL.cpp
-@@ -1308,6 +1308,89 @@ WP<CShader> CHyprOpenGLImpl::renderToOutputInternal() {
+@@ -1,5 +1,6 @@
+ #include <GLES3/gl32.h>
+ #include <cstdint>
++#include <cstdio>
+ #include <hyprgraphics/color/Color.hpp>
+ #include <hyprutils/memory/SharedPtr.hpp>
+ #include <hyprutils/memory/UniquePtr.hpp>
+@@ -1308,6 +1309,162 @@ WP<CShader> CHyprOpenGLImpl::renderToOutputInternal() {
      return shader;
  }
  
@@ -350,36 +382,83 @@ index f3072b3..fe6e526 100644
 +// panel's peak every capture came out overexposed.
 +static bool g_golemHDRCopy = false;
 +
-+// Golem (hyprland-hdr-default): NIGHT LIGHT on an HDR screen. The colour matrix
-+// (hyprsunset) is a display-hardware stage that works on the signal as it leaves:
-+// on an SDR screen that is sRGB-encoded and the matrix scales it as everyone has
-+// seen; on an HDR screen it is PQ-encoded, near-logarithmic, and the same matrix
-+// made the screen far darker and more orange (Max, 2026-12-03, the two screens
-+// side by side). So on an HDR screen the hardware gets the identity
-+// (Renderer.cpp) and the final pass applies the matrix in linear light, before
-+// the conversion to the screen's primaries: a per-channel scale k of encoded
-+// sRGB is k^2.2 of linear light, so it looks exactly as on an SDR screen; a
-+// matrix that is not per-channel is applied as it is.
++// Golem (hyprland-hdr-default): AN HDR SCREEN'S SDR SPACE. Everyday content
++// on an HDR screen is shown as the same screen shows it with HDR off, where the
++// panel itself turns the signal into light: with its OWN primaries (a
++// wide-gamut panel stretches sRGB to them: the vivid colours its owner is used
++// to) and a gamma 2.2 curve. Stock HDR showed exact sRGB with the sRGB piecewise
++// curve instead: on a wide-gamut panel paler and with lifted shadows next to
++// HDR off ("nublado", "los colores se ven lavados" — Max, 2026-12-04, a TCL
++// 27R94 at 138 % of sRGB's gamut and the laptop's panel at 134 %; side by side
++// in three bands he picked this one on both). So the work buffer of an HDR
++// screen holds the SDR SIGNAL, as an SDR screen's does, and the final pass is
++// the panel: gamma 2.2, the screen's primaries from its EDID (white kept at
++// D65, so greys stay grey), its SDR white in nits. render:cm_hdr_sdr_gamut
++// (1 = the panel's gamut, 0 = exact sRGB) and render:cm_hdr_sdr_gamma22 tune
++// it live. Content that says it is something else than sRGB (HDR video, a P3
++// picture) is converted INTO that space exactly, so it comes out exact.
 +static bool golemHDROut(PHLMONITOR m) {
 +    const auto TF = m->m_imageDescription->value().transferFunction;
 +    return TF == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ || TF == NColorManagement::CM_TRANSFER_FUNCTION_HLG;
 +}
 +
-+static void golemNightLight(WP<CShader> shader, const SCMSettings& s, PHLMONITOR m) {
-+    if (!golemHDROut(m) || m->m_ctm == Mat3x3::identity())
-+        return;
-+    const auto c    = m->m_ctm.getMatrix(); // rows
-+    const bool diag = std::abs(c[1]) < 1e-6 && std::abs(c[2]) < 1e-6 && std::abs(c[3]) < 1e-6 && std::abs(c[5]) < 1e-6 && std::abs(c[6]) < 1e-6 && std::abs(c[7]) < 1e-6;
-+    double     l[3][3] = {{c[0], c[1], c[2]}, {c[3], c[4], c[5]}, {c[6], c[7], c[8]}};
-+    if (diag)
-+        for (int i = 0; i < 3; i++)
-+            l[i][i] = std::pow(std::max(0.0, l[i][i]), 2.2);
-+    // conversion x night light: the matrix first, in the work buffer's own (sRGB) primaries
-+    const auto& v = s.convertMatrix;
-+    double      r[3][3];
-+    for (int i = 0; i < 3; i++)
-+        for (int j = 0; j < 3; j++)
-+            r[i][j] = v[i][0] * l[0][j] + v[i][1] * l[1][j] + v[i][2] * l[2][j];
++struct SGolemSdrSpace {
++    bool                                   valid   = false; // an HDR screen, no ICC profile
++    bool                                   gamma22 = true;
++    WP<const NColorManagement::CPrimaries> primaries;       // the SDR signal's primaries on this screen
++};
++
++// A screen's primaries that can be believed: a triangle around white, between
++// half of sRGB's area and a little more than BT.2020's.
++static bool golemPlausiblePrimaries(const NColorManagement::SPCPRimaries& p) {
++    const auto in = [](double v) { return v > 0.001 && v < 0.999; };
++    if (!in(p.red.x) || !in(p.red.y) || !in(p.green.x) || !in(p.green.y) || !in(p.blue.x) || !in(p.blue.y))
++        return false;
++    const double area = std::abs(p.red.x * (p.green.y - p.blue.y) + p.green.x * (p.blue.y - p.red.y) + p.blue.x * (p.red.y - p.green.y)) / 2.0;
++    if (area < 0.056 || area > 0.235)
++        return false;
++    // D65 inside the triangle
++    const double wx = 0.3127, wy = 0.3290;
++    const auto   side = [&](const auto& a, const auto& b) { return (b.x - a.x) * (wy - a.y) - (b.y - a.y) * (wx - a.x); };
++    const double d1 = side(p.red, p.green), d2 = side(p.green, p.blue), d3 = side(p.blue, p.red);
++    return (d1 > 0 && d2 > 0 && d3 > 0) || (d1 < 0 && d2 < 0 && d3 < 0);
++}
++
++static SGolemSdrSpace golemSdrSpace(PHLMONITOR m) {
++    static auto    PGAMUT = CConfigValue<Config::FLOAT>("render:cm_hdr_sdr_gamut");
++    static auto    PG22   = CConfigValue<Config::INTEGER>("render:cm_hdr_sdr_gamma22");
++    static auto    PTEST  = CConfigValue<std::string>("debug:cm_hdr_sdr_primaries");
++
++    SGolemSdrSpace space;
++    if (!m || !golemHDROut(m) || m->m_imageDescription->value().icc.present)
++        return space;
++    space.valid   = true;
++    space.gamma22 = *PG22 != 0;
++
++    const auto& SRGB   = NColorManagement::getPrimaries(NColorManagement::CM_PRIMARIES_SRGB);
++    auto        native = m->getMasteringPrimaries();
++    if (const std::string TEST = *PTEST; !TEST.empty() && TEST != STRVAL_EMPTY) {
++        double v[6] = {};
++        if (std::sscanf(TEST.c_str(), "%lf,%lf,%lf,%lf,%lf,%lf", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) == 6)
++            native = NColorManagement::SPCPRimaries{.red = {.x = v[0], .y = v[1]}, .green = {.x = v[2], .y = v[3]}, .blue = {.x = v[4], .y = v[5]}, .white = SRGB.white};
++    }
++    const double k = std::clamp(sc<double>(*PGAMUT), 0.0, 1.0);
++    if (k <= 0.0 || !golemPlausiblePrimaries(native)) {
++        space.primaries = NColorManagement::CPrimaries::from(SRGB);
++        return space;
++    }
++    // (Rounded: every value met is kept in the primaries' cache.)
++    const auto mix = [k](double a, double b) { return std::round((a + (b - a) * k) * 10000.0) / 10000.0; };
++    space.primaries = NColorManagement::CPrimaries::from(NColorManagement::SPCPRimaries{
++        .red   = {.x = mix(SRGB.red.x, native.red.x), .y = mix(SRGB.red.y, native.red.y)},
++        .green = {.x = mix(SRGB.green.x, native.green.x), .y = mix(SRGB.green.y, native.green.y)},
++        .blue  = {.x = mix(SRGB.blue.x, native.blue.x), .y = mix(SRGB.blue.y, native.blue.y)},
++        .white = SRGB.white,
++    });
++    return space;
++}
++
++static void golemSetConvertMatrix(WP<CShader> shader, const std::array<std::array<double, 3>, 3>& r) {
 +    const std::array<GLfloat, 9> gl = {
 +        sc<GLfloat>(r[0][0]), sc<GLfloat>(r[1][0]), sc<GLfloat>(r[2][0]), //
 +        sc<GLfloat>(r[0][1]), sc<GLfloat>(r[1][1]), sc<GLfloat>(r[2][1]), //
@@ -388,9 +467,35 @@ index f3072b3..fe6e526 100644
 +    shader->setUniformMatrix3fv(SHADER_CONVERT_MATRIX, 1, false, gl);
 +}
 +
++// THE FINAL PASS of an HDR screen: the SDR space's primaries to the screen's,
++// with NIGHT LIGHT in it. The colour matrix (hyprsunset) is a display-hardware
++// stage that works on the signal as it leaves: on an SDR screen that is the SDR
++// signal and the matrix scales it as everyone has seen; on an HDR screen it is
++// PQ-encoded, near-logarithmic, and the same matrix made the screen far darker
++// and more orange (Max, 2026-12-03, the two screens side by side). So on an HDR
++// screen the hardware gets the identity (Renderer.cpp) and the matrix is applied
++// here in linear light, before the conversion: a per-channel scale k of the
++// encoded signal is k^2.2 of linear light, so it looks exactly as on an SDR
++// screen; a matrix that is not per-channel is applied as it is.
++static void golemFinalMatrix(WP<CShader> shader, const SGolemSdrSpace& space, const NColorManagement::PImageDescription& target, PHLMONITOR m) {
++    auto        conv = space.primaries->convertMatrix(target->getPrimaries());
++    const auto& v    = conv.mat();
++    const auto  c    = m->m_ctm.getMatrix(); // rows
++    double      l[3][3] = {{c[0], c[1], c[2]}, {c[3], c[4], c[5]}, {c[6], c[7], c[8]}};
++    const bool  diag = std::abs(c[1]) < 1e-6 && std::abs(c[2]) < 1e-6 && std::abs(c[3]) < 1e-6 && std::abs(c[5]) < 1e-6 && std::abs(c[6]) < 1e-6 && std::abs(c[7]) < 1e-6;
++    if (diag)
++        for (int i = 0; i < 3; i++)
++            l[i][i] = std::pow(std::max(0.0, l[i][i]), 2.2);
++    std::array<std::array<double, 3>, 3> r;
++    for (int i = 0; i < 3; i++)
++        for (int j = 0; j < 3; j++)
++            r[i][j] = v[i][0] * l[0][j] + v[i][1] * l[1][j] + v[i][2] * l[2][j];
++    golemSetConvertMatrix(shader, r);
++}
++
 +// Golem (hyprland-hdr-default): HDR CONTENT (a PQ or HLG surface: a video, a
-+// game) drawn into an HDR screen's work buffer, which is sRGB-encoded with the
-+// screen's SDR white at 1.0, keeps its own brightness: 1.0 is that white in
++// game) drawn into an HDR screen's work buffer, which holds the SDR signal with
++// the screen's SDR white at 1.0, keeps its own brightness: 1.0 is that white in
 +// nits, a 203-nit diffuse white shows at 203 nits, and only what is brighter
 +// than the screen's white is tone-mapped down to it. Stock mapped it like HDR
 +// onto an SDR screen (the 203-nit reference to 1.0), so every video came out
@@ -427,7 +532,7 @@ index f3072b3..fe6e526 100644
  WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STextureRenderData& data, eTextureType texType, const CBox& newBox) {
      static const auto  PENABLECM = CConfigValue<Config::INTEGER>("render:cm_enabled");
      static auto        PBLEND    = CConfigValue<Config::INTEGER>("render:use_shader_blur_blend");
-@@ -1394,9 +1477,16 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
+@@ -1394,9 +1551,31 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
          shaderFeatures |= SH_FEAT_ROUNDING;
  
      if (!skipCM) {
@@ -438,24 +543,44 @@ index f3072b3..fe6e526 100644
 +        // (Also any copy out of an HDR screen's linear work buffer into an SDR
 +        // framebuffer: a plugin's picture of a desk, a sampled colour.)
 +        const auto TGT_TF = TARGET_IMAGE_DESCRIPTION->value().transferFunction;
++        const auto MON    = g_pHyprRenderer->m_renderData.pMonitor.lock();
++        // (An HDR screen's SDR space: see golemSdrSpace.)
++        const auto SDR      = TARGET_IMAGE_DESCRIPTION->value().icc.present ? SGolemSdrSpace{} : golemSdrSpace(MON);
++        const bool INTO_SDR = SDR.valid && !g_golemHDRCopy && !data.finalMonitorCM &&
++            (TGT_TF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB || TGT_TF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22);
++        const bool FINAL_HDR = SDR.valid && !g_golemHDRCopy && data.finalMonitorCM;
 +        if (g_golemHDRCopy)
 +            golemCopyWhite(settings, SOURCE_IMAGE_DESCRIPTION, g_pHyprRenderer->m_renderData.pMonitor->m_sdrMaxLuminance);
-+        else if (!data.finalMonitorCM && (TGT_TF == NColorManagement::CM_TRANSFER_FUNCTION_SRGB || TGT_TF == NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22))
-+            golemHDRContent(settings, SOURCE_IMAGE_DESCRIPTION, g_pHyprRenderer->m_renderData.pMonitor.lock());
++        else if (INTO_SDR) {
++            // Content that says what it is, into the SDR signal: its own nits
++            // (HDR), encoded with the curve the final pass decodes with, and
++            // (below) into the SDR space's primaries.
++            golemHDRContent(settings, SOURCE_IMAGE_DESCRIPTION, MON);
++            if (SDR.gamma22)
++                settings.targetTF = NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22;
++            auto toXYZ                = SDR.primaries->toXYZ();
++            settings.dstPrimaries2XYZ = toXYZ.mat();
++        } else if (FINAL_HDR && SDR.gamma22)
++            settings.sourceTF = NColorManagement::CM_TRANSFER_FUNCTION_GAMMA22;
  
          shaderFeatures |= SH_FEAT_CM;
  
-@@ -1416,6 +1506,9 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
+@@ -1416,6 +1595,14 @@ WP<CShader> CHyprOpenGLImpl::renderToFBInternal(SP<ITexture> tex, const STexture
  
          passCMUniforms(shader, SOURCE_IMAGE_DESCRIPTION, TARGET_IMAGE_DESCRIPTION, true, g_pHyprRenderer->m_renderData.pMonitor->m_sdrMinLuminance,
                         g_pHyprRenderer->m_renderData.pMonitor->m_sdrMaxLuminance, settings);
 +        // (After passCMUniforms: it caches the plain conversion per pair of descriptions.)
-+        if (data.finalMonitorCM && !TARGET_IMAGE_DESCRIPTION->value().icc.present)
-+            golemNightLight(shader, settings, g_pHyprRenderer->m_renderData.pMonitor.lock());
++        if (FINAL_HDR)
++            golemFinalMatrix(shader, SDR, TARGET_IMAGE_DESCRIPTION, MON);
++        else if (INTO_SDR && SOURCE_IMAGE_DESCRIPTION->getPrimaries()->id() != NColorManagement::CPrimaries::from(NColorManagement::CM_PRIMARIES_SRGB)->id()) {
++            // (sRGB content IS the SDR signal; anything else is converted into its primaries.)
++            auto conv = SOURCE_IMAGE_DESCRIPTION->getPrimaries()->convertMatrix(SDR.primaries);
++            golemSetConvertMatrix(shader, conv.mat());
++        }
      } else {
          if (!shader)
              shader = getShaderVariant(SH_FRAG_SURFACE, shaderFeatures | globalFeatures());
-@@ -2452,6 +2545,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+@@ -2452,6 +2639,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
  
      blend(false);
  
@@ -463,7 +588,7 @@ index f3072b3..fe6e526 100644
      renderTexture(TEX, box,
                    STextureRenderData{
                        .damage        = &g_pHyprRenderer->m_renderData.finalDamage,
-@@ -2460,6 +2554,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
+@@ -2460,6 +2648,7 @@ bool CHyprOpenGLImpl::saveBufferForMirror(const CBox& box) {
                        .discardActive = false,
                        .allowCustomUV = false,
                    });

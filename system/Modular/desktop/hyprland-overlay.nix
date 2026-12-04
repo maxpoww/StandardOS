@@ -246,9 +246,22 @@
 #                         HDR needs 10-bit to have taken; a screen that falls back
 #                         is compared by what its rule resolves to, so a config
 #                         read never sets it up again (nor an ICC one).
-#                         HDR, made right: the screen WORKS in an sRGB-encoded
-#                         buffer like an SDR one and turns HDR on the way out
-#                         (stock blended in linear light: glass twice as light);
+#                         HDR, made right: the screen WORKS in the SDR signal
+#                         like an SDR one and turns HDR on the way out (stock
+#                         blended in linear light: glass twice as light), and
+#                         that way out is THE PANEL AS IT IS WITH HDR OFF: gamma
+#                         2.2 and the screen's own primaries (its EDID's, white
+#                         kept at D65). Stock showed exact sRGB with the sRGB
+#                         piecewise curve: on a wide-gamut panel paler and
+#                         hazier than HDR off ("nublado", "los colores se ven
+#                         lavados" — Max, 2026-12-04, the TCL at 138 % of sRGB's
+#                         gamut, the laptop at 134 %; of three bands side by
+#                         side he picked this on both). Live knobs:
+#                         render:cm_hdr_sdr_gamut (1 = the panel's gamut, 0 =
+#                         exact sRGB), render:cm_hdr_sdr_gamma22, and
+#                         debug:cm_hdr_sdr_primaries (a screen whose EDID lies;
+#                         the test rig). Content that says it is not sRGB (HDR
+#                         video, P3) is converted into that space exactly;
 #                         HDR content (video, games) keeps its own nits, only what
 #                         is brighter than the white is tone-mapped (stock put a
 #                         video near the peak); a fullscreen SDR app never turns an
