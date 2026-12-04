@@ -142,13 +142,13 @@ cases() {
     '-n & \1 {1} $HOME : vous pouvez imprimer depuis n'"'"'importe quelle app.' \
     LANG=fr_FR.UTF-8 -- "{0}: you can print from any app." '-n & \1 {1} $HOME' extra
   expect "a hole with no value stays as written" \
-    "Nur noch {0} GB frei. Einstellungen → Aufräumen entfernt alte Systemversionen; den Papierkorb und große Ordner schaust du dir selbst an." \
-    LANG=de_DE.UTF-8 -- "Only {0} GB left. Controls → Clean up frees old system versions; the Trash and big folders are yours to check."
+    "Nur noch {0} GB frei. Einstellungen → Speicher → Platz schaffen entfernt alte Systemversionen; den Papierkorb und große Ordner schaust du dir selbst an." \
+    LANG=de_DE.UTF-8 -- "Only {0} GB left. Controls → Storage → Free up space removes old system versions; the Trash and big folders are yours to check."
 
   settings '{"language": "es_BO.UTF-8", "dark": true}'
   expect "settings es_BO.UTF-8 wins over LANG=en_US: Spanish (es_BO → es)" \
-    "Solo quedan 4 GB. Panel de control → Limpiar quita las versiones viejas del sistema; la Papelera y las carpetas grandes las revisas tú." \
-    LANG=en_US.UTF-8 -- "Only {0} GB left. Controls → Clean up frees old system versions; the Trash and big folders are yours to check." 4
+    "Solo quedan 4 GB. Panel de control → Almacenamiento → Liberar espacio quita las versiones viejas del sistema; la Papelera y las carpetas grandes las revisas tú." \
+    LANG=en_US.UTF-8 -- "Only {0} GB left. Controls → Storage → Free up space removes old system versions; the Trash and big folders are yours to check." 4
   expect "settings wins over LC_ALL too" "Impresora lista" LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8 -- "Printer ready"
   settings '{"language": "pt_PT.UTF-8"}'
   expect "settings pt_PT.UTF-8: Portugal's" "O Golem tem uma atualização pronta" LANG=es_ES.UTF-8 -- "Golem has an update ready"

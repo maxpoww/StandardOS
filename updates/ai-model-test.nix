@@ -291,6 +291,24 @@ pkgs.testers.runNixOSTest {
             # (It cannot even see the model's file: not in the owner's way.)
             assert '"code":"not_downloaded"' in out or '"code":"unreachable"' in out, out
 
+        with subtest("the gate: where it thinks — `ai use claude`, `ai use local`"):
+            # (Said to the gate, not asked as a question: the activity record
+            # does not grow.)
+            act = "/home/ana/.local/state/golem/ai-activity.jsonl"
+            before = computer.succeed(f"wc -l < {act}").strip()
+            out = computer.succeed(as_user("ana", "ai use claude 2>&1"))
+            assert "at Anthropic" in out, out
+            status = json.loads(computer.succeed(as_user("ana", "golem-gate status --json")))
+            assert status["provider"] == "claude" and status["state"] == "ready", status
+            # No Claude Code on this computer: the question goes nowhere.
+            out = computer.fail(as_user("ana", "golem-gate ask --json 'hello'"))
+            assert '"code":"no_claude"' in out, out
+            out = computer.succeed(as_user("ana", "ai use local 2>&1"))
+            assert "Nothing leaves" in out, out
+            status = json.loads(computer.succeed(as_user("ana", "golem-gate status --json")))
+            assert status["provider"] == "local", status
+            assert computer.succeed(f"wc -l < {act}").strip() == before, "`ai use` was asked as a question"
+
         with subtest("the gate: off stops the model"):
             computer.succeed(as_user("ana", "ai off"))
             computer.fail("systemctl is-active golem-model.service")

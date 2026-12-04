@@ -47,7 +47,7 @@ let
     text = ''
       dev=$1
       # (udev drops a program's output: the journal hears it through logger.)
-      say() { logger -t golem-usb-lock "$*"; }
+      journal() { logger -t golem-usb-lock "$*"; }
       [ -e ${state}/locked ] || exit 0          # not ours: someone else's policy
       [ "$(cat "$dev/authorized" 2>/dev/null)" = 0 ] || exit 0
       id() { cat "$dev/$1" 2>/dev/null || true; }
@@ -56,7 +56,7 @@ let
 
       allow() {
         echo 1 > "$dev/authorized"
-        say "$me ($who, $(id product)) connected: $1"
+        journal "$me ($who, $(id product)) connected: $1"
         exit 0
       }
 
@@ -82,7 +82,7 @@ let
       if [ "$seen" -gt 0 ] && [ "$other" -eq 0 ]; then allow "a keyboard, mouse or other input device"; fi
 
       echo "$me $who $(id manufacturer) $(id product)" >> ${state}/left-out
-      say "$me ($who, $(id product)) left out: plugged in while the screen was locked"
+      journal "$me ($who, $(id product)) left out: plugged in while the screen was locked"
     '';
   };
 

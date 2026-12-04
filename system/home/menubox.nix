@@ -62,6 +62,15 @@ in
     ++ unlessPicked [ "btop" ] [ (hideStub "btop") ]
     ++ unlessPicked [ "xterm" ] [ (hideStub "xterm") ]
     ++ unlessPicked [ "blueman" ] (map hideStub [ "blueman-adapters" "blueman-manager" ])
+    # The printers' and the phone's plumbing (the manual's fresh install, 23-Nov:
+    # "HP Device Manager", "hp-uiscan", "Manage Printing", "Qt5/Qt6 Settings",
+    # scrcpy twice, in the Apps grid). Standard has its own pages for each:
+    # Controls → Printers, the desktop's "Mirror phone screen".
+    ++ unlessPicked [ "hplip" ] (map hideStub [ "hplip" "hp-uiscan" ])
+    ++ unlessPicked [ "cups" ] [ (hideStub "cups") ]
+    ++ unlessPicked [ "qt5ct" "libsForQt5.qt5ct" ] [ (hideStub "qt5ct") ]
+    ++ unlessPicked [ "qt6ct" "qt6Packages.qt6ct" ] [ (hideStub "qt6ct") ]
+    ++ unlessPicked [ "scrcpy" ] (map hideStub [ "scrcpy" "scrcpy-console" ])
     ++ map hideStub [
       "nixos-manual"
       "uuctl"

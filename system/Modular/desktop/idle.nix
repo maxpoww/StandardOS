@@ -47,6 +47,31 @@ let
       done
     '';
   };
+
+  # A HIBERNATION FORGETS THE PASSWORD TYPED SINCE THE START (2026-12-03, the
+  # lock's security review of 2026-11-29, (a)). The phone ("Unlock this
+  # computer") and a finger open the lock screen only once the password has
+  # been typed since the computer started: the owner's mark for it lives in
+  # the runtime dir, which a restart empties and a hibernation KEEPS. A laptop
+  # taken hibernated is a laptop taken switched off: the password first.
+  # Only the hibernation itself: a closed lid on an install is
+  # suspend-then-hibernate (power/laptop.nix), and its suspend leg keeps the
+  # mark (the owner's phone still opens a lid closed for lunch); systemd-sleep
+  # runs this hook again for the leg that goes to disk, its
+  # SYSTEMD_SLEEP_ACTION saying "hibernate". The lock screen up through it
+  # loses the fingerprint at the wake (`lock --after-sleep`, home/idle.nix).
+  lockForget = pkgs.writeShellScript "golem-lock-forget" ''
+    [ "''${1:-}" = pre ] || exit 0
+    case "''${SYSTEMD_SLEEP_ACTION:-''${2:-}}" in
+      hibernate | hybrid-sleep)
+        for f in /run/user/*/golem/password-since-start; do
+          [ -e "$f" ] || continue
+          ${pkgs.coreutils}/bin/rm -f -- "$f"
+          echo "golem-lock-forget: a hibernation — $f forgotten (the password first at the wake)"
+        done ;;
+    esac
+    exit 0
+  '';
 in
 {
   security.pam.services.hyprlock = { };
@@ -54,7 +79,16 @@ in
   services.logind.settings.Login = {
     HandlePowerKey = lib.mkDefault "ignore";
     HandlePowerKeyLongPress = lib.mkDefault "poweroff";
+    # Every sleep waits for the lock to be on the screen (hypridle's delay
+    # inhibitor, home/idle.nix), but logind waits only this long: its 5 s
+    # were less than a slow machine's lock start (the pictures, a moving
+    # background), and the sleep came first — the wake showed the desktop
+    # until the lock came (2026-12-03, the review's (d)). 15 s, at most:
+    # hypridle lets go the moment the session is locked.
+    InhibitDelayMaxSec = lib.mkDefault 15;
   };
+
+  environment.etc."systemd/system-sleep/golem-lock-forget".source = lockForget;
 
   # 28 = SIGWINCH.
   boot.extraModprobeConfig = ''

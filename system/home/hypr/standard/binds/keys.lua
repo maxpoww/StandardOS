@@ -34,8 +34,8 @@ hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd(then_say("brightness set 5%-", "
 -- Keyboard backlight (MacBook, ThinkPad, most laptops with a lit keyboard). The
 -- device is matched by its kernel role, not a name: smc::kbd_backlight on a
 -- Mac, tpacpi::kbd_backlight on a ThinkPad, and the same glob covers the rest.
--- Writable by the `input` group through brightnessctl's udev rule
--- (golem-brightness.nix). Before this, the keys did nothing and the light
+-- Writable by the `video` group, the owner's (golem-brightness.nix: our rule
+-- after brightnessctl's, which gives it to `input`, a group the owner left). Before this, the keys did nothing and the light
 -- stayed off (macbook, 2026-09-29).
 hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backlight' set 10%+"), { locked = true, repeating = true, submap_universal = true })
 hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backlight' set 10%-"), { locked = true, repeating = true, submap_universal = true })

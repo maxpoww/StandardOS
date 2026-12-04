@@ -56,7 +56,10 @@ in
       lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login"
       # A game or a film on the whole screen: the run waits for it to end
       # (base/update-wait.nix; three days at most). Not one the owner asked for.
-      ++ [ "${config.standard.update.waitBusyCommand}/bin/golem-wait-busy --unless /run/golem-update-now" ];
+      # On the battery it waits for the charger (--charger; 28-Nov: the
+      # nightly jobs drained the dev box flat), going ahead after those days
+      # only on a battery at least half full.
+      ++ [ "${config.standard.update.waitBusyCommand}/bin/golem-wait-busy --unless /run/golem-update-now --charger" ];
     serviceConfig.RestartForceExitStatus = "75";
     serviceConfig.RestartSec = "1h";
     restartIfChanged = false;   # a switch never waits on it

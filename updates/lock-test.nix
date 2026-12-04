@@ -23,6 +23,10 @@
 #      hangs in its exit when its compositor dies.
 #   8. hypridle started again as the dock starts it (Controls → Lock screen)
 #      still locks when left alone.
+#   9. the lock before a sleep takes no desktop picture, and logind waits
+#      15 s for it; a hibernation forgets the password typed since the start
+#      (the phone and a finger open nothing until it is typed again), and
+#      the wake's lock screen drops its fingerprint (2026-12-03).
 # "Locked" is the compositor's word, as the lock screen heard it (its log);
 # hypridle's journal ("Wayland session got locked"/"unlocked") is the witness
 # where it was not restarted (one started again misses the first word).
@@ -104,8 +108,10 @@ pkgs.testers.runNixOSTest {
                                  + " hyprctl " + args).strip()
 
       def owner_file(path, text):
-          machine.succeed("cat > " + path + " <<'EOF'\n" + text + "\nEOF")
-          machine.succeed("chown ${owner}: " + path)
+          # (Whole, in one step: the dock watches its settings and puts a
+          # half-written file aside as corrupt — lock-test, 2026-12-01.)
+          machine.succeed("cat > " + path + ".new <<'EOF'\n" + text + "\nEOF")
+          machine.succeed("chown ${owner}: " + path + ".new && mv -f " + path + ".new " + path)
 
       def count(word):
           return machine.succeed("journalctl -o cat _SYSTEMD_USER_UNIT=hypridle.service | grep -c 'Wayland session got " + word + "$' || true").strip()
@@ -495,6 +501,16 @@ pkgs.testers.runNixOSTest {
           unlock()
           machine.wait_until_fails("ls " + run + "/lock/desktop-*.jpg", timeout=10)
 
+      with subtest("the lock before a sleep (lock --sleep) takes no picture of the desktop, and logind waits up to 15 s for it"):
+          # (2026-12-03, the review's (d): the pictures were up to 2 s of the
+          # 5 s logind waited; a slow machine slept first, and woke open.)
+          assert machine.succeed("busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager InhibitDelayMaxUSec").strip() == "t 15000000"
+          in_desktop("/etc/profiles/per-user/${owner}/bin/lock --sleep")
+          wait_locked()
+          machine.sleep(2)
+          machine.fail("ls " + run + "/lock/desktop-*.jpg")
+          unlock()
+
       with subtest("where fprintd is, the fingerprint stands beside the field: the password still opens it, a finger enrolled opens it, another does not"):
           # (Nowhere a session is opened: a finger opens the lock screen only,
           # hardware/fingerprint.nix; the text login keeps to the password.)
@@ -702,6 +718,52 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_succeeds(hyprctl("locked") + " | grep -qx false", timeout=30)
           # Opened by the phone, not the password: the keys came back too.
           assert hypr("submap") == "default"
+
+      with subtest("a hibernation forgets the password since the start: the wake's lock screen drops the fingerprint, the phone and a finger open nothing, the password opens and is remembered"):
+          # (2026-12-03, the review's (a).) The system's sleep hook, as
+          # systemd-sleep runs it (this VM cannot hibernate); then the wake,
+          # as hypridle's after_sleep_cmd runs it.
+          hook = "/etc/systemd/system-sleep/golem-lock-forget"
+          finger_lock = "pgrep -u ${owner} -f 'hyprlock.*hyprlock-fingerprint.conf'"
+          super_l()
+          machine.succeed(finger_lock)
+          machine.succeed("test -e " + run + "/password-since-start")
+          # A suspend, and the suspend leg of suspend-then-hibernate (a lid
+          # closed on an install): the password is kept.
+          machine.succeed("SYSTEMD_SLEEP_ACTION=suspend " + hook + " pre suspend")
+          machine.succeed("SYSTEMD_SLEEP_ACTION=suspend " + hook + " pre suspend-then-hibernate")
+          machine.succeed(hook + " post hibernate")
+          machine.succeed("test -e " + run + "/password-since-start")
+          # The leg that goes to disk: forgotten.
+          print(machine.succeed("SYSTEMD_SLEEP_ACTION=hibernate " + hook + " pre suspend-then-hibernate"))
+          machine.fail("test -e " + run + "/password-since-start")
+          old = pid_of_lock()
+          unlocked_before = count("unlocked")
+          print(machine.succeed(asowner % "/etc/profiles/per-user/${owner}/bin/lock --after-sleep 2>&1"))
+          machine.wait_until_succeeds(lock + " | grep -v -x " + old, timeout=30)
+          machine.fail(finger_lock)
+          assert count("unlocked") == unlocked_before, "the session unlocked when the fingerprint's lock screen went"
+          assert hypr("locked") == "true", "open after the fingerprint's lock screen went"
+          machine.sleep(5)
+          # (With no lock screen asking for a finger, fprintd may have let its
+          # reader go: no socket to touch is as good as a touch refused.)
+          print(machine.execute("printf 'SCAN golem-finger' | ${pkgs.socat}/bin/socat - UNIX-CONNECT:/run/fp-virtual.sock 2>&1")[1])
+          machine.sleep(3)
+          assert hypr("locked") == "true", "a finger opened the screen after a hibernation"
+          rc, out = machine.execute(desk + " 2>&1")
+          print(out)
+          assert rc == 1, "lock --phone after a hibernation: exit " + str(rc)
+          machine.sleep(2)
+          assert hypr("locked") == "true", "the phone opened the screen after a hibernation"
+          unlock()
+          machine.succeed("test -e " + run + "/password-since-start")
+          # A wake with the password remembered changes nothing.
+          super_l()
+          old = pid_of_lock()
+          machine.succeed(asowner % "/etc/profiles/per-user/${owner}/bin/lock --after-sleep")
+          machine.sleep(3)
+          assert pid_of_lock() == old, "a wake after a suspend replaced the lock screen"
+          unlock()
 
       with subtest("the owner's choice for the start (Controls) is followed; a desktop coming back always asks"):
           settings = "/home/${owner}/.config/golem/settings.json"
