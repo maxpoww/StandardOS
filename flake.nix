@@ -417,6 +417,14 @@
           modules = desktopVmModules;
           specialArgs = { standardSrc = self; };
         };
+        # Ten wrong passwords survive a restart: the login's lock screen is
+        # the countdown again (updates/lockout-reboot-test.nix, 2026-12-04).
+        # By hand, as lock-test.
+        lockout-reboot-test = import ./updates/lockout-reboot-test.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          modules = desktopVmModules;
+          specialArgs = { standardSrc = self; };
+        };
         # The lock screen's look at its edges: screens plugged in while
         # locked, its film's player killed, a still lock that rests
         # (updates/lock-edge-test.nix). By hand, as lock-test.
