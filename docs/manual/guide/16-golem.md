@@ -32,7 +32,7 @@ In a terminal, `diary` shows the last twenty lines, `diary 50` the last fifty an
 
 Golem follows seven rules. They are not promises: each one is how the system is built.
 
-1. **It works only for you.** Nothing leaves your machines. There is no telemetry, no account, no report sent anywhere.
+1. **It works only for you.** Nothing leaves your machines unless you decide it does. There is no telemetry, no account, no report sent anywhere; what you choose to send — a question to Claude, a file you share — goes only where you sent it, and you can take that choice back.
 2. **It does what the configuration says, no more and no less.** Your computer is described by its files; Golem makes the computer match them.
 3. **It never breaks what works.** It builds the new version aside, changes over only when that worked, and goes back by itself when it did not.
 4. **It does not interrupt.** It waits for a quiet moment — at night, once the desktop has settled — and works at the lowest priority. A new version waits for you to restart.

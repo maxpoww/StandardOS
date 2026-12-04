@@ -139,7 +139,8 @@ is what the machine is. Change the word and Golem changes the machine.
 
 **Its laws** — each one already true in the code:
 
-1. It works only for you. Nothing leaves your machines.
+1. It works only for you. Nothing leaves your machines unless you decide
+   it does (Max, 2026-11-24: "nada sale salvo que vos lo decidas").
 2. It does what the word says, no more and no less.
 3. It never breaks what works: it builds aside, changes over when that
    worked, and goes back by itself when it did not.
