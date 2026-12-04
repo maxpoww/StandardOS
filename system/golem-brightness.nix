@@ -61,6 +61,15 @@ let
     exit 1
   '';
 
+  ddcUdevRules = pkgs.writeTextFile {
+    name = "golem-ddc-udev-rules";
+    destination = "/etc/udev/rules.d/60-golem-ddc.rules";
+    text = ''
+      SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
+      SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", PROGRAM="${ddcBusOfAScreen} %k", TAG+="uaccess"
+    '';
+  };
+
   brightnessTool = pkgs.writeShellApplication {
     name = "brightness";
     runtimeInputs = [ pkgs.brightnessctl pkgs.coreutils pkgs.ddcutil pkgs.jq pkgs.util-linux ];
@@ -701,7 +710,7 @@ in
   # permitted": the logind fallback refuses because under uwsm the session's
   # apps belong to the systemd-user MANAGER session, which has no seat
   # (golem-parity, thinkpad 2026-09-29: the helper existed, the write didn't).
-  services.udev.packages = [ pkgs.brightnessctl ];
+  services.udev.packages = [ pkgs.brightnessctl ddcUdevRules ];
 
   # External screens over DDC/CI (the `brightness` tool's other half): the i2c
   # buses as /dev/i2c-N (the i2c-dev module), every one root's in a group
@@ -712,10 +721,23 @@ in
   # touchpad's: seen 2026-12-03, the first build of this), and not ddcutil's,
   # which gives every bus under any GPU (amdgpu's SMU bus, NVIDIA's RGB and
   # power controllers): a write there can break hardware.
+  # The rule is its own file numbered 60, BEFORE systemd's 73-seat-late that
+  # turns a `uaccess` tag into the seat's ACL: as an extraRule it landed in
+  # 99-local, after it, and the tag did nothing — no bus opened, the TCL's
+  # brightness keys dead after the reboot (2026-12-03). And applied to the
+  # buses that already exist, at boot (a connector's `ddc` link can appear
+  # after its bus) and whenever a rebuild changes the rule.
   boot.kernelModules = [ "i2c-dev" ];
   users.groups.i2c = { };
-  services.udev.extraRules = ''
-    SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
-    SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", PROGRAM="${ddcBusOfAScreen} %k", TAG+="uaccess"
-  '';
+  systemd.services.golem-ddc-access = {
+    description = "Golem: the seat's screens' DDC/CI buses (brightness of an external screen)";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-udevd.service" "systemd-modules-load.service" "systemd-udev-trigger.service" ];
+    restartTriggers = [ ddcUdevRules ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.systemd}/bin/udevadm trigger --subsystem-match=i2c-dev --action=change";
+    };
+  };
 }
