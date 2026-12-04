@@ -79,7 +79,10 @@ lib.mkIf (config.standard.flakeDir != null) {
     serviceConfig.ExecStartPre = lib.optional (config.standard ? quietLogin) "${config.standard.quietLogin}/bin/golem-quiet-login"
       # A game or a film on the whole screen: the run waits for it to end
       # (./update-wait.nix; three days at most). Not one the owner asked for.
-      ++ lib.optional (config.standard.update ? waitBusyCommand) "${config.standard.update.waitBusyCommand}/bin/golem-wait-busy --unless /run/golem-update-now";
+      # On the battery it waits for the charger (--charger; 28-Nov: the
+      # nightly jobs drained the dev box flat), going ahead after those days
+      # only on a battery at least half full.
+      ++ lib.optional (config.standard.update ? waitBusyCommand) "${config.standard.update.waitBusyCommand}/bin/golem-wait-busy --unless /run/golem-update-now --charger";
     # Exit 75 = THE NETWORK, not the version: no connection after 15 min, or
     # GitHub could not be asked for the version's published pieces. Nothing
     # was built; the run comes back in an hour instead of tomorrow night

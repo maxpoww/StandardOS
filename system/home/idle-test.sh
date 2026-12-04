@@ -69,6 +69,17 @@ for u in waverunner-apply golem-postinstall-apply golem-autoupdate seam-update g
   is "$u is waited for" "$n $(suspends)" "0 1"
 done
 
+# 7. the nightly update only WAITING for the charger (its mark) is not waited
+#    for: the laptop sleeps on its battery (2026-12-04)
+reset; echo activating > "$W/state/golem-autoupdate"; : > "$W/waits"
+out=$(GOLEM_IDLE_WAIT_MARK="$W/waits" "$script" 2>&1)
+is "the nightly update waiting for the charger: the suspend is asked for at once" "$(suspends)" 1
+reset; echo activating > "$W/state/golem-autoupdate"; echo activating > "$W/state/waverunner-apply"
+GOLEM_IDLE_WAIT_MARK="$W/waits" "$script" > /dev/null 2>&1 & p=$!; sleep 1.5
+n=$(suspends); echo inactive > "$W/state/waverunner-apply"; echo inactive > "$W/state/golem-autoupdate"; wait "$p"
+is "…but its mark does not excuse another job: an install still is waited for" "$n $(suspends)" "0 1"
+rm -f "$W/waits"
+
 rm -rf "$W"
 echo "== $pass passed, $fail failed"
 [ "$fail" = 0 ]
