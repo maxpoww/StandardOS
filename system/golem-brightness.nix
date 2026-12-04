@@ -537,14 +537,7 @@ in
     };
   };
 
-  # brightnessctl's udev rule: the backlight becomes group-`video` writable, and
-  # the owner is in `video`. Without it the keys fail with "Operation not
-  # permitted": the logind fallback refuses because under uwsm the session's
-  # apps belong to the systemd-user MANAGER session, which has no seat
-  # (golem-parity, thinkpad 2026-09-29: the helper existed, the write didn't).
-  services.udev.packages = [ pkgs.brightnessctl ];
-
-  # THE KEYBOARD'S LIGHT, the same way. brightnessctl's rule gives the LEDs to
+  # THE KEYBOARD'S LIGHT. brightnessctl's rule (below) gives the LEDs to
   # the `input` group, and the owner left `input` on 12-Nov (it reads every
   # key: a road for any program of theirs to see their passwords). So the keys
   # Fn+light did nothing on installs (found writing the manual, 22-Nov).
@@ -554,4 +547,11 @@ in
   services.udev.extraRules = ''
     ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*kbd_backlight", RUN+="${pkgs.coreutils}/bin/chgrp video /sys/class/leds/%k/brightness"
   '';
+
+  # brightnessctl's udev rule: the backlight becomes group-`video` writable, and
+  # the owner is in `video`. Without it the keys fail with "Operation not
+  # permitted": the logind fallback refuses because under uwsm the session's
+  # apps belong to the systemd-user MANAGER session, which has no seat
+  # (golem-parity, thinkpad 2026-09-29: the helper existed, the write didn't).
+  services.udev.packages = [ pkgs.brightnessctl ];
 }
