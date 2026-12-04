@@ -85,7 +85,16 @@ let
   # starts the compositor (its default waits up to 60 s). What the session needs
   # it orders for itself; the desktop should not wait on the end of the boot
   # (Omarchy's "-g -1", their "about 3 s", measured here in docs/omarchy.md).
-  session = "${waitForOldSession} ${config.systemd.package}/bin/systemd-cat -t uwsm uwsm start -g -1 hyprland-uwsm.desktop";
+  #
+  # UWSM_WAIT_VARNAMES_TIMEOUT=90: uwsm gives the compositor 30 s to put
+  # WAYLAND_DISPLAY and HYPRLAND_INSTANCE_SIGNATURE in the session's
+  # environment, then stops the whole session (wayland-session-waitenv's
+  # TimeoutStartSec) — and the keeper starts it again into the same wait. A
+  # loaded machine missed it every time: the session test's VM, its host
+  # compiling Hyprland, ran three Hyprlands of exactly 30 s each and never got
+  # a desktop (2026-11-18). A cold start on a spinning disk is the same race.
+  # Waiting longer costs nothing when the compositor is quick.
+  session = "${waitForOldSession} ${pkgs.coreutils}/bin/env UWSM_WAIT_VARNAMES_TIMEOUT=90 ${config.systemd.package}/bin/systemd-cat -t uwsm uwsm start -g -1 hyprland-uwsm.desktop";
 
   # The keeper: runs its arguments (the session) again and again. The counter
   # lives in the runtime dir, which logind keeps for as long as the session
