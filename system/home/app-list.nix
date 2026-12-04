@@ -26,11 +26,16 @@ let
   # LOOKED UP, not referenced: a name nixpkgs does not have (a bad entry, an
   # app a nixpkgs update renamed or removed) is skipped with a warning instead
   # of failing the whole system (ASUS dogfood, 2026-10-02).
-  find = n: lib.attrByPath (lib.splitString "." n) null pkgs;
+  # Nor one nixpkgs refuses today (insecure or broken upstream: it is there,
+  # and the build would stop the moment it is read — every app with it,
+  # 04-Dec). Tried, as system/modules/lib.nix tries the modules'.
+  find = n:
+    let p = lib.attrByPath (lib.splitString "." n) null pkgs; in
+    if p != null && (!lib.isDerivation p || (builtins.tryEval (builtins.seq p.drvPath true)).success) then p else null;
   missing = builtins.filter (n: find n == null) wanted;
 in
 {
-  warnings = map (n: "waverunner: '${n}' is not in nixpkgs (renamed or removed?) — skipped") missing;
+  warnings = map (n: "waverunner: '${n}' is not in nixpkgs (renamed or removed?), or nixpkgs refuses it today (insecure or broken) — skipped") missing;
   # lowPrio: an app the owner adds must never fail the whole batch by shipping
   # a file Standard already ships; Standard's copy wins the shared paths (mpv,
   # 2026-09-29).

@@ -41,13 +41,18 @@ rec {
       list = read path;
       find = n: lib.attrByPath (lib.splitString "." n) null pkgs;
       # (A name that is there but is not a package — `lib`, `stdenv.cc` — is
-      # no app either.)
-      pkg = n: let p = find n; in if lib.isDerivation p then p else null;
+      # no app either. Nor is one nixpkgs refuses TODAY — marked insecure or
+      # broken upstream (WinBoat, RStudio, Sublime Text… on an old Electron or
+      # OpenSSL, 04-Dec): it IS a derivation, and the build would stop the
+      # moment it is read, taking every other app and the whole system update
+      # with it. Tried here, as system/modules/lib.nix tries the modules'.)
+      pkg = n: let p = find n; in
+        if lib.isDerivation p && (builtins.tryEval (builtins.seq p.drvPath true)).success then p else null;
       missing = builtins.filter (n: pkg n == null) list.names;
     in
     {
       warnings =
-        map (n: "Standard: '${n}' (machine/apps.list) is not a program in nixpkgs (renamed or removed?) — skipped") missing
+        map (n: "Standard: '${n}' (machine/apps.list) is not a program in nixpkgs, or nixpkgs refuses it today (insecure or broken) — skipped") missing
         ++ map (l: "Standard: machine/apps.list: not a program name, ignored: ${builtins.toJSON l}") list.refused;
       home.packages = map lib.lowPrio (builtins.filter (p: p != null) (map pkg list.names));
     };
