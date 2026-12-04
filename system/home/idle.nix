@@ -89,6 +89,22 @@ let
     exec hyprctl dispatch 'hl.dsp.exec_cmd("${golemLockScreen}/bin/lock")'
   '';
   lock = "${golemLock}";
+  # THE LOCK BEFORE A SLEEP takes no picture of the desktop (2026-12-03, the
+  # lock's security review of 2026-11-29, (d)): logind waits for the lock
+  # only so long (InhibitDelayMaxSec, desktop/idle.nix), and the pictures were
+  # up to 2 s of it — on a slow machine the sleep could come first and the
+  # wake show the desktop for a moment. The card stands on the wallpaper
+  # then, as at the login.
+  golemLockSleep = pkgs.writeShellScript "golem-lock-sleep" ''
+    exec hyprctl dispatch 'hl.dsp.exec_cmd("${golemLockScreen}/bin/lock --sleep")'
+  '';
+  # AFTER A SLEEP: the screen on, and a lock screen that may no longer offer
+  # the fingerprint goes (`lock --after-sleep`: a hibernation forgot the
+  # password typed since the start).
+  golemAfterSleep = pkgs.writeShellScript "golem-after-sleep" ''
+    ${golemDpms} on
+    exec ${golemLockScreen}/bin/lock --after-sleep
+  '';
   hyprlockPkg = config.programs.hyprlock.package;
   # THE PLAIN LOCK SCREEN: the same screen without anything the owner's side
   # writes (the palette file, the word in their language). `lock` falls back
@@ -468,6 +484,27 @@ let
       exit 0
     fi
 
+    # AFTER A SLEEP (hypridle's after_sleep_cmd). A hibernation forgets the
+    # password typed since the start (desktop/idle.nix: the system's sleep
+    # hook), as a restart does: a laptop taken hibernated opens with the
+    # password only, never the phone or a finger (2026-12-03, the lock's
+    # security review of 2026-11-29, (a)). The lock screen that went down with
+    # it was started with the fingerprint beside its field: it goes (KILL
+    # leaves the session locked, never open), and its loop below starts the
+    # field again — now without the finger. A suspend keeps the password:
+    # nothing to do.
+    if [ "''${1:-}" = --after-sleep ]; then
+      [ -e "$run/password-since-start" ] && exit 0
+      sig=
+      for p in $(ours_pids); do
+        if ${pkgs.coreutils}/bin/tr '\0' '\n' < "/proc/$p/cmdline" 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qxF ${fingerLockConf}; then
+          echo "lock: the password since the start was forgotten (a hibernation): the lock screen comes back without the fingerprint" >&2
+          kill -KILL "$p" 2>/dev/null
+        fi
+      done
+      exit 0
+    fi
+
     # ONE AT A TIME, per desktop. Hyprland lets a second lock client take the
     # session over from a LIVE one (allow_session_lock_restore: it only
     # refuses while the first has not locked yet), and the first then waits
@@ -599,7 +636,9 @@ let
     # the runtime dir only, and gone at the unlock.
     ${pkgs.coreutils}/bin/mkdir -p "$run/lock"
     ${pkgs.coreutils}/bin/rm -f "$run"/lock/desktop-*.jpg "$run"/lock/pills.png "$run"/lock/bell.png "$run"/lock/battery
-    if [ "''${1:-}" != --login ] && [ "$(hyprctl locked 2>/dev/null)" != true ]; then
+    # Not before a sleep either (`lock --sleep`, golemLockSleep above): the
+    # sleep waits for the lock, not for the pictures.
+    if [ "''${1:-}" != --login ] && [ "''${1:-}" != --sleep ] && [ "$(hyprctl locked 2>/dev/null)" != true ]; then
       shots=()
       for o in $(hyprctl monitors -j 2>/dev/null | ${pkgs.jq}/bin/jq -r '.[].name' 2>/dev/null); do
         case $o in *[!A-Za-z0-9_.-]*) continue ;; esac
@@ -793,8 +832,8 @@ let
   idleSteps = config.standard.home.idle.enable;
   hypridleGeneral = {
     lock_cmd = lock;
-    before_sleep_cmd = lock;
-    after_sleep_cmd = dpms "on";
+    before_sleep_cmd = "${golemLockSleep}";
+    after_sleep_cmd = "${golemAfterSleep}";
     ignore_dbus_inhibit = false;
     inhibit_sleep = 3;
   };

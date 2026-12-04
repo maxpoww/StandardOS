@@ -384,6 +384,19 @@ let
         (ex "every sleep locks first and waits for the lock to be on the screen (inhibit_sleep = 3)"
           (let g = c.home-manager.users.${c.standard.owner}.services.hypridle.settings.general; in
             g.inhibit_sleep == 3 && lib.hasInfix "golem-lock" g.before_sleep_cmd))
+        # (2026-12-03, the lock's security review, (d)) logind waits long
+        # enough for it, and the lock before a sleep takes no desktop picture.
+        (ex "every sleep: logind waits up to 15 s for the lock, and the lock before it takes no picture of the desktop"
+          (let g = c.home-manager.users.${c.standard.owner}.services.hypridle.settings.general; in
+            c.services.logind.settings.Login.InhibitDelayMaxSec == 15
+            && lib.hasInfix "golem-lock-sleep" g.before_sleep_cmd))
+        # (a) A hibernation forgets the password typed since the start: the
+        # phone and a finger need it typed again; the lock screen up through
+        # it loses its fingerprint at the wake.
+        (ex "a hibernation forgets the password since the start (the system's sleep hook; the wake drops the fingerprint)"
+          (let g = c.home-manager.users.${c.standard.owner}.services.hypridle.settings.general; in
+            c.environment.etc ? "systemd/system-sleep/golem-lock-forget"
+            && lib.hasInfix "golem-after-sleep" g.after_sleep_cmd))
         # ...and it never blocks sleep itself: a low battery must still suspend.
         (ex "caffeine: holds only the lid switch, never sleep (the low-battery suspend must go through)"
           (let es = c.home-manager.users.${c.standard.owner}.systemd.user.services.golem-caffeine.Service.ExecStart; start = if lib.isList es then lib.concatStringsSep " " es else es; in
