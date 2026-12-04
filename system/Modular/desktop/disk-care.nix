@@ -93,7 +93,7 @@ let
         if [ "$avail" -lt 10 ] || [ "$pct" -ge 95 ]; then
           mkdir -p "$(dirname "$state")"
           notify-send -a Golem -u critical "$(golem-say "The disk is almost full")" \
-            "$(golem-say "Only {0} GB left. Controls → Clean up frees old system versions; the Trash and big folders are yours to check." "$avail")"
+            "$(golem-say "Only {0} GB left. Controls → Storage → Free up space removes old system versions; the Trash and big folders are yours to check." "$avail")"
           touch "$state"
           exit 0
         fi

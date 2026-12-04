@@ -41,7 +41,7 @@ let
   # closed to it, golem-say goes by the system's language (LANG, the one the
   # machine was installed in).
   greet = pkgs.writeShellScript "golem-greet" ''
-    exec "$@" --greeting "$(GOLEM_SETTINGS=${lib.escapeShellArg ownerSettings} ${golemSay}/bin/golem-say "Golem: the desktop closed several times in a row. Sign in and look at the log in Care.")"
+    exec "$@" --greeting "$(GOLEM_SETTINGS=${lib.escapeShellArg ownerSettings} ${golemSay}/bin/golem-say "Golem: the desktop closed several times in a row. Sign in with your password to start it again.")"
   '';
 
   # A new session must not race the old one's teardown. uwsm refuses to start
