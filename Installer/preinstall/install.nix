@@ -528,13 +528,17 @@ pkgs.writeShellApplication {
     # medium auto-mounts old filesystems at /run/media/… etc, not /mnt)
     while read -r _m; do
       [ -n "$_m" ] && { umount -R "$_m" 2>/dev/null || umount -l "$_m" 2>/dev/null || true; }
-    done < <(lsblk -nro MOUNTPOINT "$disk" 2>/dev/null | grep -v '^$' | sort -r)
+    # (`|| true`: a blank disk has no mountpoint, grep finds nothing, and with
+    # pipefail + errtrace the error trap fired inside this substitution and wrote
+    # "error: line …: sort -r" into the status of a healthy install — the
+    # manual's VM install, 23-Nov.)
+    done < <(lsblk -nro MOUNTPOINT "$disk" 2>/dev/null | grep -v '^$' | sort -r || true)
     # device-mapper backed by this disk: LVM down, then remove crypt/dm leaves
     # (a re-install over an encrypted or LVM Standard, deepest first)
     vgchange -an 2>/dev/null || true
     while read -r _dm; do
       dmsetup remove -f "$_dm" 2>/dev/null || true
-    done < <(lsblk -nrpo NAME,TYPE "$disk" 2>/dev/null | awk '$2 ~ /crypt|lvm|dm|raid|mpath/ {print $1}' | sort -r)
+    done < <(lsblk -nrpo NAME,TYPE "$disk" 2>/dev/null | awk '$2 ~ /crypt|lvm|dm|raid|mpath/ {print $1}' | sort -r || true)
     cryptsetup close standard 2>/dev/null || true
     udevadm settle 2>/dev/null || true
     # The gate — with RETRIES that KILL holders. On a RE-INSTALL the medium
@@ -554,7 +558,7 @@ pkgs.writeShellApplication {
       fuser -k "$disk"* 2>/dev/null || true
       swapoff -a 2>/dev/null || true
       while read -r _m; do umount -l "$_m" 2>/dev/null || true; done \
-        < <(lsblk -nro MOUNTPOINT "$disk" 2>/dev/null | grep -v '^$' | sort -r)
+        < <(lsblk -nro MOUNTPOINT "$disk" 2>/dev/null | grep -v '^$' | sort -r || true)
       vgchange -an 2>/dev/null || true
       udevadm settle 2>/dev/null || true
       sleep 1

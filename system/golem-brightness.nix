@@ -543,4 +543,15 @@ in
   # apps belong to the systemd-user MANAGER session, which has no seat
   # (golem-parity, thinkpad 2026-09-29: the helper existed, the write didn't).
   services.udev.packages = [ pkgs.brightnessctl ];
+
+  # THE KEYBOARD'S LIGHT, the same way. brightnessctl's rule gives the LEDs to
+  # the `input` group, and the owner left `input` on 12-Nov (it reads every
+  # key: a road for any program of theirs to see their passwords). So the keys
+  # Fn+light did nothing on installs (found writing the manual, 22-Nov).
+  # Only the keyboard's light goes to `video` (the owner's group for the
+  # screen's): no other LED. extraRules = 99-local.rules, after brightnessctl's
+  # own rule, whose chmod g+w it keeps.
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*kbd_backlight", RUN+="${pkgs.coreutils}/bin/chgrp video /sys/class/leds/%k/brightness"
+  '';
 }

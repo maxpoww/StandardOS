@@ -70,7 +70,8 @@ let
     if has "machine/facts.json" then json "machine/facts.json"
     else throw ''
       Standard: machine/facts.json is missing from this machine's folder.
-      It is what the census measured (golem-hw-detect --json > machine/facts.json);
+      It is what the census measured, as data: the installer writes it, and on a
+      machine moved to this layout `golem-relocate` makes it from golem-hardware.nix;
       without it Standard cannot choose this hardware's modules.'';
 
   # THE CHOOSER, at evaluation: facts → the hardware leaves, in order.
