@@ -226,44 +226,43 @@
 #                         (Max, 2026-12-03: "issues with the transparencys …
 #                         patterns follow the pointer"). Both ways now use one
 #                         range. Drop at the bump to 0.56 or later.
-#   hdr-default           HDR and 10-bit are the default of every monitor rule
-#                         (CMonitorRule's own defaults: hl.monitor applies only
-#                         the fields it is given, so the Lua table's defaults
-#                         alone never reached a rule — the first build of this):
-#                         `bitdepth` 10, `cm` "hdr", and `sdr_max_luminance` -1
-#                         = the screen's own peak (its EDID) while it shows
-#                         HDR, so everyday content can use the whole panel and
-#                         its brightness control dims it from there (Max,
-#                         2026-12-03: "i want hdr, 10 bit color, etc, all by
-#                         default on monitors that support it", "i want to have
-#                         max brightness available"). A screen without HDR in
-#                         its EDID stays sRGB, one that refuses a 10-bit format
-#                         stays 8-bit, and HDR needs 10-bit to have taken (8-bit
-#                         PQ bands, and stock warns about it). A rule is
-#                         compared with what it resolves to on the screen, so
-#                         a screen that fell back is not set up again at every
-#                         config read. Only this binary changes the defaults:
-#                         an older Hyprland keeps 8-bit sRGB whatever the
-#                         config says. `hyprctl monitors -j` also says
-#                         `hdrCapable` per screen (the Monitors page offers
-#                         its HDR switch only there). And for captures of an
-#                         HDR screen: no "unmodified copy" unless asked for
-#                         (render:keep_unmodified_copy 1) — a second render
-#                         target only some of 0.55.4's draws write, so with a
-#                         white of its own every capture read black and stale
-#                         patches and the dock, which tints its glass from a
-#                         capture, blinked (Max, 2026-12-03: "trails",
-#                         "transparency", "blinks"; with the white left at 80
-#                         none of it); the frame is copied instead, the
-#                         screen's SDR white mapped to sRGB's, so a white
-#                         window captures white. And an HDR screen WORKS in the
-#                         same sRGB-encoded buffer as an SDR one (its SDR white
-#                         = 1.0), turned into HDR only on the way to the panel:
-#                         stock blended in linear light, where a 50 % dark layer
-#                         over orange came out 165 instead of 121 (the shell's
-#                         glass twice as light); measured in a nested rig after
-#                         this, HDR equals SDR within one level, glass, blur and
-#                         all. Standard's own; keep.
+#   hdr-default           Monitors at their best by default, from an HDR
+#                         screen to the cheapest panel (Max, 2026-12-03: "from
+#                         this monitors to the cheapest have to work on its
+#                         best"). CMonitorRule's own defaults (hl.monitor applies
+#                         only the fields it is given):
+#                         - cm "auto" = HDR on a REAL HDR panel (EDID peak >= 600
+#                           nits, or >= 400 with blacks <= 0.05: DisplayHDR 600+,
+#                           OLED), sRGB elsewhere (a cheap HDR400 panel looks worse
+#                           in HDR); cm "hdr" forces it on any HDR-capable screen.
+#                         - 10-bit comes WITH HDR (or bitdepth = 10): on an SDR
+#                           screen it shows nothing and costs Intel laptops their
+#                           framebuffer compression and every snapshot all but 2
+#                           bits of alpha (fades, the overview's tiles).
+#                         - sdr_max_luminance -1 = everyday white at the panel's
+#                           peak, or its full-screen average where that is under
+#                           60 % of the peak (an OLED's ABL); sdr_min 0 = the
+#                           panel's own black (0.2 was grey on OLED / local dimming).
+#                         HDR needs 10-bit to have taken; a screen that falls back
+#                         is compared by what its rule resolves to, so a config
+#                         read never sets it up again (nor an ICC one).
+#                         HDR, made right: the screen WORKS in an sRGB-encoded
+#                         buffer like an SDR one and turns HDR on the way out
+#                         (stock blended in linear light: glass twice as light);
+#                         HDR content (video, games) keeps its own nits, only what
+#                         is brighter than the white is tone-mapped (stock put a
+#                         video near the peak); a fullscreen SDR app never turns an
+#                         HDR screen to SDR (stock: washed out, blanking); night
+#                         light (the CTM) is drawn in the final pass in linear
+#                         light, the hardware neutral (on the PQ signal it was far
+#                         too dark and orange); no half-drawn "unmodified copy"
+#                         for captures unless render:keep_unmodified_copy = 1 (the
+#                         dock tinted its glass from it: trails, blinking), the
+#                         frame is copied with the screen's SDR white as sRGB's;
+#                         the FP16 "used before" is kept per screen (stock: one for
+#                         all, the blur recomputed every frame with an HDR and an
+#                         SDR screen). `hdrCapable` in hyprctl monitors -j.
+#                         Standard's own; keep.
 #
 # Alphabetical on purpose, like the dev box's list: the same patch list in the
 # same order gives the same Hyprland derivation, so the plugin and the system

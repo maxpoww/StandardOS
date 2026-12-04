@@ -45,6 +45,22 @@ let
       }
   '';
 
+  # Whether i2c bus $1 (i2c-N) is a screen's: a connector's `ddc` link points
+  # at it, or it hangs under a DRM connector (DisplayPort AUX, MST). Run by
+  # udev for each /dev/i2c-N (the rule at the bottom).
+  ddcBusOfAScreen = pkgs.writeShellScript "golem-ddc-bus-of-a-screen" ''
+    adapter=$(${pkgs.coreutils}/bin/readlink -f "/sys/bus/i2c/devices/$1") || exit 1
+    [ -d "$adapter" ] || exit 1
+    for link in /sys/class/drm/card*-*/ddc; do
+      [ -e "$link" ] || continue
+      [ "$(${pkgs.coreutils}/bin/readlink -f "$link")" = "$adapter" ] && exit 0
+    done
+    case "$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$adapter")")" in
+      card[0-9]*-*) exit 0 ;;
+    esac
+    exit 1
+  '';
+
   brightnessTool = pkgs.writeShellApplication {
     name = "brightness";
     runtimeInputs = [ pkgs.brightnessctl pkgs.coreutils pkgs.ddcutil pkgs.jq pkgs.util-linux ];
@@ -58,21 +74,42 @@ ${pick}
       # from the pc will be better"). So the keys, the gear's slider, the
       # Brightness page and the level they show all follow the screen under your
       # hand. A screen that cannot be reached that way (DDC/CI off in its menu,
-      # most TVs, no access) leaves them to the laptop's panel, as before.
+      # most TVs, a monitor in standby) leaves them to the laptop's panel while
+      # that panel is on — never to a panel the closed lid has turned off (keys
+      # pressed there took it to 0: black when the lid opened).
       focused() {
         [ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || return 1
         command -v hyprctl >/dev/null 2>&1 || return 1
         hyprctl -j monitors 2>/dev/null | jq -r 'first(.[] | select(.focused) | .name) // empty'
       }
 
-      # The screen's DDC/CI bus: its connector's `ddc` link, an i2c adapter, as
-      # /dev/i2c-N (open to the seat's user through ddcutil's udev rule).
+      # The screen's DDC/CI bus: its CONNECTED connector's `ddc` link, an i2c
+      # adapter, as /dev/i2c-N (two cards of a hybrid laptop may both have a
+      # "DP-1"). A connector without that link (a dock or an MST hub) is looked up
+      # in ddcutil's own map of monitors to buses, made at most once a minute (it
+      # reads every bus it may open: about a second). The buses a user may open
+      # at all are Golem's udev rule's (below).
       ddc_bus() {
         for con in /sys/class/drm/card*-"$1"; do
           [ -e "$con/ddc" ] || continue
+          [ "$(cat "$con/status" 2>/dev/null)" = connected ] || continue
           bus=$(basename "$(readlink -f "$con/ddc")")
           if [ -r "/dev/$bus" ] && [ -w "/dev/$bus" ]; then echo "''${bus#i2c-}"; return 0; fi
         done
+        map="''${XDG_RUNTIME_DIR:-/tmp}/golem/ddc-map"
+        mkdir -p "$(dirname "$map")"
+        if [ ! -e "$map" ] || [ $(($(date +%s) - $(stat -c %Y "$map"))) -ge 60 ]; then
+          # "card2-DP-1 /dev/i2c-19" per monitor that answers (not the "Invalid display" ones)
+          { ddcutil detect --terse 2>/dev/null || true; } |
+            awk '/^Display [0-9]/{d=1} /^Invalid display/{d=0} d && /I2C bus:/{bus=$3} d && /DRM connector:/{print $3, bus}' > "$map.tmp" || true
+          mv -f "$map.tmp" "$map"
+        fi
+        while read -r conn dev; do
+          case "$conn" in
+            *-"$1")
+              if [ -r "$dev" ] && [ -w "$dev" ]; then echo "''${dev#/dev/i2c-}"; return 0; fi ;;
+          esac
+        done < "$map"
         return 1
       }
 
@@ -85,23 +122,6 @@ ${pick}
         name=$1; bus=$2; shift 2
         dir="''${XDG_RUNTIME_DIR:-/tmp}/golem"; mkdir -p "$dir"
         state="$dir/ddc-$bus"
-        # One at a time on the bus (the keys repeat); a screen that did not
-        # answer is not asked again for a minute (each try costs a second).
-        exec 9>"$state.lock"; flock 9
-        now=$(date +%s)
-        if [ -e "$state.dead" ] && [ $((now - $(stat -c %Y "$state.dead"))) -lt 60 ]; then return 1; fi
-        cur=""; max=""
-        # What was read or set in the last ten seconds stands (the monitor's own
-        # menu may move it: ten seconds later it is read again).
-        if [ -e "$state" ] && [ $((now - $(stat -c %Y "$state"))) -lt 10 ]; then read -r cur max < "$state" || true; fi
-        case "$cur$max" in
-          ""|*[!0-9]*)
-            # "VCP 10 C <current> <max>"
-            line=$(ddcutil --bus "$bus" --brief getvcp 10 2>/dev/null) || { touch "$state.dead"; return 1; }
-            read -r _ _ _ cur max <<< "$line" || true
-            case "$cur$max" in ""|*[!0-9]*) touch "$state.dead"; return 1 ;; esac
-            if [ "$max" -eq 0 ]; then touch "$state.dead"; return 1; fi ;;
-        esac
         machine=0; want=""
         while [ $# -gt 0 ]; do
           case "$1" in
@@ -110,6 +130,25 @@ ${pick}
           esac
           shift
         done
+        # The level, under the bus's lock (the keys repeat): what was read from
+        # the monitor or set in the last ten seconds stands (its own menu may
+        # move it: ten seconds after the last real read or write it is asked
+        # again — a plain read never renews it); a screen that did not answer is
+        # not asked again for a minute (each try costs a second).
+        exec 9>"$state.lock"; flock 9
+        now=$(date +%s)
+        if [ -e "$state.dead" ] && [ $((now - $(stat -c %Y "$state.dead"))) -lt 60 ]; then return 1; fi
+        cur=""; max=""
+        if [ -e "$state" ] && [ $((now - $(stat -c %Y "$state"))) -lt 10 ]; then read -r cur max < "$state" || true; fi
+        case "$cur$max" in
+          ""|*[!0-9]*)
+            # "VCP 10 C <current> <max>"
+            line=$(ddcutil --bus "$bus" --brief getvcp 10 2>/dev/null) || { touch "$state.dead"; return 1; }
+            read -r _ _ _ cur max <<< "$line" || true
+            case "$cur$max" in ""|*[!0-9]*) touch "$state.dead"; return 1 ;; esac
+            if [ "$max" -eq 0 ]; then touch "$state.dead"; return 1; fi
+            echo "$cur $max" > "$state" ;;
+        esac
         if [ -n "$want" ]; then
           n=''${want//[^0-9]/}; n=''${n:-0}
           case "$want" in
@@ -122,10 +161,29 @@ ${pick}
           esac
           if [ "$new" -lt 0 ]; then new=0; fi
           if [ "$new" -gt "$max" ]; then new=$max; fi
-          ddcutil --bus "$bus" --noverify setvcp 10 "$new" >/dev/null 2>&1 || { touch "$state.dead"; return 1; }
           cur=$new
+          echo "$cur $max" > "$state"
+          echo "$cur" > "$state.want"
         fi
-        echo "$cur $max" > "$state"
+        flock -u 9
+        # ONE WRITER sends the newest level (a DDC write takes 50–100 ms; 30 key
+        # repeats a second queued one by one kept the screen changing for
+        # seconds after the key was let go): whoever holds the writer's lock
+        # writes until the wanted level stops moving; the others leave theirs
+        # and go. The writer looks once more after letting go, for a level
+        # that came while it held the lock.
+        if [ -n "$want" ]; then
+          exec 8>"$state.write"
+          last=""
+          while flock -n 8; do
+            while target=$(cat "$state.want" 2>/dev/null) && [ -n "$target" ] && [ "$target" != "$last" ]; do
+              ddcutil --bus "$bus" --noverify setvcp 10 "$target" >/dev/null 2>&1 || { touch "$state.dead"; flock -u 8; return 1; }
+              last=$target
+            done
+            flock -u 8
+            [ "$(cat "$state.want" 2>/dev/null)" != "$last" ] || break
+          done
+        fi
         pct=$(((cur * 100 + max / 2) / max))
         if [ "$machine" -eq 1 ]; then
           echo "ddc:$name,ddc,$cur,$pct%,$max"
@@ -134,10 +192,21 @@ ${pick}
         fi
       }
 
+      # Whether the laptop's own panel is on (a closed lid turns it off).
+      panel_on() {
+        for con in /sys/class/drm/card*-eDP-* /sys/class/drm/card*-LVDS-* /sys/class/drm/card*-DSI-*; do
+          [ -e "$con/status" ] || continue
+          if [ "$(cat "$con/status" 2>/dev/null)" = connected ] && [ "$(cat "$con/enabled" 2>/dev/null)" = enabled ]; then return 0; fi
+        done
+        return 1
+      }
+
       if name=$(focused) && [ -n "$name" ]; then
         case "$name" in
           eDP-*|LVDS-*|DSI-*) ;;
-          *) if bus=$(ddc_bus "$name") && ddc "$name" "$bus" "$@"; then exit 0; fi ;;
+          *)
+            if bus=$(ddc_bus "$name") && ddc "$name" "$bus" "$@"; then exit 0; fi
+            panel_on || { echo "brightness: $name has no brightness of its own to set, and the laptop's panel is off" >&2; exit 1; } ;;
         esac
       fi
 
@@ -632,16 +701,21 @@ in
   # permitted": the logind fallback refuses because under uwsm the session's
   # apps belong to the systemd-user MANAGER session, which has no seat
   # (golem-parity, thinkpad 2026-09-29: the helper existed, the write didn't).
-  services.udev.packages = [ pkgs.brightnessctl pkgs.ddcutil ];
+  services.udev.packages = [ pkgs.brightnessctl ];
 
   # External screens over DDC/CI (the `brightness` tool's other half): the i2c
-  # buses as /dev/i2c-N (the i2c-dev module) and ddcutil's udev rule above,
-  # which hands the seat's user the buses of the DISPLAY adapters only
-  # (uaccess on a bus whose parent is a display controller, PCI class 0x03);
-  # the rest stay root's, in a group `i2c` nobody is in. NOT hardware.i2c:
-  # its rule gives the seat EVERY bus — on the dev box the SMBus (the RAM's
-  # SPD, sensors) and the touchpad's — and a write there can break hardware
-  # (seen 2026-12-03, the first build of this).
+  # buses as /dev/i2c-N (the i2c-dev module), every one root's in a group
+  # `i2c` nobody is in, and the seat's user given (uaccess) only a bus that IS
+  # a screen's: a connector's `ddc` link, or an adapter that hangs under a
+  # connector (DisplayPort AUX, an MST hub's ports). Not hardware.i2c, whose
+  # rule gives the seat EVERY bus (the dev box's SMBus with the RAM's SPD, the
+  # touchpad's: seen 2026-12-03, the first build of this), and not ddcutil's,
+  # which gives every bus under any GPU (amdgpu's SMU bus, NVIDIA's RGB and
+  # power controllers): a write there can break hardware.
   boot.kernelModules = [ "i2c-dev" ];
   users.groups.i2c = { };
+  services.udev.extraRules = ''
+    SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
+    SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", PROGRAM="${ddcBusOfAScreen} %k", TAG+="uaccess"
+  '';
 }
