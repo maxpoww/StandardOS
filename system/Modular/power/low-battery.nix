@@ -219,6 +219,10 @@ in
       percentageAction = lib.mkDefault 4;
       criticalPowerAction = lib.mkDefault "Hibernate";
     };
+    # UPower reads its settings only as it starts, and NixOS does not restart it
+    # when they change: the switch of 2026-12-05 left it on the old 2 % until a
+    # reboot. Its settings file is its restart trigger.
+    systemd.services.upower.restartTriggers = [ config.environment.etc."UPower/UPower.conf".source ];
 
     systemd.services.golem-low-battery-arm = {
       description = "Set a wake-up to hibernate a sleep on a nearly empty battery";
