@@ -264,7 +264,7 @@ let
   standardLabels = [
     # rest
     { show = "rest"; text = "file[update:5000] ${feedPart "date"}"; font_size = 17; position = "0, -200"; valign = "top"; }
-    { show = "rest"; text = "$golem_time"; font_size = 112; font_family = "Inter ExtraLight"; position = "0, -228"; valign = "top"; shadow_size = 5; }
+    { show = "rest"; text = "<span font_features='tnum'>$golem_time</span>"; font_size = 112; font_family = "Inter ExtraLight"; position = "0, -228"; valign = "top"; shadow_size = 5; }
     { show = "rest"; text = "file[update:1000] ${feedPart "media"}"; font_size = 14; position = "0, -410"; valign = "top"; }
     { show = "rest"; text = "file[update:1000] ${feedPart "prev"}"; font_size = 16; position = "-56, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl previous"; }
     { show = "rest"; text = "file[update:1000] ${feedPart "play"}"; font_size = 16; position = "0, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl play-pause"; }
@@ -272,7 +272,7 @@ let
     { show = "rest"; text = "file[update:2000] ${feedPart "notes"}"; font_size = 13; position = "0, -500"; valign = "top"; text_align = "center"; }
     { show = "rest"; text = "<span alpha='55%'>$golem_hint</span>"; font_size = 13; position = "0, 60"; valign = "bottom"; }
     # auth
-    { show = "auth"; text = "$golem_time"; font_size = 40; font_family = "Inter ExtraLight"; position = "0, -90"; valign = "top"; }
+    { show = "auth"; text = "<span font_features='tnum'>$golem_time</span>"; font_size = 40; font_family = "Inter ExtraLight"; position = "0, -90"; valign = "top"; }
     { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
     { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
     { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
@@ -959,7 +959,7 @@ let
     }];
     label = [{
       monitor = "";
-      text = "$golem_time";
+      text = "<span font_features='tnum'>$golem_time</span>";   # THE STANDARD: digits that change in place keep one width
       font_size = 64;
       shadow_passes = 2;
       shadow_size = 5;
