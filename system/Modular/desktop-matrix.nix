@@ -37,6 +37,12 @@ let
     (ex "hyprland enabled" c.programs.hyprland.enable)
     (ex "hyprland under uwsm" c.programs.hyprland.withUWSM)
     (ex "hyprland xwayland on" c.programs.hyprland.xwayland.enable)
+    # The family is the pinned one (desktop/hyprland-055), whatever the NixOS
+    # release underneath ships: the patches and the lock's tests are for these.
+    (ex "the Hyprland family is the pinned one: compositor 0.55.4, portal 1.3.12, lock 0.9.5"
+      (c.programs.hyprland.package.version == "0.55.4"
+       && c.programs.hyprland.portalPackage.version == "1.3.12"
+       && c.home-manager.users.${c.standard.owner}.programs.hyprlock.package.version == "0.9.5"))
     (ex "greetd enabled" c.services.greetd.enable)
     # The owner's password hash never enters the (world-readable) store.
     (ex "the owner's password comes from a root-only file, never from the system source"

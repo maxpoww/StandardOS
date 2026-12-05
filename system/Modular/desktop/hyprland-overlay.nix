@@ -294,24 +294,39 @@
 # of all the others (hdr-default touches the lines vfr-hold-share adds). If a
 # Hyprland bump rejects a patch, the build fails loudly and the running system
 # is untouched: rebase the hunks.
-final: prev: {
-  # The display backend Hyprland is built on.
-  #   reconnect-gained-modes  (from Omarchy's aquamarine) a screen whose connector
-  #                         reported no modes at first (behind a dock, waking from
-  #                         deep sleep) and reports them on a later hotplug is
-  #                         connected again, instead of staying black until unplugged.
-  #   busy-retry            a frame the kernel refuses as "busy" is sent again a
-  #                         moment later with its GPU fence (i915 joined pipes: the
-  #                         TCL at 4K 165 Hz, 10 634 refusals a day); 2 ms at most,
-  #                         then no waiting on that screen for a second.
-  aquamarine = prev.aquamarine.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [
-      ./aquamarine-patches/aquamarine-reconnect-gained-modes.patch
-      ./aquamarine-patches/aquamarine-busy-retry.patch
-    ];
+final: prev:
+let
+  # The Hyprland family at the versions the patches below were made for and
+  # the tests ran on (./hyprland-055: Hyprland 0.55.4, hyprlock 0.9.5, the
+  # portal 1.3.12 and their libraries) — never the NixOS release's own, which
+  # moves under them (NixOS 26.11: Hyprland 0.57.2, 24 of the 27 patches no
+  # longer apply). On NixOS 26.05 these are the very same builds as before.
+  hypr055 = (import ./hyprland-055 final).overrideScope (self: super: {
+    # The display backend Hyprland is built on (patched inside the family, so
+    # the Hyprland built from it carries the patches).
+    #   reconnect-gained-modes  (from Omarchy's aquamarine) a screen whose connector
+    #                         reported no modes at first (behind a dock, waking from
+    #                         deep sleep) and reports them on a later hotplug is
+    #                         connected again, instead of staying black until unplugged.
+    #   busy-retry            a frame the kernel refuses as "busy" is sent again a
+    #                         moment later with its GPU fence (i915 joined pipes: the
+    #                         TCL at 4K 165 Hz, 10 634 refusals a day); 2 ms at most,
+    #                         then no waiting on that screen for a second.
+    aquamarine = super.aquamarine.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [
+        ./aquamarine-patches/aquamarine-reconnect-gained-modes.patch
+        ./aquamarine-patches/aquamarine-busy-retry.patch
+      ];
+    });
   });
+in
+{
+  # The compositor's own dialog tool (crash-recovery.nix shows the last-resort
+  # dialog with it; NixOS 26.11 dropped the package), its portal and its display
+  # backend, from the same family.
+  inherit (hypr055) aquamarine hyprland-qtutils xdg-desktop-portal-hyprland;
 
-  hyprland = prev.hyprland.overrideAttrs (old: {
+  hyprland = hypr055.hyprland.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./hyprland-patches/hyprland-crash-restart-normal.patch
       ./hyprland-patches/hyprland-dnd-hold-raise.patch
@@ -392,7 +407,7 @@ final: prev: {
   # film) through an ffmpeg child, over its still `path`. Its own folder:
   # hyprland-patches/ is read whole as HYPRLAND's patches by waveview's
   # fallback build.
-  hyprlock = prev.hyprlock.overrideAttrs (old: {
+  hyprlock = hypr055.hyprlock.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./hyprlock-patches/hyprlock-live-background.patch
       # THE STANDARD LOCK SCREEN (2026-11-27): a label's text from a FILE
