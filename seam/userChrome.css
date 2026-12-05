@@ -65,7 +65,8 @@
     transparent) !important;
   opacity: 0 !important;
   transform: translateX(-271px) !important;   /* 14px invisible catch strip */
-  transition: transform 180ms ease, opacity 150ms ease !important;
+  /* Closing is the standard's quick tempo (D13): what leaves takes 115 ms. */
+  transition: transform 115ms ease-in, opacity 115ms ease-in !important;
   z-index: 10 !important;
 }
 
@@ -73,9 +74,11 @@
   transform: translateX(0) !important;
   opacity: 1 !important;   /* fade the whole sidebar in when opened */
   /* Hover INTENT (Max, 2026-10-04: "if i pass over the edge, it does not reveal the
-     tabs"): the reveal waits 220ms; a pointer that only crosses the edge has left by
-     then and nothing moves. Closing has no delay (the base rule). One number to tune. */
-  transition-delay: 220ms !important;
+     tabs"): the reveal waits 300ms (THE STANDARD's delay-intent, D14); a pointer that
+     only crosses the edge has left by then and nothing moves. It arrives at the
+     standard tempo (230 ms, D13). Closing has no delay (the base rule). */
+  transition: transform 230ms ease-out, opacity 230ms ease-out !important;
+  transition-delay: 300ms !important;
   /* Colour comes from the base rule (adaptive --lwt-sidebar-background-color /
      --lwt-accent-color). No drop-shadow: a blurred one bleeds up over the top
      edge as a dark band; the sliding panel already reads as "on top". */
@@ -84,18 +87,14 @@
 /* CLOSED = its contents are not rendered at all (2026-10-04). opacity:0 only makes the
    sidebar invisible: its tab rows were still styled and animated (loading spinners) off
    screen. The container itself stays hit-testable, so the catch strip still opens it;
-   on close the contents stay until the 180ms slide-out has finished. Measured on the
+   on close the contents stay until the 115ms slide-out has finished. Measured on the
    MacBook Air with two loading tabs: ~0.1 s of CPU per 10 s — small. */
-#sidebar-container > *|* { visibility: hidden !important; transition: visibility 0s linear 180ms !important; }
-#sidebar-container:hover > *|* { visibility: visible !important; transition-delay: 220ms !important; }   /* with the reveal */
+#sidebar-container > *|* { visibility: hidden !important; transition: visibility 0s linear 115ms !important; }
+#sidebar-container:hover > *|* { visibility: visible !important; transition-delay: 300ms !important; }   /* with the reveal */
 
-/* When the window is UNFOCUSED, Hyprland dims it 30% (dim_strength 0.3), but
-   #sidebar-container is a CSS-transform layer that escapes that window-level
-   dim — so the revealed sidebar stayed bright while the top bar darkened.
-   Apply the same 30% here (brightness 0.7 == a 0.3 dim) when the window is
-   inactive, so the sidebar dims in lockstep with the toolbar. If it ends up
-   slightly too dark/light, nudge this one number. */
-#sidebar-container:-moz-window-inactive { filter: brightness(0.7) !important; }
+/* An UNFOCUSED window is not dimmed (THE STANDARD, D10, 2026-12-05: macOS,
+   Windows and GNOME keep its content as it is), so the sidebar no longer
+   darkens with the window either (it was brightness(0.7), Hyprland's old 0.3). */
 
 #sidebar-launcher-splitter,
 #sidebar-splitter { display: none !important; }

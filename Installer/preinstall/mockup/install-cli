@@ -94,9 +94,12 @@ C_ASK=$(fg 252)         # the question — brightest, it is the content
 C_LABEL=$(fg 244)       # what an answered line is called
 C_VALUE=$(fg 252)       # what it was answered with
 C_DIM=$(fg 240)         # aliases, codes, "no match"
-C_ACCENT=$(fg 180)      # the one accent: what is highlighted right now
-C_ACCENT_TX="$(fg 223)$BOLD"
-C_TICK=$(fg 137)        # one step down the same accent ramp, never a hue
+# THE STANDARD (D6, 2026-12-05): the installer has NO accent — before a person
+# has chosen anything there is no colour; what is highlighted is the brightest
+# white, the boot bar's colour.
+C_ACCENT=$(fg 255)      # what is highlighted right now
+C_ACCENT_TX="$(fg 255)$BOLD"
+C_TICK=$(fg 250)        # a done step: a quiet white, never a hue
 
 # Two SEMANTIC hues, used only where meaning demands a colour of its own and
 # the single accent would blur two different messages into one. Kept muted

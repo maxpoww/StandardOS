@@ -130,10 +130,12 @@ let
     (ex "an update waiting 2+ days for a restart is announced (desktop/update-notice: autoupdate stages for the next boot; laptops that only sleep never boot)" (c.systemd.user.timers ? golem-update-notice && c.systemd.user.services ? golem-update-notice))
     (ex "a desktop crash loop goes back to the previous version, never Hyprland's safe mode (desktop/crash-recovery: last-resort config, golem-rollback, polkit for the owner)" (c.environment.etc ? "golem/last-resort.lua" && c.systemd.services ? golem-rollback && lib.hasInfix "golem-rollback.service" c.security.polkit.extraConfig))
     (ex "going back because the owner asked is its own unit, with its own words after (desktop/crash-recovery: golem-go-back runs golem-rollback asked; the owner may start it)" (c.systemd.services ? golem-go-back && lib.hasSuffix "golem-rollback asked" c.systemd.services.golem-go-back.serviceConfig.ExecStart && lib.hasInfix "golem-go-back.service" c.security.polkit.extraConfig))
-    # fonts: the Nerd Font ships, sans-serif pinned to DejaVu
+    # fonts: the Nerd Font ships; sans-serif is THE STANDARD's letter, Inter (D2)
     (ex "JetBrains Mono Nerd Font shipped"
       (lib.any (p: lib.hasInfix "jetbrains-mono" (p.pname or p.name or "")) c.fonts.packages))
-    (ex "sans-serif pinned to DejaVu" (c.fonts.fontconfig.defaultFonts.sansSerif == [ "DejaVu Sans" ]))
+    (ex "sans-serif is the standard's letter, Inter, with DejaVu behind it" (c.fonts.fontconfig.defaultFonts.sansSerif == [ "Inter" "DejaVu Sans" ]))
+    (ex "Inter and Noto Color Emoji shipped"
+      (lib.any (p: (p.pname or "") == "inter") c.fonts.packages && lib.any (p: lib.hasInfix "noto-fonts-color-emoji" (p.pname or p.name or "")) c.fonts.packages))
   ];
 
   runRow = row:

@@ -74,7 +74,7 @@ hl.window_rule({
 hl.window_rule({
     name  = "golem-pseudo-frame",
     match = { tag = "golem-pseudo" },
-    border_size = 3,
+    border_size = 2,   -- THE STANDARD's focus stroke (D12), as every window's
     rounding    = windowCorner,
     no_shadow   = false,
 })

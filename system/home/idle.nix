@@ -264,7 +264,7 @@ let
   standardLabels = [
     # rest
     { show = "rest"; text = "file[update:5000] ${feedPart "date"}"; font_size = 17; position = "0, -200"; valign = "top"; }
-    { show = "rest"; text = "$golem_time"; font_size = 112; font_family = "DejaVu Sans ExtraLight"; position = "0, -228"; valign = "top"; shadow_size = 5; }
+    { show = "rest"; text = "$golem_time"; font_size = 112; font_family = "Inter ExtraLight"; position = "0, -228"; valign = "top"; shadow_size = 5; }
     { show = "rest"; text = "file[update:1000] ${feedPart "media"}"; font_size = 14; position = "0, -410"; valign = "top"; }
     { show = "rest"; text = "file[update:1000] ${feedPart "prev"}"; font_size = 16; position = "-56, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl previous"; }
     { show = "rest"; text = "file[update:1000] ${feedPart "play"}"; font_size = 16; position = "0, -446"; valign = "top"; onclick = "${pkgs.playerctl}/bin/playerctl play-pause"; }
@@ -272,7 +272,7 @@ let
     { show = "rest"; text = "file[update:2000] ${feedPart "notes"}"; font_size = 13; position = "0, -500"; valign = "top"; text_align = "center"; }
     { show = "rest"; text = "<span alpha='55%'>$golem_hint</span>"; font_size = 13; position = "0, 60"; valign = "bottom"; }
     # auth
-    { show = "auth"; text = "$golem_time"; font_size = 40; font_family = "DejaVu Sans ExtraLight"; position = "0, -90"; valign = "top"; }
+    { show = "auth"; text = "$golem_time"; font_size = 40; font_family = "Inter ExtraLight"; position = "0, -90"; valign = "top"; }
     { show = "auth"; text = "file[update:60000] ${feedPart "name"}"; font_size = 18; position = "0, 28"; }
     { show = "auth"; text = "file[update:250] ${feedPart "caps"}"; font_size = 13; color = "$golem_warn"; position = "0, -86"; }
     { show = "auth"; text = "<span alpha='55%'>$FPRINTPROMPT</span>"; font_size = 12; position = "0, -158"; }
@@ -876,11 +876,13 @@ let
     # dock's file redefines them (hyprlock reads it at every lock). The
     # file is seeded empty (look.nix), so a lock before the dock's first
     # write still has every colour.
-    "$golem_bg" = "rgb(20, 20, 24)";
-    "$golem_surface" = "rgb(30, 30, 36)";
-    "$golem_ink" = "rgb(235, 235, 235)";
+    # (THE STANDARD, D8: the one fallback is the palette's own — Standard's
+    # dark ground, surface, ink, accent and danger.)
+    "$golem_bg" = "rgb(22, 23, 26)";
+    "$golem_surface" = "rgb(29, 32, 38)";
+    "$golem_ink" = "rgb(255, 255, 255)";
     "$golem_accent" = "rgb(255, 190, 152)";
-    "$golem_danger" = "rgb(220, 80, 80)";
+    "$golem_danger" = "rgb(224, 82, 82)";
     # The field's word, in the owner's language: the dock writes it into
     # the same file (tr("Password")); English until it has.
     "$golem_password" = "Password";
@@ -888,7 +890,7 @@ let
     # owner's language): Caps Lock's colour, the sleep button, the keyboard
     # layout after the field's word while there are two or more ("  ·
     # $LAYOUT"), the fingerprint's line.
-    "$golem_warn" = "rgb(230, 180, 90)";
+    "$golem_warn" = "rgb(245, 207, 122)";
     # The clock: hyprlock's own 24-hour time, or its 12-hour one where the
     # owner chose that (Controls → Date and time).
     "$golem_time" = "$TIME";
@@ -906,7 +908,10 @@ let
     "$golem_banner" = "rgba(0000001a)";
     "$golem_pill" = "rgba(ffffff1c)";
     "$golem_pill_glow" = "rgba(ffffff1c)";
-    "$golem_glass_rounding" = "28";
+    # THE STANDARD (D1): the card is large and free, so it wears the windows'
+    # curve — 21, its size (hyprlock draws circles; the windows' is a
+    # superellipse of 21). The dock's file says the same.
+    "$golem_glass_rounding" = "21";
     "$golem_field_fill" = "rgba(0000002e)";
     "$golem_field_edge" = "rgba(ffffff38)";
     # THE CORNERS (Controls → Rounded corners): the field and its dots are
@@ -1046,12 +1051,12 @@ let
       # typing_color), the palette's danger when it was wrong.
       size = "250, 40";
       position = "0, -40";
-      rounding = 12;
+      rounding = 6;   # THE STANDARD (D1): a field is a control
       outline_thickness = 1;
       inner_color = "$golem_field_fill";
       outer_color = "$golem_field_edge";
       typing_color = "$golem_accent";
-      placeholder_text = "<i><span alpha='60%'>$golem_password</span></i>$golem_layout";
+      placeholder_text = "<span alpha='45%'>$golem_password</span>$golem_layout";
       # (In the card it is always there: the card IS the place to type.)
       fade_on_empty = false;
     })];

@@ -438,16 +438,21 @@
       };
     };
 
-    # SH F4/F7: the daemon's glyphs need the Nerd Font; its "sans-serif"
-    # request used to fall back to DejaVu by fontconfig accident — ship
-    # DejaVu and make that default deliberate. (Choosing a real Standard UI
-    # font is an open design call — todo7.)
+    # SH F4/F7: the daemon's glyphs need the Nerd Font. THE STANDARD's letters
+    # (design standard 0.1, D2, 2026-12-05): Inter is "sans-serif", JetBrains
+    # Mono "monospace", DejaVu the fallback — the same as desktop/fonts.nix.
     fonts.packages = with pkgs; [
+      inter
       jetbrains-mono
       nerd-fonts.jetbrains-mono
+      noto-fonts-color-emoji
       dejavu_fonts
     ];
-    fonts.fontconfig.defaultFonts.sansSerif = [ "DejaVu Sans" ];
+    fonts.fontconfig.defaultFonts = {
+      sansSerif = [ "Inter" "DejaVu Sans" ];
+      monospace = [ "JetBrains Mono" "DejaVu Sans Mono" ];
+      emoji = [ "Noto Color Emoji" ];
+    };
 
     # Foreign hardware (S9). The live ISO gets firmware from nixpkgs'
     # all-hardware profile, so wifi works while you install — and would die

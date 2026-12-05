@@ -19,7 +19,7 @@
 
 let
   # The theme: a script module drawing the bar. Two 1px colour tiles the script
-  # scales — accent (xterm-256 #180, the surface's one accent) and a dim track.
+  # scales — the bar (white) and a dim track.
   # (Named golem until 2026-11-22; the bar itself is the same.)
   standardPlymouth = pkgs.runCommand "standard-plymouth-theme"
     { nativeBuildInputs = [ pkgs.imagemagick ]; }
@@ -27,13 +27,12 @@ let
       d=$out/share/plymouth/themes/standard
       mkdir -p "$d"
       cp ${./golem-plymouth/golem.script} "$d/standard.script"
-      # The accent is NOT xterm #180's true #d7af87 — the console renders fg 180
-      # as the VGA fallback #AA5500 (sampled off the installer bar, srgb 170,85,0),
-      # and THAT orange is the bar Max sees. Plymouth draws true colour, so we
-      # hard-code the orange the surface actually shows, or the boot bar and the
-      # installer bar are two different colours (Max, 2026-09-23: "the color is
-      # not the [one] we want").
-      magick -size 1x1 xc:'#AA5500' "$d/accent.png"
+      # WHITE ON BLACK (THE STANDARD, D6, 2026-12-05): before a person has
+      # chosen anything there is no colour — macOS and Windows start with a
+      # white mark on black. The installer's bar is white too, so the boot bar
+      # and the installer bar are still one colour (Max, 2026-09-23). The bar
+      # keeps its thickness (his own ask).
+      magick -size 1x1 xc:'#ffffff' "$d/accent.png"
       magick -size 1x1 xc:'#3a3a3a' "$d/track.png"     # dim track
       {
         echo "[Plymouth Theme]"
@@ -52,6 +51,9 @@ in
     enable = true;
     themePackages = [ standardPlymouth ];
     theme = "standard";
+    # THE STANDARD's letter (D2): the one font the splash has, so the
+    # script's "Sans" (the disk password's words) is Inter.
+    font = "${pkgs.inter}/share/fonts/truetype/InterVariable.ttf";
   };
 
   # Plymouth needs `splash` (and only splash — never fbcon=map:1, see the #65

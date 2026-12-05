@@ -1,7 +1,11 @@
-# desktop/fonts — stage 1. Ported from the fat system/configuration.nix: the
-# OPTIONS bar's glyphs need the JetBrains Mono Nerd Font, and "sans-serif" is
-# pinned to DejaVu deliberately (it used to fall back there by fontconfig
-# accident). A real Standard UI font is still an open design call (todo7).
+# desktop/fonts — THE STANDARD's letters (design standard 0.1, D2, 2026-12-05;
+# https://claude.ai/artifact/13wvkHTYp8FCWVAFPuipQB). Inter for the interface:
+# GNOME's own Adwaita Sans is Inter, and Apple's and Microsoft's letters
+# cannot be shipped. Two weights in use, 400 and 600. JetBrains Mono for code
+# and the terminal; the Nerd Font for the OPTIONS bar's glyphs; Noto Color
+# Emoji declared (the dock asks for it by name). DejaVu stays as the fallback
+# for what Inter lacks. "sans-serif" is the standard's letter on purpose: the
+# dock, GTK and the lock all ask for the generic family.
 #
 # CJK / Indic coverage for the global languages (Phase C) is NOT here yet —
 # this is the Latin base every desktop needs. The IME + its fonts land with
@@ -10,9 +14,15 @@
 
 {
   fonts.packages = with pkgs; [
+    inter
     jetbrains-mono
     nerd-fonts.jetbrains-mono
+    noto-fonts-color-emoji
     dejavu_fonts
   ];
-  fonts.fontconfig.defaultFonts.sansSerif = [ "DejaVu Sans" ];
+  fonts.fontconfig.defaultFonts = {
+    sansSerif = [ "Inter" "DejaVu Sans" ];
+    monospace = [ "JetBrains Mono" "DejaVu Sans Mono" ];
+    emoji = [ "Noto Color Emoji" ];
+  };
 }

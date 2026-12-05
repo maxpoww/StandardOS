@@ -18,7 +18,7 @@
     ./greeter.nix           # greetd → the owner's Hyprland session
     ./audio.nix             # pipewire   (from system/audio.nix)
     ./bluetooth.nix         # bluez + blueman, census-gated (from system/bluetooth.nix)
-    ./fonts.nix             # JetBrains Mono Nerd + DejaVu (from configuration.nix)
+    ./fonts.nix             # THE STANDARD's letters: Inter, JetBrains Mono (+ Nerd), DejaVu
     ../../../seam           # Seam, Standard's browser (system half: build + policies +
                             # update lane). Its home half (seam/home.nix) needs the
                             # golem-seam overlay this module provides — without it the

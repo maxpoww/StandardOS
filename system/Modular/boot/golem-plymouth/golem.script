@@ -74,7 +74,7 @@ fun place_centred(sprite, image, y) {
 
 Plymouth.SetDisplayPasswordFunction(
   fun (prompt, bullets) {
-    place_centred(pw_label, Image.Text("Password", 0.62, 0.62, 0.62, 1, "Sans 15"), pw_y);
+    place_centred(pw_label, Image.Text("Password", 0.6, 0.6, 0.6, 1, "Sans 15"), pw_y);
     dots = "";
     i = 0;
     while (i < bullets) {
@@ -82,7 +82,7 @@ Plymouth.SetDisplayPasswordFunction(
       i = i + 1;
     }
     if (dots == "") dots = " ";
-    place_centred(pw_dots, Image.Text(dots, 0.667, 0.333, 0.0, 1, "Sans 15"),
+    place_centred(pw_dots, Image.Text(dots, 1.0, 1.0, 1.0, 1, "Sans 15"),
                   pw_y + Math.Int(bar_height * 1.1));
   });
 

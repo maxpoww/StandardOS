@@ -30,19 +30,19 @@ in
   #             dock writes it for GTK 3/4, foot, hyprlock and Qt into
   #             ~/.local/state/golem/theme, and these configs import it
   #   dark    → the palette's dark variant; the dock flips the look live
-  #   fonts   → the ones configuration.nix already ships and defaults to
+  #   fonts   → THE STANDARD's letter, Inter (desktop/fonts.nix, D2)
   #   icons   → Standard-Dark (system/home/icons, built by tools/icons): Standard's
   #             own folders, files and devices, inheriting Papirus-Dark for the
   #             rest; Standard in the light look. waverunner's config.toml names
   #             "Standard" and the dock picks the tone itself
-  #   corners → nothing to do: libadwaita's radius isn't configurable, and
-  #             Hyprland rounds every window to 12 anyway, which is what
-  #             Adwaita draws — they already agree.
+  #   corners → nothing to do: libadwaita's radius isn't configurable;
+  #             Hyprland rounds every window with Standard's curve (14 at
+  #             power 3, standard/look.lua).
   # Aesthetic judgement is still Max's; this only wires the levers.
   gtk = {
     enable = true;
     font = {
-      name = "DejaVu Sans";
+      name = "Inter";
       size = 11;
     };
     iconTheme = {
@@ -85,7 +85,7 @@ in
   dconf.settings."org/gnome/desktop/interface" = {
     color-scheme = "prefer-dark";
     accent-color = "orange";
-    document-font-name = "DejaVu Sans 11";
+    document-font-name = "Inter 11";
     monospace-font-name = "JetBrainsMono Nerd Font 11";
   };
 

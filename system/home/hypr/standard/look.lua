@@ -11,10 +11,16 @@ hl.config({
          bottom = 10,
          left = 10,
         },
-        border_size = 3,
+        -- THE STANDARD (D12): the focused window's border is the focus
+        -- stroke, 2 px (was 3). One size for every window: a border that
+        -- changed with the focus would resize the window's content each time.
+        border_size = 2,
         col = {
+            -- The accent (the dock writes the palette's live). An unfocused
+            -- window's border is the standard's `line`, the ink at 12 % (D10;
+            -- the dock writes black or white by the apps' look).
             active_border   = { colors = { "rgba(ffbe98ff)"},  },
-            inactive_border = "rgba(3c3836aa)",
+            inactive_border = "rgba(ffffff1f)",
         },
         resize_on_border      = true,
         extend_border_grab_area = 10,
@@ -51,11 +57,12 @@ hl.config({
         -- window fill (2026-09-02 perf pass).
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
+        -- A WINDOW OUT OF FOCUS IS NOT DIMMED (THE STANDARD, D10: macOS,
+        -- Windows and GNOME all keep its content as it is; the frame says
+        -- it). The strength is the dock's one value: 0 as shipped, 0.2 when
+        -- the person asks for the dimming in Controls (settings.lua + live).
         dim_inactive = true,
-        -- (The dock sets it by the apps' look — 15% Light, 25% Dark — through
-        -- settings.lua and live: 0.3 took almost every word under 4.5:1, the
-        -- legibility audit, 2026-10-23. This is the Dark one, before the dock.)
-        dim_strength = 0.25,
+        dim_strength = 0.0,
         -- How dark the screen goes behind a window carrying `dim_around`. Only
         -- Standard's STAGE uses that rule, so this number is the stage's backdrop
         -- and nothing else's.

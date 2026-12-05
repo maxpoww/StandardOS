@@ -271,9 +271,11 @@ try {
   var OV_CARD_HOV = "rgb(48,53,63)";
   var OV_FOOTER   = "rgb(25,28,34)";
   var OV_THUMB_BG = "linear-gradient(160deg,rgb(47,52,63),rgb(30,33,40))";
-  var OV_ACCENT   = "var(--lwt-accent-color, #4d9fff)";
-  var OV_TEXT     = "#e7e9ef";
-  var OV_MUTED    = "#9aa0ab";
+  // THE STANDARD (D4-D6): the ink is white, quiet text white at 60 %, and the
+  // accent's fallback is Standard's own.
+  var OV_ACCENT   = "var(--lwt-accent-color, #ffbe98)";
+  var OV_TEXT     = "#ffffff";
+  var OV_MUTED    = "rgba(255,255,255,.6)";
   var OV_SNAP_BG  = "#20242c";
   var GS_RGB=[29,32,38], GS_DARK=true, GS_ERR_FG="#fff", GS_ERR_DIM="rgba(255,255,255,.62)", gsSeen=-1, gsTimer=null, gsSheetUri=null;
   function gsRGB(){ return GS_RGB.slice(); }
@@ -297,7 +299,7 @@ try {
     // The palette's accent (a newer dock writes it): what the drop on the bar lights with.
     var acc=gsHex(c.accent), accent=acc?gsCss(acc):"";
     if(dark && bg.join(",")==="29,32,38") return {rgb:bg, dark:true, backdrop:"rgb(29,32,38)", card:"rgb(39,43,52)", cardHov:"rgb(48,53,63)", footer:"rgb(25,28,34)",
-      thumb:"linear-gradient(160deg,rgb(47,52,63),rgb(30,33,40))", text:"#e7e9ef", muted:"#9aa0ab", snap:"#20242c", errFg:"#fff", errDim:"rgba(255,255,255,.62)", accent:accent};
+      thumb:"linear-gradient(160deg,rgb(47,52,63),rgb(30,33,40))", text:"#ffffff", muted:"rgba(255,255,255,.6)", snap:"#20242c", errFg:"#fff", errDim:"rgba(255,255,255,.6)", accent:accent};
     return {rgb:bg, dark:dark, backdrop:gsCss(bg), card:gsCss(gsMix(bg,ink,0.07)), cardHov:gsCss(gsMix(bg,ink,0.13)), footer:gsCss(gsMix(bg,deep,0.5)),
       thumb:"linear-gradient(160deg,"+gsCss(raised)+","+gsCss(bg)+")", text:gsCss(ink), muted:gsCss(dim), snap:gsCss(deep),
       errFg:dark?"#fff":gsCss(ink), errDim:dark?"rgba(255,255,255,.62)":"rgba("+ink.join(",")+",.62)", accent:accent};
@@ -627,7 +629,7 @@ try {
     var current = tab.selected;
 
     var card = OVEL(win,"div",
-      "position:relative;display:flex;flex-direction:column;height:"+OV_CARD_H+";border-radius:14px;overflow:hidden;cursor:pointer;"+
+      "position:relative;display:flex;flex-direction:column;height:"+OV_CARD_H+";border-radius:12px;overflow:hidden;cursor:pointer;"+
       "background:"+OV_CARD+";border:2px solid "+(current?OV_ACCENT:"transparent")+";"+
       "box-shadow:0 5px 18px rgba(0,0,0,.30);transition:transform 120ms ease, background 120ms ease;");
     card.setAttribute("title", title + (url?("  —  "+url):""));
@@ -729,7 +731,7 @@ try {
   }
 
   function ovNewTile(win){
-    var tile = OVEL(win,"div","display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:"+OV_CARD_H+";border-radius:14px;cursor:pointer;"+
+    var tile = OVEL(win,"div","display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;height:"+OV_CARD_H+";border-radius:12px;cursor:pointer;"+
       "background:transparent;border:2px dashed rgba(255,255,255,.14);color:"+OV_MUTED+";font-size:14px;transition:background 120ms ease, color 120ms ease;");
     var plus = OVEL(win,"div","font-size:38px;line-height:1;font-weight:300;"); plus.textContent="+";
     var lbl = OVEL(win,"div"); lbl.textContent=GW("New tab")+"  ( t )";
@@ -4332,7 +4334,7 @@ try {
       var h=dpHost(w);
       if(!h || !dwCfg || dwKindOf(w)==="app"){ b.style.display="none"; return; }
       b.style.display="flex";
-      var st=dwSiteState(h), acc=GS_ACCENT||"var(--lwt-accent-color, #4d9fff)";
+      var st=dwSiteState(h), acc=GS_ACCENT||"var(--lwt-accent-color, #ffbe98)";
       b.style.color = st.on ? acc : "var(--toolbarbutton-icon-fill, currentColor)";
       b.style.opacity = st.on ? "1" : "0.55";
       b.setAttribute("title", st.on ? GW("Your colours on this site") : GW("This site keeps its own colours"));
