@@ -48,6 +48,6 @@ There is no "log out" in StandardOS: you lock, sleep, hibernate, restart or turn
 - **Lock:** <kbd>Super</kbd>+<kbd>L</kbd>.
 - **Sleep, hibernate or restart:** press the power key briefly: a round **Hibernate** pill appears at the top, and **Sleep** and **Restart** come out of it when the pointer reaches it. Click one. The gear's box has them too, at the bottom.
 - **Turn off:** hold the power key for about five seconds.
-- **Close the laptop's lid:** it sleeps, and after two hours it hibernates so the battery is not drained.
+- **Close the laptop's lid, or choose Sleep:** it sleeps, and after two hours asleep it hibernates, so the battery is never drained with your work in memory.
 
 Hibernating saves everything you have open to the disk and turns the computer off; when you turn it on, everything comes back as it was.
