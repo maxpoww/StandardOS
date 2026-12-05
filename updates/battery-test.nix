@@ -235,7 +235,9 @@ pkgs.testers.runNixOSTest {
       with subtest("a charger that does not keep up is no charger; a battery that charges ends it"):
           def n(pattern):
               return len(dock(pattern))
-          starts = "hibernating in 60 s unless plugged in"
+          # (Plugged in, the dock's line says the charger: "… not keeping up
+          # — hibernating in 60 s"; the count takes either line.)
+          starts = "hibernating in 60 s"
           offs = "the countdown is off"
           # A charger that charges: the countdown ends.
           k = n(offs)
@@ -252,7 +254,10 @@ pkgs.testers.runNixOSTest {
           print(machine.succeed("grep -H . /sys/class/power_supply/test_ac/online /sys/class/power_supply/test_battery/status /sys/class/power_supply/test_battery/current_now"))
           wait_dock("notifying [(]the charger is not keeping up[)]", timeout=60)
           wait_dock(starts, count=k + 1, timeout=60)
+          wait_dock("the charger is not keeping up — hibernating in 60 s", timeout=10)
           machine.wait_until_succeeds("test -s " + words, timeout=10)
+          # The lock's words say the charger, not "connect the charger".
+          machine.wait_until_succeeds("grep -q 'not keeping up' " + words, timeout=10)
           # Charging again: off.
           k = n(offs)
           battery(4, True)
