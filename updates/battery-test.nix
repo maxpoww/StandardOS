@@ -15,7 +15,12 @@
 #      no sooner than a minute after the unlock;
 #   5. a hibernate refused (this VM has no swap) is a suspend; a hibernate that
 #      never happened is a suspend after the dock's patience (2 min), and the
-#      countdown comes again.
+#      countdown comes again;
+#   6. a charger that does not keep up is NO charger (2026-12-04, the dev box: a
+#      USB-C hub read online while the battery ran flat): plugged in and still
+#      discharging with current flowing out, the countdown comes and the first
+#      notice says the charger is not keeping up; plugged in, "Not charging" and
+#      the percentage two points down, the same; a battery that charges ends it.
 #
 # The VM refuses every sleep: nothing in it comes back from a real one (S3) —
 # tried 2026-12-01: the kernel resumed ("PM: suspend exit") and no program
@@ -226,5 +231,43 @@ pkgs.testers.runNixOSTest {
           assert (late - asked).total_seconds() >= 119, ("the dock's patience was short", asked, late)
           wait_dock("hibernating in 60 s unless plugged in", count=3, timeout=30)
           machine.wait_until_succeeds("test -s " + words, timeout=10)
+
+      with subtest("a charger that does not keep up is no charger; a battery that charges ends it"):
+          def n(pattern):
+              return len(dock(pattern))
+          starts = "hibernating in 60 s unless plugged in"
+          offs = "the countdown is off"
+          # A charger that charges: the countdown ends.
+          k = n(offs)
+          battery(4, True)
+          wait_dock(offs, count=k + 1, timeout=30)
+          machine.wait_until_fails("test -e " + words, timeout=10)
+          # The supply still online, the battery discharging with 1.6 A flowing
+          # out: the hub of 2026-12-04. (test_power hands battery_current to
+          # current_now as it is, and current_now is in µA: 1600000 = 1.6 A —
+          # its own default, "1600", read as 1.6 mA and stayed calm.)
+          k = n(starts)
+          machine.succeed("echo 1600000 > " + power + "battery_current")
+          machine.succeed("echo discharging > " + power + "battery_status")
+          print(machine.succeed("grep -H . /sys/class/power_supply/test_ac/online /sys/class/power_supply/test_battery/status /sys/class/power_supply/test_battery/current_now"))
+          wait_dock("notifying [(]the charger is not keeping up[)]", timeout=60)
+          wait_dock(starts, count=k + 1, timeout=60)
+          machine.wait_until_succeeds("test -s " + words, timeout=10)
+          # Charging again: off.
+          k = n(offs)
+          battery(4, True)
+          wait_dock(offs, count=k + 1, timeout=30)
+          # "Not charging" with no current at all, the percentage steady: calm;
+          # two points down: draining by the fall.
+          k = n(starts)
+          machine.succeed("echo 0 > " + power + "battery_current")
+          machine.succeed("echo 7 > " + power + "battery_capacity")
+          machine.succeed("echo not-charging > " + power + "battery_status")
+          machine.sleep(15)
+          assert n(starts) == k, "7 %, plugged in, not falling: no countdown yet"
+          machine.succeed("echo 5 > " + power + "battery_capacity")
+          wait_dock(starts, count=k + 1, timeout=60)
+          machine.wait_until_succeeds("test -s " + words, timeout=10)
+          print("\n".join(dock("battery")[-12:]))
     '';
 }

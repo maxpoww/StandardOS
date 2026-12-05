@@ -30,18 +30,31 @@
 # bad s2idle (2–3 W); a hibernated machine loses nothing by going a little
 # early.
 #
+# EVERY SLEEP IS GUARDED (Max, 2026-12-05, after a second lost session — a
+# USB-C hub that read "online" while the battery ran flat: "IT HAVE TO BE
+# BULLET PROOF"). A sleep that is not nearly empty sets a wake-up too, LONG
+# (2 h) later, and that one hibernates whatever the power: a machine put to
+# sleep at 40 % and left for two days, or asleep on the charger when it is
+# pulled out, never runs flat with the session in memory. It is the lid's own
+# rule (power/laptop: suspend-then-hibernate, 2 h) for every sleep — the power
+# key's, the dock's, an idle one; the lid's sleep keeps systemd's, and only the
+# near-empty wake-up is added to it. A wake-up that finds the machine already
+# slept again (a hibernate by someone else while it was asking) stops: it must
+# never hibernate a machine just woken by its owner.
+#
 # Gated on disk swap (a hibernate needs it, as power/laptop's lid does). No
 # battery — a desktop — and the arm finds nothing to do.
 { config, lib, pkgs, ... }:
 
 let
   low = 7;        # percent: the dock's sleep, Standard's "nearly empty"
-  wait = 1200;    # seconds asleep before the wake that hibernates
+  wait = 1200;    # seconds asleep, nearly empty, before the wake that hibernates
+  long = 7200;    # seconds asleep before any other sleep hibernates (the lid's 2 h)
   early = 30;     # back this much before the wake-up = a person, not the alarm
   tries = 10;     # a hibernate refused is asked again this many times…
   pause = 3;      # …this many seconds apart
 
-  state = "/run/golem-low-battery";   # the wake-up's due time, in /proc/uptime seconds
+  state = "/run/golem-low-battery";   # "<due> <low|long>": the wake-up's time (/proc/uptime seconds) and kind
 
   sleeps = [ "suspend.target" "suspend-then-hibernate.target" ];
   sleepServices = [ "systemd-suspend.service" "systemd-suspend-then-hibernate.service" ];
@@ -104,6 +117,10 @@ let
           [ "$(cat "$b/status" 2>/dev/null)" = Discharging ] || continue
           w=$(cat "$b/power_now" 2>/dev/null) || w=0
           a=$(cat "$b/current_now" 2>/dev/null) || a=0
+          # (A size, whatever its sign: some drivers give the current flowing
+          # out as a negative number.)
+          w=''${w#-}
+          a=''${a#-}
           case "$w" in ""|*[!0-9]*) w=0 ;; esac
           case "$a" in ""|*[!0-9]*) a=0 ;; esac
           if [ "$w" -ge 1000000 ] || [ "$a" -ge 100000 ]; then return 0; fi
@@ -140,34 +157,53 @@ let
 
       disarm() {
         rm -f ${state}
-        systemctl stop golem-low-battery-wake.timer 2>/dev/null || true
+        systemctl stop golem-low-battery-wake.timer golem-sleep-guard.timer 2>/dev/null || true
       }
 
       case "''${1:-}" in
-        arm)    # before a suspend
-          if carried || ! nearly_empty; then disarm; exit 0; fi
-          echo "$(( $(now) + ${toString wait} ))" > ${state}
-          systemctl restart golem-low-battery-wake.timer
-          echo "golem-low-battery: sleeping on a nearly empty battery — waking in ${toString wait} s to hibernate"
+        arm)    # before a sleep: "arm suspend" or "arm sth" (the lid's suspend-then-hibernate)
+          if [ -z "$(batteries)" ]; then disarm; exit 0; fi
+          if ! carried && nearly_empty; then
+            disarm
+            echo "$(( $(now) + ${toString wait} )) low" > ${state}
+            systemctl restart golem-low-battery-wake.timer
+            echo "golem-low-battery: sleeping on a nearly empty battery — waking in ${toString wait} s to hibernate"
+          elif [ "''${2:-suspend}" = sth ]; then
+            # systemd's suspend-then-hibernate keeps its own 2 h.
+            disarm
+          else
+            disarm
+            echo "$(( $(now) + ${toString long} )) long" > ${state}
+            systemctl restart golem-sleep-guard.timer
+            echo "golem-low-battery: sleeping — hibernating in ${toString long} s unless woken first"
+          fi
           ;;
         back)   # after a suspend
           [ -r ${state} ] || exit 0
-          due=$(cat ${state})
+          read -r due _ < ${state}
           if [ "$(( $(now) + ${toString early} ))" -lt "$due" ]; then
             echo "golem-low-battery: back before the wake-up — called off"
             disarm
           fi
           ;;
         wake)   # the wake-up itself
+          kind=low
+          [ -r ${state} ] && read -r _ kind < ${state}
           rm -f ${state}
-          # Only a battery that CHARGES now calls it off: just woken, a weak
-          # charger's draw cannot be judged (asleep it may carry the machine,
-          # awake it does not).
-          if charging || held; then
-            echo "golem-low-battery: woke on the charger — nothing to do"
-            exit 0
+          started=$(now)
+          if [ "$kind" = long ]; then
+            # Asleep 2 h: hibernate on the charger too (the lid's rule).
+            echo "golem-low-battery: asleep ${toString long} s — hibernating"
+          else
+            # Only a battery that CHARGES now calls it off: just woken, a weak
+            # charger's draw cannot be judged (asleep it may carry the machine,
+            # awake it does not).
+            if charging || held; then
+              echo "golem-low-battery: woke on the charger — nothing to do"
+              exit 0
+            fi
+            echo "golem-low-battery: nobody came back — hibernating"
           fi
-          echo "golem-low-battery: nobody came back — hibernating"
           # A nearly empty battery beats whatever holds sleep off; the lock
           # before sleep (a delay, not a block) still comes first.
           #
@@ -180,12 +216,19 @@ let
           # again for up to ${toString (tries * pause)} s. Still refused: a
           # suspend, which sets the next wake-up (asleep beats flat).
           for try in $(seq ${toString tries}); do
+            # Slept meanwhile (the boot clock jumped: someone else's
+            # hibernate, a suspend): the owner may be back — never hibernate
+            # a machine just woken.
+            if [ "$(( $(now) - started ))" -gt ${toString (tries * pause + 30)} ]; then
+              echo "golem-low-battery: the machine slept meanwhile — stopping"
+              exit 0
+            fi
             if out=$(systemctl hibernate --check-inhibitors=no 2>&1); then
               exit 0
             fi
             echo "golem-low-battery: hibernate refused (''${out:-no reason}) — try $try of ${toString tries}"
             sleep ${toString pause}
-            if charging; then
+            if [ "$kind" = low ] && charging; then
               echo "golem-low-battery: the charger came — nothing to do"
               exit 0
             fi
@@ -193,7 +236,7 @@ let
           echo "golem-low-battery: hibernate refused ${toString tries} times — suspending instead"
           systemctl suspend --check-inhibitors=no
           ;;
-        *) echo "usage: golem-low-battery arm|back|wake" >&2; exit 2 ;;
+        *) echo "usage: golem-low-battery arm [suspend|sth]|back|wake" >&2; exit 2 ;;
       esac
     '';
   };
@@ -225,10 +268,17 @@ in
     systemd.services.upower.restartTriggers = [ config.environment.etc."UPower/UPower.conf".source ];
 
     systemd.services.golem-low-battery-arm = {
-      description = "Set a wake-up to hibernate a sleep on a nearly empty battery";
-      wantedBy = sleeps;
-      before = sleepServices;
-      serviceConfig = oneshot "arm";
+      description = "Set a wake-up that hibernates a sleep left too long or on a nearly empty battery";
+      wantedBy = [ "suspend.target" ];
+      before = [ "systemd-suspend.service" ];
+      serviceConfig = oneshot "arm suspend";
+    };
+
+    systemd.services.golem-low-battery-arm-sth = {
+      description = "Set a wake-up that hibernates a suspend-then-hibernate on a nearly empty battery";
+      wantedBy = [ "suspend-then-hibernate.target" ];
+      before = [ "systemd-suspend-then-hibernate.service" ];
+      serviceConfig = oneshot "arm sth";
     };
 
     systemd.services.golem-low-battery-back = {
@@ -245,6 +295,17 @@ in
         WakeSystem = true;
         AccuracySec = "1s";
         RemainAfterElapse = false;
+      };
+    };
+
+    systemd.timers.golem-sleep-guard = {
+      description = "Wake a machine left asleep for hours, to hibernate it";
+      timerConfig = {
+        OnActiveSec = long;
+        WakeSystem = true;
+        AccuracySec = "1s";
+        RemainAfterElapse = false;
+        Unit = "golem-low-battery-wake.service";
       };
     };
 
