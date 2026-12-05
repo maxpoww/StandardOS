@@ -200,6 +200,22 @@ in
     }
   ];
 
+  # THE GREETER'S OWN PASSWORD STACK, ON EVERY NIXOS RELEASE. Up to 26.05
+  # NixOS gave the greeter a stack of its own (the default rules: its own
+  # `unix` check); 26.11 made it a substack of the text login's. The lockout
+  # (desktop/lockout.nix), the keyring (desktop/keyring.nix: never opened by
+  # the greeter) and their tests are made for the first, so Standard keeps
+  # it: the default rules back, the new `login` substack off, and the two
+  # settings NixOS used to make for it. On 26.05 this changes nothing.
+  security.pam.services.greetd = {
+    allowNullPassword = true;
+    startSession = true;
+  } // lib.optionalAttrs (lib.versionAtLeast lib.trivial.release "26.11") {
+    useDefaultRules = lib.mkForce true;
+    rules = lib.genAttrs [ "auth" "account" "password" "session" ]
+      (_: { login.enable = false; });
+  };
+
   services.greetd = {
     enable = true;
     useTextGreeter = true; # tuigreet draws on tty1

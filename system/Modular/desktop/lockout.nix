@@ -71,6 +71,12 @@ let
       inherit settings;
     };
   };
+  # Where a service's own password check sits is READ, never written down:
+  # NixOS numbers its rules itself and moves them between releases. 26.11 put
+  # two new rules before the text login's check (12900 → 13100); authfail,
+  # written down as 12925, would have come BEFORE the check and refused every
+  # text login, counting each one (found by the matrix on the jump, 2026-12-04).
+  unixAt = svc: config.security.pam.services.${svc}.rules.auth.unix.order;
 in
 {
   options.standard.lockout = {
@@ -93,12 +99,15 @@ in
     # (No pam_deny after it: should authsucc ever fail, the accepted password
     # still opens the screen — never the owner shut out by the counter.)
     security.pam.services.hyprlock.rules.auth = around 12050 12100 // succ 12300;
-    # The greeter: `unix` at 11700, pam_deny at 12500.
-    security.pam.services.greetd.rules.auth = around 11650 11700 // succ 11750;
-    # The text login: the real check is `unix` at 12900; `unix-early` (11700)
-    # and the keyring (12200) before it only fetch and keep the password, so
-    # preauth goes before them. pam_deny at 13700.
-    security.pam.services.login.rules.auth = around 11650 12900 // succ 12950;
+    # The greeter: its own stack on every release (desktop/greeter.nix), the
+    # check is `unix` (11700 on NixOS 26.05), pam_deny after it.
+    security.pam.services.greetd.rules.auth =
+      around 11650 (unixAt "greetd") // succ (unixAt "greetd" + 50);
+    # The text login: the real check is `unix` (12900 on NixOS 26.05, 13100 on
+    # 26.11); `unix-early` (11700) and the keyring (12200) before it only fetch
+    # and keep the password, so preauth goes before them. pam_deny after it.
+    security.pam.services.login.rules.auth =
+      around 11650 (unixAt "login") // succ (unixAt "login" + 50);
 
     systemd.tmpfiles.rules = [
       "d ${dir} 0755 root root -"
