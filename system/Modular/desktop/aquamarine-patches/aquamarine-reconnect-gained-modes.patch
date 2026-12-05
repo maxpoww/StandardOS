@@ -1,0 +1,24 @@
+diff --git a/src/backend/drm/DRM.cpp b/src/backend/drm/DRM.cpp
+index 0ae0434..d5d2733 100644
+--- a/src/backend/drm/DRM.cpp
++++ b/src/backend/drm/DRM.cpp
+@@ -884,6 +884,19 @@ void Aquamarine::CDRMBackend::recheckOutputs() {
+             conn->disconnect();
+         }
+ 
++        // Golem (aquamarine-reconnect-gained-modes; from Omarchy's aquamarine, R. Hughes):
++        // a driver may report a sink before it can read its modes (a monitor
++        // behind a dock that is still waking) and report the modes on a later
++        // hotplug, the connector connected throughout. Outputs were only made
++        // and destroyed on a change of connection, so that output kept its
++        // empty mode list and the screen stayed black until it was unplugged.
++        // Reconnected here, it picks the modes up.
++        if (conn->status == DRM_MODE_CONNECTED && conn->output && conn->output->modes.empty() && conn->maxMode.x > 0) {
++            backend->log(AQ_LOG_DEBUG, std::format("drm: Connector {} gained modes, reconnecting", conn->szName));
++            conn->disconnect();
++            conn->status = DRM_MODE_CONNECTED;
++        }
++
+         // also disconnect redundant tiled connectors that may have been previously connected
+         if (conn->tilingRedundant && conn->output) {
+             backend->log(AQ_LOG_DEBUG, std::format("drm: Disconnecting tiling-redundant connector {}", conn->szName));

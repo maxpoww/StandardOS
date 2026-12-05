@@ -1,4 +1,4 @@
-# Standard's Hyprland: stock 0.55.4 plus twenty-seven patches, the same build Max's dev box
+# Standard's Hyprland: stock 0.55.4 plus twenty-eight patches, the same build Max's dev box
 # runs (/etc/nixos/configuration.nix). One overlay, used in TWO places that
 # must agree: the system's Hyprland (desktop/hyprland.nix) and the `pkgs`
 # the waveview plugin is compiled against (flake.nix). A plugin built against
@@ -283,6 +283,11 @@
 #                         SDR screen). `hdrCapable` in hyprctl monitors -j.
 #                         Standard's own; keep.
 #
+#   modeless-monitor-buffers  a screen with no mode yet (0x0) got 0x0
+#                         framebuffers: an assert, the session down. 1x1 until
+#                         it has a size. (Omarchy carries the upstream fix for
+#                         one caller, 0.57's blur refresh; this is every caller.)
+#
 # Alphabetical on purpose, like the dev box's list: the same patch list in the
 # same order gives the same Hyprland derivation, so the plugin and the system
 # share one compile. The two HDR patches come LAST: they were written on top
@@ -290,6 +295,16 @@
 # Hyprland bump rejects a patch, the build fails loudly and the running system
 # is untouched: rebase the hunks.
 final: prev: {
+  # The display backend Hyprland is built on. One patch, taken from Omarchy's
+  # aquamarine: a screen whose connector reported no modes at first (behind a
+  # dock, waking from deep sleep) and reports them on a later hotplug is
+  # connected again, instead of staying black until it is unplugged.
+  aquamarine = prev.aquamarine.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      ./aquamarine-patches/aquamarine-reconnect-gained-modes.patch
+    ];
+  });
+
   hyprland = prev.hyprland.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./hyprland-patches/hyprland-crash-restart-normal.patch
@@ -320,6 +335,8 @@ final: prev: {
       # (Last, on top of the others: see the note above.)
       ./hyprland-patches/hyprland-hdr-blur-symmetric.patch
       ./hyprland-patches/hyprland-hdr-default.patch
+      # (On top of hdr-default: the same lines of Monitor.cpp.)
+      ./hyprland-patches/hyprland-modeless-monitor-buffers.patch
     ];
     # Hyprland's own pictures — three anime wallpapers (48 MB) and the
     # "lock screen died" images — are drawn whenever Standard's config is not in

@@ -1,0 +1,22 @@
+diff --git a/src/helpers/Monitor.cpp b/src/helpers/Monitor.cpp
+index c5da3e6..a77562a 100644
+--- a/src/helpers/Monitor.cpp
++++ b/src/helpers/Monitor.cpp
+@@ -2884,8 +2884,15 @@ WP<CMonitorResources> CMonitor::resources() {
+     const auto DRM_FORMAT = useFP16() ? DRM_FORMAT_ABGR16161616F : m_output->state->state().drmFormat;
+     const auto DESC       = workBufferImageDescription();
+ 
+-    if (!m_resources || m_resources->m_drmFormat != DRM_FORMAT || m_resources->m_size != m_pixelSize)
+-        m_resources = makeUnique<CMonitorResources>(m_self, DRM_FORMAT, m_pixelSize, DESC);
++    // Golem (hyprland-modeless-monitor-buffers): a screen that has no mode yet
++    // (a monitor asleep at boot answers with an EDID that lists none; one behind
++    // a dock reports them a moment late) is 0x0, and a 0x0 framebuffer is an
++    // assert: the whole session went down for a screen that shows nothing. It
++    // gets 1x1 buffers until it has a size; they are made again when it does.
++    const Vector2D SIZE = {std::max(m_pixelSize.x, 1.0), std::max(m_pixelSize.y, 1.0)};
++
++    if (!m_resources || m_resources->m_drmFormat != DRM_FORMAT || m_resources->m_size != SIZE)
++        m_resources = makeUnique<CMonitorResources>(m_self, DRM_FORMAT, SIZE, DESC);
+ 
+     if (m_resources->m_imageDescription != DESC)
+         m_resources->setImageDescription(DESC);
