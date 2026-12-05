@@ -70,9 +70,35 @@ let
     '';
   };
 
+  # Apple's own displays (Studio Display, Pro Display XDR) have no DDC/CI:
+  # their brightness is a USB HID control, on the display's USB link. asdcontrol
+  # speaks it through the kernel's hiddev node (the tool Omarchy ships too;
+  # there behind sudo, here the seat's user is given the node itself).
+  asdcontrol = pkgs.stdenv.mkDerivation rec {
+    pname = "asdcontrol";
+    version = "0.6.0";
+    src = pkgs.fetchurl {
+      url = "https://github.com/omakasui/asdcontrol/archive/refs/tags/v${version}.tar.gz";
+      sha256 = "3112a6d5fc51a204c96ef9d27187577c6efc80b952e37a77969efbd0124e81d3";
+    };
+    installPhase = "install -Dm755 asdcontrol $out/bin/asdcontrol";
+    meta.license = lib.licenses.gpl2Only;
+  };
+
+  # The seat's user may open an Apple display's HID node (the products
+  # asdcontrol knows: Studio Display 2022/2026, Studio Display XDR, Pro Display
+  # XDR), and nothing else's. Numbered 60 for the reason the DDC rule is.
+  appleDisplayUdevRules = pkgs.writeTextFile {
+    name = "golem-apple-display-udev-rules";
+    destination = "/etc/udev/rules.d/60-golem-apple-display.rules";
+    text = ''
+      SUBSYSTEM=="usbmisc", KERNEL=="hiddev[0-9]*", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="1114|1116|1118|9243", TAG+="uaccess"
+    '';
+  };
+
   brightnessTool = pkgs.writeShellApplication {
     name = "brightness";
-    runtimeInputs = [ pkgs.brightnessctl pkgs.coreutils pkgs.ddcutil pkgs.jq pkgs.util-linux ];
+    runtimeInputs = [ pkgs.brightnessctl pkgs.coreutils pkgs.ddcutil pkgs.jq pkgs.util-linux pkgs.gawk asdcontrol ];
     # shellcheck: the /sys globs are intentional and guarded.
     text = ''
 ${pick}
@@ -201,6 +227,76 @@ ${pick}
         fi
       }
 
+      # Whether screen $1 is one of Apple's own (no DDC/CI: USB HID instead).
+      is_apple() {
+        hyprctl -j monitors 2>/dev/null | jq -e --arg n "$1" \
+          'any(.[]; .name == $n and .make == "Apple Computer Inc" and (.model | test("StudioDisplay|ProDisplayXDR|Studio XDR")))' >/dev/null 2>&1
+      }
+
+      # The Apple display's HID node: the first one asdcontrol recognises among
+      # those this user may open; remembered while it stays a node. (With two
+      # Apple displays the first one answers for both: the node does not say
+      # which video connector it belongs to.) GOLEM_BRIGHTNESS_HIDDEV: the
+      # nodes to look at, for the test.
+      apple_dev() {
+        dir="''${XDG_RUNTIME_DIR:-/tmp}/golem"; mkdir -p "$dir"
+        if [ -r "$dir/apple-hiddev" ]; then
+          read -r node < "$dir/apple-hiddev" || node=""
+          if [ -n "$node" ] && [ -c "$node" ] && [ -r "$node" ] && [ -w "$node" ]; then echo "$node"; return 0; fi
+        fi
+        nodes=()
+        # shellcheck disable=SC2086
+        for n in ''${GOLEM_BRIGHTNESS_HIDDEV:-/dev/usb/hiddev* /dev/hiddev*}; do
+          if [ -c "$n" ] && [ -r "$n" ] && [ -w "$n" ]; then nodes+=("$n"); fi
+        done
+        [ ''${#nodes[@]} -gt 0 ] || return 1
+        node=$(asdcontrol --silent --detect "''${nodes[@]}" 2>/dev/null | awk -F: '/^\/dev\//{ print $1; exit }') || return 1
+        [ -n "$node" ] || return 1
+        echo "$node" > "$dir/apple-hiddev"
+        echo "$node"
+      }
+
+      # brightnessctl's words for an Apple display (as ddc() above). Its scale is
+      # 400..60000 on every model asdcontrol knows; 0 % is its dimmest, not off.
+      apple() {
+        name=$1; node=$2; shift 2
+        machine=0; want=""
+        while [ $# -gt 0 ]; do
+          case "$1" in
+            -m|--machine-readable) machine=1 ;;
+            set|s) if [ $# -gt 1 ]; then shift; want=$1; fi ;;
+          esac
+          shift
+        done
+        lo=400; hi=60000; span=$((hi - lo))
+        exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/golem/apple.lock"; flock 9
+        cur=$(asdcontrol --silent --brief "$node" 2>/dev/null) || { rm -f "''${XDG_RUNTIME_DIR:-/tmp}/golem/apple-hiddev"; return 1; }
+        case "$cur" in ""|*[!0-9]*) return 1 ;; esac
+        if [ -n "$want" ]; then
+          n=''${want//[^0-9]/}; n=''${n:-0}
+          case "$want" in
+            +*%|*%+) new=$((cur + (n * span + 50) / 100)) ;;
+            -*%|*%-) new=$((cur - (n * span + 50) / 100)) ;;
+            *%) new=$((lo + (n * span + 50) / 100)) ;;
+            +*|*+) new=$((cur + n)) ;;
+            -*|*-) new=$((cur - n)) ;;
+            *) new=$n ;;
+          esac
+          if [ "$new" -lt "$lo" ]; then new=$lo; fi
+          if [ "$new" -gt "$hi" ]; then new=$hi; fi
+          asdcontrol --silent "$node" "$new" >/dev/null 2>&1 || return 1
+          cur=$new
+        fi
+        flock -u 9
+        if [ "$cur" -lt "$lo" ]; then pct=0; else pct=$((((cur - lo) * 100 + span / 2) / span)); fi
+        if [ "$pct" -gt 100 ]; then pct=100; fi
+        if [ "$machine" -eq 1 ]; then
+          echo "apple:$name,apple,$cur,$pct%,$hi"
+        else
+          printf "Device 'apple:%s' of class 'apple':\n\tCurrent brightness: %s (%s%%)\n\tMax brightness: %s\n" "$name" "$cur" "$pct" "$hi"
+        fi
+      }
+
       # Whether the laptop's own panel is on (a closed lid turns it off).
       panel_on() {
         for con in /sys/class/drm/card*-eDP-* /sys/class/drm/card*-LVDS-* /sys/class/drm/card*-DSI-*; do
@@ -214,6 +310,7 @@ ${pick}
         case "$name" in
           eDP-*|LVDS-*|DSI-*) ;;
           *)
+            if is_apple "$name" && node=$(apple_dev) && apple "$name" "$node" "$@"; then exit 0; fi
             if bus=$(ddc_bus "$name") && ddc "$name" "$bus" "$@"; then exit 0; fi
             panel_on || { echo "brightness: $name has no brightness of its own to set, and the laptop's panel is off" >&2; exit 1; } ;;
         esac
@@ -721,7 +818,7 @@ in
   # permitted": the logind fallback refuses because under uwsm the session's
   # apps belong to the systemd-user MANAGER session, which has no seat
   # (golem-parity, thinkpad 2026-09-29: the helper existed, the write didn't).
-  services.udev.packages = [ pkgs.brightnessctl ddcUdevRules ];
+  services.udev.packages = [ pkgs.brightnessctl ddcUdevRules appleDisplayUdevRules ];
 
   # External screens over DDC/CI (the `brightness` tool's other half): the i2c
   # buses as /dev/i2c-N (the i2c-dev module), every one root's in a group
@@ -744,11 +841,11 @@ in
     description = "Golem: the seat's screens' DDC/CI buses (brightness of an external screen)";
     wantedBy = [ "multi-user.target" ];
     after = [ "systemd-udevd.service" "systemd-modules-load.service" "systemd-udev-trigger.service" ];
-    restartTriggers = [ ddcUdevRules ];
+    restartTriggers = [ ddcUdevRules appleDisplayUdevRules ];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${pkgs.systemd}/bin/udevadm trigger --subsystem-match=i2c-dev --action=change";
+      ExecStart = "${pkgs.systemd}/bin/udevadm trigger --subsystem-match=i2c-dev --subsystem-match=usbmisc --action=change";
     };
   };
 }
