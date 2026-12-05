@@ -26,6 +26,10 @@
   ...
 }:
 let
+  # STANDARD: NixOS 26.11 has only the systemd initrd and took the option away
+  # (reading it throws); before, it is the option. (The whole copy is due a
+  # re-vendor from 26.11's iso-image.nix at the jump: see the header.)
+  initrdIsSystemd = lib.versionAtLeast lib.trivial.release "26.11" || config.boot.initrd.systemd.enable;
   # Builds a single menu entry
   menuBuilderGrub2 =
     {
@@ -766,7 +770,7 @@ in
     # stage 1 init script.
     "/iso" = lib.mkImageMediaOverride {
       device =
-        if config.boot.initrd.systemd.enable then
+        if initrdIsSystemd then
           "/dev/disk/by-label/${config.isoImage.volumeID}"
         else
           "/dev/root";
@@ -779,7 +783,7 @@ in
     # image) to make this a live CD.
     "/nix/.ro-store" = lib.mkImageMediaOverride {
       fsType = "squashfs";
-      device = "${lib.optionalString config.boot.initrd.systemd.enable "/sysroot"}/iso/nix-store.squashfs";
+      device = "${lib.optionalString initrdIsSystemd "/sysroot"}/iso/nix-store.squashfs";
       options = [
         "loop"
       ]
@@ -860,7 +864,7 @@ in
     # UUID of the USB stick.  It would be nicer to write
     # `root=/dev/disk/by-label/...' here, but UNetbootin doesn't
     # recognise that.
-    boot.kernelParams = lib.optionals (!config.boot.initrd.systemd.enable) [
+    boot.kernelParams = lib.optionals (!initrdIsSystemd) [
       "boot.shell_on_fail"
       "root=LABEL=${config.isoImage.volumeID}"
     ];
@@ -879,7 +883,7 @@ in
       "overlay"
     ];
 
-    boot.initrd.systemd = lib.mkIf config.boot.initrd.systemd.enable {
+    boot.initrd.systemd = lib.mkIf initrdIsSystemd {
       emergencyAccess = true;
 
       # Most of util-linux is not included by default.
@@ -979,7 +983,7 @@ in
           target = "/EFI/BOOT/efi-background.png";
         }
       ]
-      ++ lib.optionals (config.isoImage.makeEfiBootable && !config.boot.initrd.systemd.enable) [
+      ++ lib.optionals (config.isoImage.makeEfiBootable && !initrdIsSystemd) [
         # http://www.supergrubdisk.org/wiki/Loopback.cfg
         # This feature will be removed, and thus is not supported by systemd initrd
         {

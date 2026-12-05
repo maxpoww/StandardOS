@@ -42,7 +42,9 @@
         '';
       };
     in
-    {
+    # (From NixOS 26.11 its uwsm module keeps these three itself — the same
+    # rule, upstream's now — and a second definition collides: below.)
+    lib.optionalAttrs (lib.versionOlder lib.trivial.release "26.11") {
       "wayland-session-bindpid@.service" = guard;
       # …and the compositor is the LAST thing oomd may put down: losing it is
       # the freeze oomd exists to prevent (base/nix.nix; the dock is spared
@@ -51,12 +53,19 @@
         text = guard.text + "ManagedOOMPreference=avoid\n";
       };
       "wayland-wm-env@.service" = guard;
+    } // {
       "wayland-session-waitenv.service" = guard;
       # The Hyprland portal's unit embeds the compositor package, so every
       # Hyprland rebuild restarted it mid-session and killed any screen share
       # in flight (both laptops, 2026-09-30). Same rule: the new one at login.
       "xdg-desktop-portal-hyprland.service" = guard;
     };
+  # NixOS 26.11: the three session units are guarded by its uwsm module
+  # (restartIfChanged = false, no default PATH); Standard adds only the
+  # compositor's place with oomd.
+  systemd.user.services."wayland-wm@" = lib.mkIf (lib.versionAtLeast lib.trivial.release "26.11") {
+    serviceConfig.ManagedOOMPreference = "avoid";
+  };
 
   # THE SESSION BUS cannot run out of file descriptors. dbus-broker-launch
   # keeps the user manager's soft limit of 1024, one descriptor per

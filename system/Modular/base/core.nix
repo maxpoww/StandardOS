@@ -80,8 +80,9 @@
   # its own clean-boot handoff (and should reconsider whether fbcon=map
   # is even the right mechanism on a single-framebuffer machine).
   boot.consoleLogLevel = 0;
-  boot.initrd.verbose = false;
-  boot.initrd.systemd.enable = true;
+  # (Both are gone in NixOS 26.11: its initrd is always systemd's.)
+  boot.initrd.verbose = lib.mkIf (lib.versionOlder lib.trivial.release "26.11") false;
+  boot.initrd.systemd.enable = lib.mkIf (lib.versionOlder lib.trivial.release "26.11") true;
   boot.kernelParams = [
     # Preempt fully, as Omarchy's kernel does (ours defaults to lazy): a build of
     # the dock took 98 s either way, and a sleeper woken while every CPU is busy

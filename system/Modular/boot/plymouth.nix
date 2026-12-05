@@ -102,7 +102,7 @@ in
   # DRM device appears, so the bar stops racing the GPU (the boot-1-paints /
   # boot-2-black flake). The quiet-boot rd.systemd.* params (base/core.nix) are
   # already the systemd-initrd spelling.
-  boot.initrd.systemd.enable = true;
+  boot.initrd.systemd.enable = lib.mkIf (lib.versionOlder lib.trivial.release "26.11") true;   # always so from NixOS 26.11
 
   # BOOT ONLY (Max, 2026-09-23: "i want it only on the installed golem boot …
   # for example i[t] happen[s] also on shutdown, or reboot. that should not

@@ -264,8 +264,8 @@
       "kernel.printk"                   = "0 0 0 0";
     };
     boot.consoleLogLevel       = 0;
-    boot.initrd.verbose        = false;
-    boot.initrd.systemd.enable = true;
+    boot.initrd.verbose        = lib.mkIf (lib.versionOlder lib.trivial.release "26.11") false;
+    boot.initrd.systemd.enable = lib.mkIf (lib.versionOlder lib.trivial.release "26.11") true;
     boot.extraModulePackages = with config.boot.kernelPackages; [ v4l2loopback ];
     boot.kernelModules = [ "v4l2loopback" ];
     boot.extraModprobeConfig = ''

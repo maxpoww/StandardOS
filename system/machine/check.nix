@@ -12,6 +12,13 @@
 
 let
   ex = name: ok: { inherit name ok; };
+  # The owner's copy of the journal module took the place of Standard's
+  # (fixtures/thinkpad/modules/20-replace.nix), in either release's spelling.
+  journalIsTheOwners = c:
+    if lib.versionAtLeast lib.trivial.release "26.11"
+    then (c.services.journald.settings.Journal.SystemMaxUse or null) == "42M"
+         && !(c.services.journald.settings.Journal ? SystemMaxFileSize)
+    else c.services.journald.extraConfig == "SystemMaxUse=42M";
 
   thinkpad = machine ./fixtures/thinkpad;
   qemu = machine ./fixtures/qemu;
@@ -79,7 +86,7 @@ let
       (c.environment.variables.GOLEM_TEST_DROPIN == "own"
         && lib.any (p: lib.getName p == "hello") c.environment.systemPackages))
     (ex "a module of Standard's is replaced by the owner's copy (disabledModules by standardSource)"
-      (c.services.journald.extraConfig == "SystemMaxUse=42M"))
+      (journalIsTheOwners c))
 
     # ── machine/apps.list is DATA ────────────────────────────────────────
     (ex "apps.list: each name is looked up and installed for the owner"
@@ -128,7 +135,7 @@ let
         && drv tl.home-manager.users.${owner}.programs.waverunner.package == drv home.programs.waverunner.package
         && drv tl.home-manager.users.${owner}.home.activationPackage == drv home.home.activationPackage))
     (ex "…and there a Standard module is still replaced by the owner's copy (the source is named as a string)"
-      (tl.services.journald.extraConfig == "SystemMaxUse=42M"))
+      (journalIsTheOwners tl))
     (ex "every generation keeps the machine folder it was built from (/etc/golem/machine)"
       (c.environment.etc ? "golem/machine"))
     (ex "the owner's password stays in root's own file, outside the folder and the store"
