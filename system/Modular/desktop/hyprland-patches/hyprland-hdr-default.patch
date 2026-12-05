@@ -727,3 +727,34 @@ index 5f29ea1..b77798e 100644
      }
  
      pMonitor->m_previousFSWindow = FS_WINDOW;
+diff --git a/src/Compositor.cpp b/src/Compositor.cpp
+index 5f09d52..314a6da 100644
+--- a/src/Compositor.cpp
++++ b/src/Compositor.cpp
+@@ -3147,7 +3147,11 @@ PImageDescription CCompositor::getPreferredImageDescription() {
+     }
+     Log::logger->log(Log::WARN, "FIXME: color management protocol is enabled, determine correct preferred image description");
+     // should determine some common settings to avoid unnecessary transformations while keeping maximum displayable precision
+-    return m_monitors.size() == 1 ? m_monitors[0]->m_imageDescription : CImageDescription::from(SImageDescription{.primaries = NColorPrimaries::BT709});
++    // (Golem, hyprland-hdr-default: what a window is told before it is on a
++    // screen. With one screen, that screen AS APPS ARE TOLD IT — its real SDR
++    // white as the reference, not the textbook 203 nits: an app that asks once,
++    // before its window is up, painted itself dim on a laptop's own HDR panel.)
++    return m_monitors.size() == 1 ? golemClientImageDescription(m_monitors[0].get()) : CImageDescription::from(SImageDescription{.primaries = NColorPrimaries::BT709});
+ }
+ 
+ PImageDescription CCompositor::getHDRImageDescription() {
+@@ -3163,7 +3167,12 @@ PImageDescription CCompositor::getHDRImageDescription() {
+             .primariesNamed      = NColorManagement::CM_PRIMARIES_BT2020,
+             .primaries           = NColorManagement::getPrimaries(NColorManagement::CM_PRIMARIES_BT2020),
+             .masteringPrimaries  = m_monitors[0]->getMasteringPrimaries(),
+-            .luminances          = {.min = m_monitors[0]->minLuminance(HDR_MIN_LUMINANCE), .max = m_monitors[0]->maxLuminance(HDR_MAX_LUMINANCE), .reference = HDR_REF_LUMINANCE},
++            // (Golem: the same reference as above while the screen is in HDR.)
++            .luminances          = {.min       = m_monitors[0]->minLuminance(HDR_MIN_LUMINANCE),
++                                    .max       = m_monitors[0]->maxLuminance(HDR_MAX_LUMINANCE),
++                                    .reference = golemClientImageDescription(m_monitors[0].get())->value().transferFunction == NColorManagement::CM_TRANSFER_FUNCTION_ST2084_PQ ?
++                                        golemClientImageDescription(m_monitors[0].get())->value().luminances.reference :
++                                        sc<uint32_t>(HDR_REF_LUMINANCE)},
+             .masteringLuminances = m_monitors[0]->getMasteringLuminances(),
+             .maxCLL              = m_monitors[0]->maxCLL(),
+             .maxFALL             = m_monitors[0]->maxFALL()}) :
