@@ -43,7 +43,10 @@
 # never hibernate a machine just woken by its owner.
 #
 # Gated on disk swap (a hibernate needs it, as power/laptop's lid does). No
-# battery — a desktop — and the arm finds nothing to do.
+# battery — a desktop — and the arm finds nothing to do. A kernel that offers no
+# hibernate (lockdown, no resume place) gets no wake-up at all, and a 2 h
+# guard whose hibernate was refused to the end sets no more until a restart:
+# a wake-up must never just light the machine every two hours.
 { config, lib, pkgs, ... }:
 
 let
@@ -55,6 +58,7 @@ let
   pause = 3;      # …this many seconds apart
 
   state = "/run/golem-low-battery";   # "<due> <low|long>": the wake-up's time (/proc/uptime seconds) and kind
+  failed = "/run/golem-sleep-guard.failed";   # a guard's hibernate never happened: no more 2 h guards until a restart
 
   sleeps = [ "suspend.target" "suspend-then-hibernate.target" ];
   sleepServices = [ "systemd-suspend.service" "systemd-suspend-then-hibernate.service" ];
@@ -155,6 +159,16 @@ let
         [ "$found" = yes ]
       }
 
+      # The kernel offers a hibernate at all (not under lockdown, a resume
+      # place set up): /sys/power/state lists "disk". Without one, a wake-up
+      # would only light the machine to fail and sleep again.
+      can_hibernate() {
+        local st
+        read -r st < /sys/power/state || return 1
+        case " $st " in *" disk "*) return 0 ;; esac
+        return 1
+      }
+
       disarm() {
         rm -f ${state}
         systemctl stop golem-low-battery-wake.timer golem-sleep-guard.timer 2>/dev/null || true
@@ -163,6 +177,11 @@ let
       case "''${1:-}" in
         arm)    # before a sleep: "arm suspend" or "arm sth" (the lid's suspend-then-hibernate)
           if [ -z "$(batteries)" ]; then disarm; exit 0; fi
+          if ! can_hibernate; then
+            disarm
+            echo "golem-low-battery: this machine cannot hibernate — no wake-up"
+            exit 0
+          fi
           if ! carried && nearly_empty; then
             disarm
             echo "$(( $(now) + ${toString wait} )) low" > ${state}
@@ -171,6 +190,11 @@ let
           elif [ "''${2:-suspend}" = sth ]; then
             # systemd's suspend-then-hibernate keeps its own 2 h.
             disarm
+          elif [ -e ${failed} ]; then
+            # A guard's hibernate was refused to the end since this start:
+            # waking every 2 h only to fail would light the machine for nothing.
+            disarm
+            echo "golem-low-battery: the last guard could not hibernate — no 2 h wake-up until a restart"
           else
             disarm
             echo "$(( $(now) + ${toString long} )) long" > ${state}
@@ -234,6 +258,7 @@ let
             fi
           done
           echo "golem-low-battery: hibernate refused ${toString tries} times — suspending instead"
+          if [ "$kind" = long ]; then : > ${failed}; fi
           systemctl suspend --check-inhibitors=no
           ;;
         *) echo "usage: golem-low-battery arm [suspend|sth]|back|wake" >&2; exit 2 ;;
