@@ -97,8 +97,8 @@ let
     # (04-Dec: a program nixpkgs refuses today — insecure, broken — is a
     # derivation all the same; read, it stopped the whole build.)
     (ex "apps.list: a program nixpkgs refuses today (insecure or broken) is skipped with a warning, never the whole build"
-      (lib.any (w: lib.hasInfix "'sublime4' (machine/apps.list)" w) c.warnings
-        && !(lib.elem "sublime4" homeNames)
+      (lib.any (w: lib.hasInfix "'ventoy' (machine/apps.list)" w) c.warnings
+        && !(lib.elem "ventoy" homeNames)
         && lib.elem "htop" homeNames))
     (ex "apps.list: a line that is not one name is refused, and is nothing but a warning"
       (lib.length (lib.filter (w: lib.hasInfix "not a program name, ignored" w) c.warnings) == 2

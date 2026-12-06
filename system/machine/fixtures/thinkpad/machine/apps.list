@@ -3,7 +3,7 @@ htop
 kdePackages.kate     # a path inside nixpkgs
 
 this-program-does-not-exist-in-nixpkgs
-sublime4             # there, but refused today (an old OpenSSL): skipped, never fatal
+ventoy               # there, but refused (insecure in NixOS 26.05 and 26.11): skipped, never fatal
 lib
 "; import /etc/passwd; "
 $(touch /tmp/planted)
