@@ -53,8 +53,11 @@
   nixpkgs.overlays = [
     (final: prev: {
       linuxPackages = prev.linuxPackages.extend (lpFinal: lpPrev: {
+        # (NixOS 26.11's facetimehd source already carries the frame-timestamp
+        # fix — the patch would reverse-apply there; before, it is ours.)
         facetimehd = lpPrev.facetimehd.overrideAttrs (old: {
-          patches = (old.patches or [ ]) ++ [ ./facetimehd-timestamps.patch ];
+          patches = (old.patches or [ ])
+            ++ lib.optional (lib.versionOlder lib.trivial.release "26.11") ./facetimehd-timestamps.patch;
         });
       });
     })
