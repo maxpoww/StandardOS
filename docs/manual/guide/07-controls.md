@@ -37,7 +37,7 @@ Most daily switches do not need Controls at all. The gear's box has:
 |---|---|
 | **Resolution** | The screen's resolution. A new one is only *tried*: if you do nothing, it goes back after 15 seconds. |
 | **Scale** | How big everything is on the screen (100 % is always offered). |
-| **Monitors** | Several screens: arrange, mirror, refresh rate (fixed or dynamic), rate on battery, where the bar and dock go, what happens when the lid closes. |
+| **Monitors** | Several screens: arrange, identify, make one the main screen, extend, mirror or only one, refresh rate (fixed or dynamic), rate on battery, where the bar and dock go, what happens when the lid closes. |
 | **Brightness** | The screen's brightness. |
 | **Night light** | Warmer colours for the evening: off, warm, warmer, warmest; and *At night* to follow dusk and dawn. |
 | **Screenshots** | What the Print key takes, what is in the picture (the bar, the dock, the pointer), copy to the clipboard, show a preview, record with or without sound. |

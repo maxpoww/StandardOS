@@ -56,4 +56,22 @@ A three-finger swipe up on a desk where windows overlap first *spreads* them sid
 
 ## Several screens
 
-Plug a screen in and it works. **Controls → Monitors** shows your screens at their real sizes: drag them to arrange them, choose each one's resolution, refresh rate and scale, and whether they **extend**, **mirror** or stay **isolated**. You also choose where the top bar and the dock go (main screen, every screen, or following you), and whether closing the laptop's lid sends everything to the other screen. A screen you plug in again finds its own desks as it left them.
+Plug a screen in and it works, at its highest refresh rate while the computer is on the charger. **Controls → Monitors** shows your screens at their real sizes, and as it opens each screen shows its name in its top left corner, so you know which is which (**Identify** shows them again). There you:
+
+- **arrange** them by dragging, and turn one with its corner arrows;
+- choose each one's resolution, refresh rate and scale (click a screen in the drawing first);
+- choose how they work together: **Extend** (each its own picture), **Mirror** (the same picture on all), **Isolated** (apart, the pointer does not cross), or **Only** the screen you clicked (the others turn off);
+- **Make main** the screen you clicked: the top bar, the desktop and the dock live there;
+- choose where the top bar and the dock go (main screen, every screen, or following you), and whether closing the laptop's lid sends everything to the other screen.
+
+If your laptop has a display key (a screen drawn on it, often F7 or F8), it opens the same page; pressed again it goes to the next way: only the laptop, mirror, extend, only the other screen.
+
+**Each screen keeps its desks.** A screen you unplug sends its desks to another one; when you plug it in again they go back to it, and it shows the desk it was showing. The same happens when you close and open the laptop's lid.
+
+| To… | Do this |
+|---|---|
+| Send the window to the screen on its left, right, above or below | <kbd>Super</kbd>+<kbd>Shift</kbd>+an arrow key |
+| Send the window to the next screen | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>`</kbd> |
+| Go to the next screen | <kbd>Super</kbd>+<kbd>`</kbd> |
+
+With two screens, any of these goes to the other one. If a screen stays dark when three are plugged in, StandardOS lowers the refresh rate of the busiest one until the dark one lights up, and remembers it for those screens.
