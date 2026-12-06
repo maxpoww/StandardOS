@@ -1,4 +1,8 @@
-{ pkgs, config, lib, osConfig, ... }:
+{ pkgs, config, lib, osConfig, options, ... }:
+let
+  fzfFiles = "fd --type f --hidden --strip-cwd-prefix";
+  fzfFilesPreview = [ "--preview 'bat --color=always --style=plain,numbers --line-range=:500 {}'" ];
+in
 
 {
   # System utilities
@@ -83,7 +87,6 @@ programs.fzf = {
     enable = true;
     enableZshIntegration = true;
     defaultCommand = "fd --type f --hidden --strip-cwd-prefix";
-    fileWidgetCommand = "fd --type f --hidden --strip-cwd-prefix";
     defaultOptions = [
       # (The terminal's sixteen, the palette's — its own 256-colour scheme
       # kept a dark selection in the Light look.)
@@ -95,10 +98,16 @@ programs.fzf = {
       "--pointer=  "
       "--preview-window=right:65%:wrap:border-left"
     ];
-    fileWidgetOptions = [
-      "--preview 'bat --color=always --style=plain,numbers --line-range=:500 {}'"
-    ];
-  };
+  }
+  # (Ctrl+T's files: home-manager 26.11 moved these under `fileWidget`; the
+  # same values in each release's own spelling.)
+  // (if options.programs.fzf ? fileWidget then {
+    fileWidget.command = fzfFiles;
+    fileWidget.options = fzfFilesPreview;
+  } else {
+    fileWidgetCommand = fzfFiles;
+    fileWidgetOptions = fzfFilesPreview;
+  });
 
 
   # bat (cat, man, the fzf preview) in the terminal's own colours, which are
