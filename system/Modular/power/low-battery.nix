@@ -28,7 +28,8 @@
 # wake works on every PC (an RTC alarm, CLOCK_BOOTTIME_ALARM), S3 or s2idle.
 # WAIT is 20 minutes: 7 % of a small battery (35 Wh) is 2.5 Wh, an hour of a
 # bad s2idle (2–3 W); a hibernated machine loses nothing by going a little
-# early.
+# early. A LOW battery (8–12 %, 2026-12-06) wakes after an hour: two hours of
+# that bad sleep (5 % an hour) would empty 8 % before the 2 h guard came.
 #
 # EVERY SLEEP IS GUARDED (Max, 2026-12-05, after a second lost session — a
 # USB-C hub that read "online" while the battery ran flat: "IT HAVE TO BE
@@ -52,6 +53,8 @@
 let
   low = 7;        # percent: the dock's sleep, Standard's "nearly empty"
   wait = 1200;    # seconds asleep, nearly empty, before the wake that hibernates
+  mid = 12;       # percent: a low battery…
+  midWait = 3600; # …wakes after an hour: a bad sleep (5 %/h) leaves 12 % at 7 % and 8 % at 3 %
   long = 7200;    # seconds asleep before any other sleep hibernates (the lid's 2 h)
   early = 30;     # back this much before the wake-up = a person, not the alarm
   tries = 10;     # a hibernate refused is asked again this many times…
@@ -144,19 +147,18 @@ let
         return 1
       }
 
-      # Every battery of the machine at or under ${toString low} % (one we cannot
-      # read: not low — never a wake-up on a guess).
-      nearly_empty() {
-        local ps cap found=no
-        for ps in /sys/class/power_supply/*; do
-          [ "$(cat "$ps/type" 2>/dev/null)" = Battery ] || continue
-          [ "$(cat "$ps/scope" 2>/dev/null)" = Device ] && continue
-          cap=$(cat "$ps/capacity" 2>/dev/null) || return 1
-          case "$cap" in ""|*[!0-9]*) return 1 ;; esac
-          [ "$cap" -le ${toString low} ] || return 1
-          found=yes
+      # The machine's charge in percent: its batteries' average (two batteries
+      # drain one after the other; the average is what is left). Nothing when
+      # one cannot be read — never a wake-up on a guess.
+      level() {
+        local ps cap sum=0 n=0
+        for ps in $(batteries); do
+          cap=$(cat "$ps/capacity" 2>/dev/null) || return 0
+          case "$cap" in ""|*[!0-9]*) return 0 ;; esac
+          sum=$(( sum + cap ))
+          n=$(( n + 1 ))
         done
-        [ "$found" = yes ]
+        if [ "$n" -gt 0 ]; then echo $(( sum / n )); fi
       }
 
       # The kernel offers a hibernate at all (not under lockdown, a resume
@@ -171,7 +173,7 @@ let
 
       disarm() {
         rm -f ${state}
-        systemctl stop golem-low-battery-wake.timer golem-sleep-guard.timer 2>/dev/null || true
+        systemctl stop golem-low-battery-wake.timer golem-low-battery-hour.timer golem-sleep-guard.timer 2>/dev/null || true
       }
 
       case "''${1:-}" in
@@ -182,11 +184,19 @@ let
             echo "golem-low-battery: this machine cannot hibernate — no wake-up"
             exit 0
           fi
-          if ! carried && nearly_empty; then
+          lv=$(level)
+          if ! carried && [ -n "$lv" ] && [ "$lv" -le ${toString low} ]; then
             disarm
             echo "$(( $(now) + ${toString wait} )) low" > ${state}
             systemctl restart golem-low-battery-wake.timer
-            echo "golem-low-battery: sleeping on a nearly empty battery — waking in ${toString wait} s to hibernate"
+            echo "golem-low-battery: sleeping on a nearly empty battery ($lv %) — waking in ${toString wait} s to hibernate"
+          elif ! carried && [ -n "$lv" ] && [ "$lv" -le ${toString mid} ]; then
+            # Two hours of a bad sleep (s2idle with a graphics card awake:
+            # 3 W, 5 % an hour) would empty a battery under ${toString mid} % first.
+            disarm
+            echo "$(( $(now) + ${toString midWait} )) low" > ${state}
+            systemctl restart golem-low-battery-hour.timer
+            echo "golem-low-battery: sleeping on a low battery ($lv %) — waking in ${toString midWait} s to hibernate"
           elif [ "''${2:-suspend}" = sth ]; then
             # systemd's suspend-then-hibernate keeps its own 2 h.
             disarm
@@ -320,6 +330,17 @@ in
         WakeSystem = true;
         AccuracySec = "1s";
         RemainAfterElapse = false;
+      };
+    };
+
+    systemd.timers.golem-low-battery-hour = {
+      description = "Wake a machine left asleep on a low battery";
+      timerConfig = {
+        OnActiveSec = midWait;
+        WakeSystem = true;
+        AccuracySec = "1s";
+        RemainAfterElapse = false;
+        Unit = "golem-low-battery-wake.service";
       };
     };
 
