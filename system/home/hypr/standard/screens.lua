@@ -11,8 +11,10 @@ local mainMod = require("standard.lib").mainMod
 -- A block's workspaces are bound to its screen by workspace rules (its first
 -- one is the screen's default), so a workspace opens on its own screen
 -- whatever screen asked for it. While a screen is gone, Hyprland shows its
--- workspaces on another one; they keep their ids, so they stay a block apart
--- and go back when it returns. The swipe walks one screen's block only
+-- workspaces on another one; they keep their ids, so they stay a block apart.
+-- Hyprland does NOT take them home when the screen returns (plugged in again,
+-- a lid opened): the dock does, each screen showing again the newest of its
+-- own desks it showed (waverunner's `monitors_desks_settle`, 2026-12-05). The swipe walks one screen's block only
 -- (gestures:workspace_swipe_bound, hyprland-workspace-swipe-screen.patch),
 -- and the overview and the dock read a screen's block from its default
 -- workspace rule.

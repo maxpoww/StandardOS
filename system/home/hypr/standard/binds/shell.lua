@@ -120,6 +120,19 @@ hl.bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd(ctl .. " focus-other"))
 -- screen last worked on; pressed again with nothing touched it goes on to the
 -- next one and wraps home; touching the screen commits it.
 hl.bind(mainMod .. " + grave", hl.dsp.exec_cmd(ctl .. " focus-screen"))
+-- …and the WINDOW to another screen (Windows' Win+Shift+arrows; Max,
+-- 2026-12-05: "estudia y construí todo"): it goes to the desk the screen that
+-- way shows, the keyboard and the pointer with it. With two screens either
+-- arrow goes to the other; Super+Shift+` goes round them.
+hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.exec_cmd(ctl .. " display send next"))
+hl.bind(mainMod .. " + SHIFT + Left", hl.dsp.exec_cmd(ctl .. " display send left"))
+hl.bind(mainMod .. " + SHIFT + Right", hl.dsp.exec_cmd(ctl .. " display send right"))
+hl.bind(mainMod .. " + SHIFT + Up", hl.dsp.exec_cmd(ctl .. " display send up"))
+hl.bind(mainMod .. " + SHIFT + Down", hl.dsp.exec_cmd(ctl .. " display send down"))
+-- THE DISPLAY KEY (a laptop's projector key, XF86Display): Controls →
+-- Monitors in its box; pressed again while it is up, the next way of the
+-- screens — only the main one, mirror, extend, only the other (Win+P's order).
+hl.bind("XF86Display", hl.dsp.exec_cmd(ctl .. " display switch"))
 hl.bind(mainMod .. " + R", function() hl.plugin.waveview.toggle() end) -- waveview 3x3 overview (digits 1-9 jump, Esc closes)
 
 -- The Mac's own keys for the same two places (every MacBook with the classic
