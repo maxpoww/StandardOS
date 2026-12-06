@@ -240,7 +240,7 @@ tells its owner when it cannot (audit, 2026-10-29):
   space drops under 5 GiB.
 - **The owner is told, and only then**:
   - "Golem has an update ready" when one has waited 2 days for a restart;
-  - "Standard could not update for N days" after 7 days without a run that
+  - "Golem could not update for N days" after 7 days without a run that
     worked, and a failure since. Each run marks when it worked or failed in
     `/var/lib/golem-notices/update-{ok,failed}`
     (`desktop/update-notice.nix`).

@@ -81,7 +81,7 @@ nix build --no-link "$G#checks.x86_64-linux.machine-layout"   # a machine compos
 nix build --no-link "$G#nixosConfigurations.golem.pkgs.golem-seam"
 ~/Golem/seam/selftest.sh                                      # Seam, headless (~10 min)
 nix build "$G#iso"                                            # the OLD live medium (fat profile) — not the installer
-( cd Installer/preinstall && nix flake update golem && nix build .#iso )   # THE installer ISO (its own flake;
+( cd Installer/preinstall && nix flake update standard && nix build .#iso )   # THE installer ISO (its own flake;
                                                               # `golem` is path:../../ — keep the tree small)
 ```
 

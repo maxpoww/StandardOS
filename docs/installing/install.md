@@ -78,7 +78,7 @@ never make a lab medium by accident. The lab door is section 6.
 | All firmware (`hardware.enableAllFirmware`) | the medium's system | Wi-Fi and GPUs work on the stick as they will once installed |
 | The tools | the PATH | `golem-setup`, `golem-setup-install`, `golem-install`, `golem-hw-detect`, `golem-hw-decide`, `golem-hw-evidence`, `golem-postinstall-questions` |
 
-The image is `result/iso/golem-installer.iso`, volume label `GOLEM_INST`,
+The image is `result/iso/golem-installer.iso`, volume label `STANDARD_INST`,
 host name `golem-installer`. It boots quietly, with no kernel text, on BIOS
 and on UEFI.
 
@@ -111,7 +111,7 @@ password is asked on the boot bar).
    itself (`path:../../`), but its own inputs are pinned again in
    `Installer/preinstall/flake.lock`, and that lock does not follow the root
    lock by itself. After any change to the root `flake.lock`, and before
-   every cut, run `nix flake update golem` in `Installer/preinstall` and
+   every cut, run `nix flake update standard` in `Installer/preinstall` and
    commit that lock too. A medium built from a stale lock ships old pinned
    inputs (an old dock, for example). Check that
    `jq -r '.nodes.waverunner.locked.rev' flake.lock` gives the same commit in
@@ -701,7 +701,7 @@ Failure classes the lab already paid for. Check these before a new theory:
 | A screen or a key | Each screen says what ENTER, ESC and F1 do. New key names go into `read_key` and never become filter text. Blocks keep a fixed height. Ctrl+C means what F1 means. |
 | A disk command in the engine | Through `run()`, so a rehearsal records it instead of running it. A phase marker carries a key (`##golem N/100 <key>`), never display text. |
 | A language for the screens | A full `S[xx:*]` block, a line in the invitation, and a check that the console font draws it. |
-| A dock fix (waverunner) | Commit and push in the launcher repo, bump the root lock, then `nix flake update golem` in `Installer/preinstall`. |
+| A dock fix (waverunner) | Commit and push in the launcher repo, bump the root lock, then `nix flake update standard` in `Installer/preinstall`. |
 
 Two rules hold for every change:
 
