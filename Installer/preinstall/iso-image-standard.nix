@@ -11,6 +11,10 @@
 #   3. grub.cfg: same two cuts (Options submenu, rEFInd row).
 # Everything else is byte-identical; re-vendor on a nixpkgs bump by
 # re-copying and replaying these cuts.
+# Checked against nixos-26.11 (dd3cfca, 2026-12-05): upstream's only changes
+# are the systemd-only initrd (here `initrdIsSystemd`, true from 26.11) and
+# GRUB's `gfxterm_menu` module dropped (here kept only before 26.11). So this
+# one copy serves both releases.
 #
 # This module creates a bootable ISO image containing the given NixOS
 # configuration.  The derivation for the ISO image will be placed in
@@ -375,7 +379,7 @@ let
           "gfxmenu"
           "gfxterm"
           "gfxterm_background"
-          "gfxterm_menu"
+          ${lib.optionalString (lib.versionOlder lib.trivial.release "26.11") "\"gfxterm_menu\""}
           "test"
           "loadenv"
           "all_video"
