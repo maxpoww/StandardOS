@@ -1,0 +1,95 @@
+diff --git a/src/backend/drm/impl/Atomic.cpp b/src/backend/drm/impl/Atomic.cpp
+index 1305b3c..a268e1f 100644
+--- a/src/backend/drm/impl/Atomic.cpp
++++ b/src/backend/drm/impl/Atomic.cpp
+@@ -6,6 +6,11 @@
+ #include <xf86drmMode.h>
+ #include <sys/mman.h>
+ #include <sstream>
++#include <algorithm>
++#include <cerrno>
++#include <chrono>
++#include <thread>
++#include <unordered_map>
+ #include "Shared.hpp"
+ #include "aquamarine/output/Output.hpp"
+ 
+@@ -236,6 +241,42 @@ void Aquamarine::CDRMAtomicRequest::addConnectorCursor(Hyprutils::Memory::CShare
+         planeProps(connector->crtc->cursor, nullptr, 0, {});
+ }
+ 
++// GOLEM-BUSY-RETRY-BEGIN
++// Golem (aquamarine-busy-retry): a page flip the kernel answers "busy" is sent
++// again a moment later, the same request, its GPU fence kept. With i915's
++// joined pipes (one screen on two pipes: 4K above 120 Hz on Raptor Lake) the
++// second pipe's planes ride on a placeholder commit that the kernel's commit
++// worker marks done only once it has woken up after the flip; a frame sent in
++// that gap is refused (EBUSY) though the flip it waited for is over. The TCL
++// at 165 Hz: 10 634 refusals in a day, none at 120 Hz. Hyprland's own fallback
++// sent each one again at once WITHOUT its fence: shown, but on implicit sync,
++// and an error in the log for every one. The wait is short (the gap closed
++// within the time of one more try every time) and bounded: GOLEM_BUSY_BUDGET,
++// and a screen still busy after it is not waited for again for a second, so a
++// screen that stays busy for another reason never stalls the desktop.
++static constexpr auto GOLEM_BUSY_BUDGET = std::chrono::microseconds(2000);
++static constexpr auto GOLEM_BUSY_CALM   = std::chrono::seconds(1);
++
++static int golemCommitErrno(int ret) {
++    return ret == 0 ? 0 : (ret == -1 ? errno : -ret);
++}
++
++// `attempt()` = one more try, returning the result's errno (0 = committed).
++// Starts after a first try that returned `err`; returns the last errno, with
++// the number of tries and the time spent.
++template <typename F>
++static int golemRetryBusy(F&& attempt, int err, std::chrono::steady_clock::time_point start, int& tries, std::chrono::microseconds budget) {
++    auto nap = std::chrono::microseconds(50);
++    while (err == EBUSY && std::chrono::steady_clock::now() - start < budget) {
++        std::this_thread::sleep_for(nap);
++        nap = std::min(nap * 2, std::chrono::microseconds(250));
++        err = attempt();
++        tries++;
++    }
++    return err;
++}
++// GOLEM-BUSY-RETRY-END
++
+ bool Aquamarine::CDRMAtomicRequest::commit(uint32_t flagssss) {
+     static auto flagsToStr = [](uint32_t flags) {
+         std::ostringstream result;
+@@ -259,9 +300,33 @@ bool Aquamarine::CDRMAtomicRequest::commit(uint32_t flagssss) {
+         return false;
+     }
+ 
+-    if (auto ret = drmModeAtomicCommit(backend->gpu->fd, req, flagssss, conn ? &conn->pendingPageFlip : nullptr); ret) {
++    void* const USERDATA = conn ? &conn->pendingPageFlip : nullptr;
++    int         err      = golemCommitErrno(drmModeAtomicCommit(backend->gpu->fd, req, flagssss, USERDATA));
++    std::string retried;
++
++    if (err == EBUSY && (flagssss & DRM_MODE_ATOMIC_NONBLOCK) && !(flagssss & DRM_MODE_ATOMIC_TEST_ONLY)) {
++        // (Golem aquamarine-busy-retry: see golemRetryBusy.)
++        static std::unordered_map<uint32_t, std::chrono::steady_clock::time_point> calmUntil;
++        const uint32_t KEY   = conn ? conn->id : 0;
++        const auto     START = std::chrono::steady_clock::now();
++        const auto     CALM  = calmUntil.find(KEY);
++        if (CALM == calmUntil.end() || START >= CALM->second) {
++            int tries = 1;
++            err       = golemRetryBusy([&] { return golemCommitErrno(drmModeAtomicCommit(backend->gpu->fd, req, flagssss, USERDATA)); }, err, START, tries, GOLEM_BUSY_BUDGET);
++            const auto US = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - START).count();
++            if (err == 0)
++                backend->log(AQ_LOG_DEBUG, std::format("atomic drm request: {} was busy, committed on try {} after {} us", conn ? conn->szName : "?", tries, US));
++            else {
++                if (err == EBUSY)
++                    calmUntil[KEY] = std::chrono::steady_clock::now() + GOLEM_BUSY_CALM;
++                retried = std::format(" (after {} tries in {} us)", tries, US);
++            }
++        }
++    }
++
++    if (err) {
+         backend->log((flagssss & DRM_MODE_ATOMIC_TEST_ONLY) ? AQ_LOG_DEBUG : AQ_LOG_ERROR,
+-                     std::format("atomic drm request: failed to commit: {}, flags: {}", strerror(ret == -1 ? errno : -ret), flagsToStr(flagssss)));
++                     std::format("atomic drm request: failed to commit on {}: {}{}, flags: {}", conn ? conn->szName : "?", strerror(err), retried, flagsToStr(flagssss)));
+         return false;
+     }
+ 

@@ -295,13 +295,19 @@
 # Hyprland bump rejects a patch, the build fails loudly and the running system
 # is untouched: rebase the hunks.
 final: prev: {
-  # The display backend Hyprland is built on. One patch, taken from Omarchy's
-  # aquamarine: a screen whose connector reported no modes at first (behind a
-  # dock, waking from deep sleep) and reports them on a later hotplug is
-  # connected again, instead of staying black until it is unplugged.
+  # The display backend Hyprland is built on.
+  #   reconnect-gained-modes  (from Omarchy's aquamarine) a screen whose connector
+  #                         reported no modes at first (behind a dock, waking from
+  #                         deep sleep) and reports them on a later hotplug is
+  #                         connected again, instead of staying black until unplugged.
+  #   busy-retry            a frame the kernel refuses as "busy" is sent again a
+  #                         moment later with its GPU fence (i915 joined pipes: the
+  #                         TCL at 4K 165 Hz, 10 634 refusals a day); 2 ms at most,
+  #                         then no waiting on that screen for a second.
   aquamarine = prev.aquamarine.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
       ./aquamarine-patches/aquamarine-reconnect-gained-modes.patch
+      ./aquamarine-patches/aquamarine-busy-retry.patch
     ];
   });
 
