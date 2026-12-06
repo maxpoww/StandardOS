@@ -160,7 +160,10 @@ hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(ctl .. " stage-toggle"))
 
 -- STAGE mode's keymap. While the stage owns the screen nothing should launch,
 -- close, tile or move anything — so the daemon switches to this submap, in
--- which the ONLY binds are the way out. Everything else simply isn't bound, and
+-- which the ONLY binds are the way out. Only with ONE screen on: a submap is
+-- the whole keyboard's, and the stage is one screen's (Max, 2026-12-05), so with
+-- several the keys stay everyone's and Super+[1-9] asks the plugin which screen
+-- is staged (standard/screens.lua). Everything else simply isn't bound, and
 -- ordinary typing still reaches the staged window (a submap changes binds, not
 -- input). The control keys stay live through `submap_universal = true`.
 --

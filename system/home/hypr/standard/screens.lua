@@ -1,161 +1,30 @@
-local mainMod = require("standard.lib").mainMod
+local G = require("standard.lib")
+local mainMod, ctl = G.mainMod, G.ctl
 
----- SCREENS: EACH ITS OWN WORKSPACES ----
--- Every screen has its own 18 workspaces (the overview's 3x3, two pages), as a
--- block of ids: block k is workspaces 100k+1 .. 100k+18. The laptop's own
--- panel keeps 1..18; each other screen takes the next free block the first
--- time it is plugged in, and keeps it: the blocks are remembered by the
--- screen's description in ~/.local/state/golem/screens ("<block><TAB><screen>"
--- per line), so a TV plugged back in finds its own workspaces again (Max,
--- 2026-11-07: "deberiamos definir los WSs para cada pantalla").
--- A block's workspaces are bound to its screen by workspace rules (its first
--- one is the screen's default), so a workspace opens on its own screen
--- whatever screen asked for it. While a screen is gone, Hyprland shows its
--- workspaces on another one; they keep their ids, so they stay a block apart.
--- Hyprland does NOT take them home when the screen returns (plugged in again,
--- a lid opened): the dock does, each screen showing again the newest of its
--- own desks it showed (waverunner's `monitors_desks_settle`, 2026-12-05). The swipe walks one screen's block only
--- (gestures:workspace_swipe_bound, hyprland-workspace-swipe-screen.patch),
--- and the overview and the dock read a screen's block from its default
--- workspace rule.
-local SCREEN_STRIDE = 100
-local SCREEN_SPAN   = 18
-local screensPath   = (os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/golem/screens"
-local screenBlocks  = {} -- monitor selector ("desc:…", or the output name) → block
+---- SCREENS: ONE GRID OF DESKS FOR EVERY SCREEN ----
+-- The desks are ONE grid, whatever screen shows them (Max, 2026-12-05: "es mas
+-- fluido si no hay paginas por monitor, sino todas en la misma pagina y que se
+-- vayan apilando en nuevas paginas (hacia abajo) sin importar la pantalla").
+-- Desks 1..9 are the overview's first page, 10..18 its second, and so on down;
+-- a page appears below when the last one fills (waveview >= 2.46).
+--
+-- So no desk belongs to a screen: there are no workspace rules binding desks
+-- to screens. Each screen shows one desk of the grid, any one (the overview
+-- brings a desk to the screen you pick it from; a desk another screen was
+-- showing sends that screen one desk further). A screen plugged in shows the
+-- first free desk (Hyprland's own choice when no rule names one); a screen
+-- unplugged leaves its desks in the grid as they are, on the screens still
+-- there (no desk is any screen's own, so the dock's settle after a plug or a
+-- lid, `monitors_desks_settle`, has nothing to take home).
+--
+-- Until 2026-12-05 every screen had its own block of 18 (block k = desks
+-- 100k+1 .. 100k+18, remembered in ~/.local/state/golem/screens). The desks
+-- such a block still holds are moved into the grid's first free desks once,
+-- below.
+local PAGE   = 9   -- desks on one page of the overview's grid
+local LEGACY = 100 -- the first id the old per-screen blocks used beyond the laptop's
 
--- The selector a rule names the screen by: its description (make, model,
--- serial: the same TV on another port is the same screen), or its output
--- name when it has none (a virtual screen).
-local function screenKey(m)
-    if m.description and m.description ~= "" then
-        return "desc:" .. m.description
-    end
-    return m.name
-end
-
-local function isPanel(m)
-    return m.name:match("^eDP") or m.name:match("^LVDS") or m.name:match("^DSI")
-end
-
-local function bindScreen(key, b)
-    for i = 1, SCREEN_SPAN do
-        hl.workspace_rule({ workspace = tostring(SCREEN_STRIDE * b + i), monitor = key, default = (i == 1) })
-    end
-end
-
-do
-    local file = io.open(screensPath, "r")
-    if file then
-        for line in file:lines() do
-            local b, key = line:match("^(%d+)\t(.+)$")
-            if b then
-                screenBlocks[key] = tonumber(b)
-            end
-        end
-        file:close()
-    end
-    for key, b in pairs(screenBlocks) do
-        bindScreen(key, b)
-    end
-end
-
-local function saveScreens()
-    os.execute("mkdir -p '" .. screensPath:gsub("/[^/]*$", "") .. "'")
-    local tmp = screensPath .. ".tmp"
-    local file = io.open(tmp, "w")
-    if not file then
-        return
-    end
-    for key, b in pairs(screenBlocks) do
-        file:write(b, "\t", key, "\n")
-    end
-    file:close()
-    os.rename(tmp, screensPath)
-end
-
--- The block of screen `m`, given one the first time it is seen: the lowest
--- free one, except that block 0 waits for the laptop's own panel while that
--- panel is connected and still without one.
-local function screenBlock(m)
-    -- Hyprland's stand-in while no screen is there is no screen: no block
-    if m.name == "FALLBACK" then
-        return 0
-    end
-    local key = screenKey(m)
-    if screenBlocks[key] then
-        return screenBlocks[key]
-    end
-    local used = {}
-    for _, b in pairs(screenBlocks) do
-        used[b] = true
-    end
-    if not isPanel(m) then
-        for _, other in ipairs(hl.get_monitors() or {}) do
-            if isPanel(other) and not screenBlocks[screenKey(other)] then
-                used[0] = true
-            end
-        end
-    end
-    local b = 0
-    while used[b] do
-        b = b + 1
-    end
-    screenBlocks[key] = b
-    saveScreens()
-    bindScreen(key, b)
-    return b
-end
-
-local function inBlock(id, b)
-    return id and id > SCREEN_STRIDE * b and id <= SCREEN_STRIDE * b + SCREEN_SPAN
-end
-
--- A screen seen for the first time came up on whatever workspace was free
--- (its rules did not exist yet): it shows the first of its own instead, and
--- the keyboard stays on the screen it was on.
-local function settleScreen(m)
-    if m.name == "FALLBACK" then
-        return
-    end
-    local b = screenBlock(m)
-    local ws = m.active_workspace
-    if ws and not inBlock(ws.id, b) then
-        local here = hl.get_active_monitor()
-        hl.dispatch(hl.dsp.focus({ workspace = SCREEN_STRIDE * b + 1 }))
-        if here and here.name ~= m.name then
-            hl.dispatch(hl.dsp.focus({ monitor = here.name }))
-        end
-    end
-end
-
--- Panel first, so it takes block 0 on a first start with a TV attached.
-do
-    local now = hl.get_monitors() or {}
-    table.sort(now, function(a, c) return (isPanel(a) and 0 or 1) < (isPanel(c) and 0 or 1) end)
-    for _, m in ipairs(now) do
-        screenBlock(m)
-    end
-end
-hl.on("monitor.added", settleScreen)
-
--- SHARED DESKS (Max, 2026-11-12): a screen can show any desk, its own or
--- another screen's (the overview brings a desk to the screen you pick it
--- from; waveview >= 2.31). "Here" is then the PAGE of the desk on show: the
--- block that desk belongs to, whatever screen you are on.
--- Super+[0-9] BRINGS desk 1..10 of that page to the screen you are on (a desk
--- another screen was showing sends that screen one desk further), Super+Shift
--- sends the window there.
-local function hereBase()
-    local m = hl.get_active_monitor()
-    if not m then
-        return 0
-    end
-    local ws = m.active_workspace
-    if ws and ws.id and ws.id >= 1 then
-        return math.floor((ws.id - 1) / SCREEN_STRIDE) * SCREEN_STRIDE
-    end
-    return SCREEN_STRIDE * screenBlock(m)
-end
+-- Desk `id` brought to the screen the keyboard is on (see Super+[0-9] below).
 local function bringDesk(id)
     -- (the plugin not loaded: the plain switch, which goes to the desk where it is)
     if hl.plugin and hl.plugin.waveview and hl.plugin.waveview.bring then
@@ -164,10 +33,108 @@ local function bringDesk(id)
         hl.dispatch(hl.dsp.focus({ workspace = id }))
     end
 end
+
+-- The windows of the old blocks' desks, into the grid's first free desks: each
+-- old desk becomes one new desk ON THE SAME SCREEN, and a screen that was
+-- showing it shows the new one. The keyboard stays on the screen it was on.
+-- Nothing to do once they are in (every reload after the first finds no such
+-- desk). A window moved to a desk that does not exist yet makes it on the
+-- screen with the keyboard, so that screen is focused first.
+local function foldLegacyDesks()
+    local workspaces = hl.get_workspaces and hl.get_workspaces() or {}
+    local windows    = hl.get_windows and hl.get_windows() or {}
+    if type(workspaces) ~= "table" or type(windows) ~= "table" then
+        return
+    end
+    -- (Hyprland's workspaces and windows are its own objects, not tables:
+    -- read their fields, never test their type.)
+    local taken, legacy = {}, {}
+    for _, ws in ipairs(workspaces) do
+        local id = ws.id
+        if type(id) == "number" and not ws.special then
+            if id > LEGACY then
+                local mon = ws.monitor
+                legacy[#legacy + 1] = { id = id, monitor = mon and mon.name }
+            elseif id >= 1 then
+                taken[id] = true
+            end
+        end
+    end
+    if #legacy == 0 then
+        return
+    end
+    table.sort(legacy, function(a, b) return a.id < b.id end)
+    local shownOn = {}
+    for _, m in ipairs(hl.get_monitors() or {}) do
+        if m.active_workspace and m.active_workspace.id then
+            shownOn[m.active_workspace.id] = m.name
+        end
+    end
+    local here = hl.get_active_monitor()
+    local nextFree = 1
+    for _, old in ipairs(legacy) do
+        while taken[nextFree] do
+            nextFree = nextFree + 1
+        end
+        local new = nextFree
+        local screen = shownOn[old.id] or old.monitor
+        if screen then
+            hl.dispatch(hl.dsp.focus({ monitor = screen }))
+        end
+        local moved = false
+        for _, w in ipairs(windows) do
+            local wws = w.workspace
+            if wws and wws.id == old.id then
+                hl.dispatch(hl.dsp.window.move({ workspace = new, follow = false, window = w }))
+                moved = true
+            end
+        end
+        if moved or shownOn[old.id] then
+            taken[new] = true
+            if shownOn[old.id] then
+                hl.dispatch(hl.dsp.focus({ workspace = new }))
+            end
+        end
+    end
+    if here then
+        hl.dispatch(hl.dsp.focus({ monitor = here.name }))
+    end
+end
+-- A beat after the configuration is in: the old blocks' rules are gone by
+-- then, so nothing sends a moved window's desk back to a screen.
+hl.timer(foldLegacyDesks, { timeout = 500, type = "oneshot" })
+
+-- Super+[0-9] BRINGS desk 1..10 of the page you are on to the screen you are
+-- on (a desk another screen was showing sends that screen one desk further);
+-- Super+Shift sends the window there. "The page you are on" is the page of the
+-- desk on show: desks 1..9 → 0, 10..18 → 9, and so on (key 0 is the next
+-- page's first desk).
+local function pageBase()
+    local m = hl.get_active_monitor()
+    local ws = m and m.active_workspace
+    if ws and ws.id and ws.id >= 1 then
+        return math.floor((ws.id - 1) / PAGE) * PAGE
+    end
+    return 0
+end
+-- STAGE mode is ONE screen's (Max, 2026-12-05): with several screens on, the
+-- keyboard is not put in the stage's keymap (standard/binds/shell.lua), so on
+-- the stage's screen these same keys pick the deck's N-th, as the keymap's do,
+-- and on every other screen they go on bringing desks.
+local function stagedHere()
+    local wv = hl.plugin and hl.plugin.waveview
+    return wv and wv.staged_here and wv.staged_here() == true
+end
 for i = 1, 10 do
     local key = i % 10 -- 10 maps to key 0
-    hl.bind(mainMod .. " + " .. key,         function() bringDesk(hereBase() + i) end)
-    hl.bind(mainMod .. " + SHIFT + " .. key, function() hl.dispatch(hl.dsp.window.move({ workspace = hereBase() + i })) end)
+    hl.bind(mainMod .. " + " .. key, function()
+        if i <= 9 and stagedHere() then
+            hl.dispatch(hl.dsp.exec_cmd(ctl .. " stage-pick " .. i))
+        else
+            bringDesk(pageBase() + i)
+        end
+    end)
+    hl.bind(mainMod .. " + SHIFT + " .. key, function() hl.dispatch(hl.dsp.window.move({ workspace = pageBase() + i })) end)
 end
 
 -- Example special workspace (scratchpad)
