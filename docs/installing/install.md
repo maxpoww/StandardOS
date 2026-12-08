@@ -82,8 +82,10 @@ The image is `result/iso/golem-installer.iso`, volume label `STANDARD_INST`,
 host name `golem-installer`. It boots quietly, with no kernel text, on BIOS
 and on UEFI.
 
-Not an installer: `nix build .#iso` at the repo root builds the old live
-medium (`hosts/iso.nix`, the all-in-one profile). It installs nothing.
+Not an installer: `nix build .#old-live-medium` at the repo root builds the
+old live medium (`hosts/iso.nix`, the all-in-one profile). It installs
+nothing. (At the repo root there is no `.#iso` any more: it was this medium's
+name until 08-Dec-2026, and the installer's is `Installer/preinstall`'s.)
 
 ### The baked matrix
 

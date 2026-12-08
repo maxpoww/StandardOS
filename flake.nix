@@ -16,8 +16,10 @@
   #   nixosConfigurations.golem      Max's machine (Slim Pro 9i, nvidia prime)
   #   nixosConfigurations.standard-vm   hardware-free test system:
   #                                  nixos-rebuild build-vm --flake .#standard-vm
-  #   nixosConfigurations.standard-iso  the live medium (S9):
-  #                                  nix build .#iso → result/iso/golem-*.iso
+  #   nixosConfigurations.standard-iso  the OLD live medium (S9), not the installer:
+  #                                  nix build .#old-live-medium → result/iso/golem-*.iso
+  #                                  (THE installer ISO is Installer/preinstall's own
+  #                                  flake: cd Installer/preinstall && nix build .#iso)
   #
   # The flake IS the distribution: everything a Standard machine needs — the
   # compositor, waverunner (dock/launcher/OPTIONS), options-notify,
@@ -451,8 +453,12 @@
           ];
         };
 
-        # The Arc-1 deliverable: one command, one bootable Standard.
-        iso = self.nixosConfigurations.standard-iso.config.system.build.isoImage;
+        # The Arc-1 deliverable (September): one command, one bootable
+        # Standard — the old live medium. It installs nothing. It was called
+        # `iso` until 2026-12-08, the same word as the installer's own output
+        # (Installer/preinstall: `nix build .#iso`), and a `nix build .#iso`
+        # typed one folder too high cut the wrong image without a word.
+        old-live-medium = self.nixosConfigurations.standard-iso.config.system.build.isoImage;
       };
 
       # The machine's folder as the installer writes it (/etc/nixos):

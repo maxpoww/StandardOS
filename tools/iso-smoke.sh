@@ -147,7 +147,7 @@ echo "── static checks passed ──"
 
 echo "── boot check (qemu) ──"
 
-ISO="$(nix build --no-link --print-out-paths .#iso 2>/dev/null)/iso/golem.iso"
+ISO="$(nix build --no-link --print-out-paths .#old-live-medium 2>/dev/null)/iso/golem.iso"
 [ -f "$ISO" ] || fail "ISO build failed"
 QEMU="$(tool nixpkgs#qemu_kvm qemu-system-x86_64)"
 XORRISO="$(tool nixpkgs#xorriso xorriso)"

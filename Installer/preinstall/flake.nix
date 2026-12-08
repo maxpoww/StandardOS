@@ -1,7 +1,7 @@
 {
   # The installer medium, minimal cut: a console-only NixOS that boots to a
   # terminal and nothing else. This is the SECOND Standard ISO — the first
-  # (../../hosts/iso.nix, `nix build ../..#iso`) is the full live session;
+  # (../../hosts/iso.nix, `nix build ../..#old-live-medium`) is the full live session;
   # this one is the seed the guided installer will grow in (Max,
   # 2026-09-03: "for now a terminal. simple, minimal").
   #
