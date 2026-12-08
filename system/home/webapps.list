@@ -91,3 +91,17 @@ Asana          | https://app.asana.com         | webapp-asana
 MEGA           | https://mega.nz               | mega
 Element        | https://app.element.io        | element
 Clockify       | https://app.clockify.me       | clockify
+
+# --- what the Modules page offers as web programs (2026-12-08) ---
+# A web program of a module installs only if its address is here; without it
+# the dock does not show its switch. These are the ones whose icon the icon
+# theme (or a bundled one) already has.
+Microsoft 365  | https://www.office.com        | microsoft-365
+Excalidraw     | https://excalidraw.com        | excalidraw
+YouTube Studio | https://studio.youtube.com    | youtube
+Twitch Dashboard | https://dashboard.twitch.tv | webapp-twitch
+Lightroom      | https://lightroom.adobe.com   | AdobeLightroom
+Photoshop      | https://photoshop.adobe.com   | photoshop
+Scratch        | https://scratch.mit.edu       | scratch
+Amazon Seller Central | https://sellercentral.amazon.com | amazon
+MATLAB Online  | https://matlab.mathworks.com  | matlab
