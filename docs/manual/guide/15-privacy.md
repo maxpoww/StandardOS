@@ -51,7 +51,7 @@ The boot menu has a password of its own, made at installation. You never need it
 
 ## Apps and your camera and microphone
 
-**Controls → Privacy** shows what is using your microphone or camera right now, and mutes the microphone with one click. Voice-to-text, dictation, the dictionary and the translator all work on your computer: nothing you say or write is sent anywhere.
+**Controls → Privacy** shows what is using your microphone or camera right now, and mutes the microphone with one click. Voice-to-text, dictation, the dictionary and the translator all work on your computer: nothing you say or write is sent anywhere. While two outputs play at once, StandardOS itself listens for a few seconds now and then to hear whether they play in step ([Two outputs at once](#guide-controls--two-outputs-at-once)): it compares, keeps nothing and sends nothing, never listens with the microphone muted, and is not listed there as an app.
 
 ## The browser
 
