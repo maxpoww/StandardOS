@@ -1,35 +1,35 @@
 {
-  "version": "160.0",
-  "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/en-US/firefox-160.0.tar.xz",
-  "sha256": "fde774e9757c8878534c05ec210db592bf6a1b244c57941ffb2e364c04f35fcd",
+  "version": "162.0",
+  "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/en-US/firefox-162.0.tar.xz",
+  "sha256": "3cd015b2a42a2ae679680bfc711c3fcc1e18efc76c0c1a91e3a020b5a1747c03",
   "langpacks": {
     "es-ES": {
-      "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/xpi/es-ES.xpi",
-      "sha256": "e4fda5ddacafbaead9f1d75659e4cc25112ce032887a38b85383403290f72862"
+      "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/xpi/es-ES.xpi",
+      "sha256": "c713fe1fae6eefb610f4b56ef89ee6c4e68342f2bca8f657231b986d03fae83d"
     },
     "es-MX": {
-      "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/xpi/es-MX.xpi",
-      "sha256": "3819b3874038b85cfb7168978a19909aa3a265345a7c6368d60cbca320eaa888"
+      "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/xpi/es-MX.xpi",
+      "sha256": "8c99b3e2cc85791628bed1d2c4629b326362f676ea4201b25ebf53063b8b9ada"
     },
     "fr": {
-      "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/xpi/fr.xpi",
-      "sha256": "4caa2a51b9c3826b65c5b4e7fc6915184e1ac5c7c467f95715e96515a17441e6"
+      "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/xpi/fr.xpi",
+      "sha256": "799313a99c29d926e62d09f87be2d58e11a7881e688fe5abf40ae8622c0d3e06"
     },
     "de": {
-      "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/xpi/de.xpi",
-      "sha256": "3cf758715b0388c2824d01305635acad5d3ead384b0e05989b2e634adfe430c7"
+      "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/xpi/de.xpi",
+      "sha256": "cf640827f1a3bb57a209d7672f8046f225659a6aeb2a64b92637b796f76ff0fc"
     },
     "it": {
-      "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/xpi/it.xpi",
-      "sha256": "1f0c0335956542c31dcb1ef95929d7ead40ff9f4953d7ee6fb63cb1442a4a84e"
+      "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/xpi/it.xpi",
+      "sha256": "19dfa1eab86f27c8199bd65d38b26299530e4d4d1827e69f4c81c02d6b825027"
     },
     "pt-BR": {
-      "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/xpi/pt-BR.xpi",
-      "sha256": "4f3409c886e7ce9f13a85ec0f08e2146c50ef6350bc7f4c44ae41922427b45ee"
+      "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/xpi/pt-BR.xpi",
+      "sha256": "1f60429fb5e376f148aca31fffb38645c9e83925dc6f54f40f60069241ec0d23"
     },
     "pt-PT": {
-      "url": "https://archive.mozilla.org/pub/firefox/releases/160.0/linux-x86_64/xpi/pt-PT.xpi",
-      "sha256": "f7198c5060184b5ed2cc3f40bbe1904510f74380fafb9384df70642306192624"
+      "url": "https://archive.mozilla.org/pub/firefox/releases/162.0/linux-x86_64/xpi/pt-PT.xpi",
+      "sha256": "531f5617c08e412d8f6192d35315109c767e3547f58ff66ef93830d17398c5d8"
     }
   }
 }
