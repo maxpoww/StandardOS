@@ -74,7 +74,7 @@ let
         (ex "self-rebuild loop: flakeAttr standard-minimal" (c.standard.flakeAttr == "standard-minimal"))
         (ex "self-rebuild loop: flakeDir set" (c.standard.flakeDir != null))
         (ex "bash is the owner's shell (#108: plain bash, not zsh)" (lib.hasPrefix "bash" (c.users.users.${c.standard.owner}.shell.pname or "")))
-        (ex "sshd on, key-only" (c.services.openssh.enable && !c.services.openssh.settings.PasswordAuthentication))
+        (ex "no SSH on an install: nothing listens unless the machine asks (2026-12-08); whoever turns it on gets it key-only" (!c.services.openssh.enable && !c.services.sshguard.enable && !c.services.openssh.settings.PasswordAuthentication && !c.services.openssh.settings.KbdInteractiveAuthentication))
         (ex "NO nvidia driver anywhere" (!lib.elem "nvidia" c.services.xserver.videoDrivers))
         (ex "MINIMAL: no hyprland" (!c.programs.hyprland.enable))
         (ex "MINIMAL: no greetd" (!c.services.greetd.enable))
@@ -204,6 +204,7 @@ let
       extra = [ { standard.lab.door = true; } ];
       expect = c: [
         (ex "lab door: the dev box's key reaches root and the owner" (lib.any (lib.hasSuffix " dev-lab") c.users.users.root.openssh.authorizedKeys.keys && lib.any (lib.hasSuffix " dev-lab") c.users.users.${c.standard.owner}.openssh.authorizedKeys.keys))
+        (ex "lab door: SSH is on, key-only, with its guard" (c.services.openssh.enable && !c.services.openssh.settings.PasswordAuthentication && c.services.sshguard.enable && c.systemd.timers.sshguard.wantedBy == [ "timers.target" ]))
         (ex "lab door: joins the lab Wi-Fi on its own" (c.networking.networkmanager.ensureProfiles.profiles ? golem-lab))
         (ex "lab door: wave 0, the lab meets every version first" (c.standard.update.wave == 0))
         (ex "lab door: the system says so (/etc/golem/lab-door, what golem-install reads)" (c.environment.etc ? "golem/lab-door"))

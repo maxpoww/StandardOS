@@ -44,6 +44,9 @@ in
     # The lab meets every new version first (wave 0, updates/client.nix);
     # installs spread over the week.
     standard.update.wave = lib.mkDefault 0;
+    # The door itself. An install has no sshd (base/ssh.nix, 2026-12-08): the
+    # lab's machines are the ones that open it, key-only as that file says.
+    services.openssh.enable = true;
     users.users.${config.standard.owner}.openssh.authorizedKeys.keys = devKeys;
     users.users.root.openssh.authorizedKeys.keys = devKeys;
     # The lab's machines keep their real Wi-Fi address (base/network.nix gives

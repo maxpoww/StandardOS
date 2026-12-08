@@ -30,12 +30,14 @@ The `.list` files are read by the build as text, one name per line, each one loo
 
 - The firewall is on. Open by default: mDNS (UDP 5353), so network printers and scanners are found. App ports are opened only by the module that installs the app (KDE Connect, LocalSend). Sharing your connection opens DNS and DHCP only where it is shared: on wireless interfaces for the hotspot, on the Bluetooth link for Bluetooth sharing.
 - Wi-Fi uses a private address per network (`wifi.macAddress = "stable"`): the same on each return to a network, different from one network to the next.
-- **SSH** runs on every install with password and keyboard-interactive login off, and **no authorized key**, so nobody can log in; `sshguard` blocks addresses that keep trying. Port 22 is open in the firewall. To close it, or to turn SSH off, add to `configuration.nix`:
+- **SSH** is off: nothing listens on port 22. To let yourself in from another computer, add to `configuration.nix`:
 
 ```nix
-services.openssh.openFirewall = false;   # keep SSH, closed to the network
-# services.openssh.enable = false;       # or no SSH at all
+services.openssh.enable = true;
+users.users."ana".openssh.authorizedKeys.keys = [ "ssh-ed25519 AAAA… ana@other-computer" ];   # your account, your key
 ```
+
+  Turned on, it takes keys only (password and keyboard-interactive login stay off), its port opens in the firewall, and `sshguard` blocks addresses that keep trying.
 
 ## The kernel
 

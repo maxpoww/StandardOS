@@ -94,6 +94,6 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 | `golem-power-key.service` | The power key → the top bar's power pills |
 | `golem-printers.service` | The default printer, and the list the desktop shows |
 | `golem-prochot.service`, `golem-gpu-floor.service` | Processor and graphics speed fixes for some laptops on the charger |
-| `sshguard.service` | Blocks addresses that keep failing to log in over SSH |
+| `sshguard.service` | Blocks addresses that keep failing to log in over SSH (only where SSH was turned on) |
 
 User services (`journalctl --user -u <unit>`): `waverunner` (the dock and the whole shell), `golem-update-notice`, `golem-rollback-notice`, `golem-return-notice` (the desktop came back on its own), `golem-disk-care` (daily: Bin items older than 30 days, stale build caches), `golem-disk-warn` (every 30 minutes: the disk is almost full), `golem-printer-notice`, `golem-home-heal`, `golem-bus-guard`, `golem-autobrightness`, `golem-caffeine`, `golem-user-dirs`, `golem-postinstall-ask`.

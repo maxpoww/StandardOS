@@ -16,23 +16,25 @@
 #   • no unprivileged-BPF / kexec lockdown — too easy to break a desktop tool
 #     with no attacker in this threat model.
 # What it DOES is the boring, high-value floor that breaks nothing.
-{ lib, ... }:
+{ config, lib, ... }:
 
 {
-  # Brute-force defence. SSH is already key-only (ssh.nix), so the lab door
-  # (key auth, never a failed password) is never counted and never banned;
-  # sshguard only sheds the internet's password-spray noise. Lighter than
-  # fail2ban (no python), which matters on the minimal.
-  services.sshguard.enable = true;
+  # Brute-force defence, where there is an SSH to defend: an install has none
+  # (ssh.nix, 2026-12-08), so it runs only on a machine that turned SSH on.
+  # SSH is key-only (ssh.nix), so the lab door (key auth, never a failed
+  # password) is never counted and never banned; sshguard only sheds the
+  # internet's password-spray noise. Lighter than fail2ban (no python), which
+  # matters on the minimal.
+  services.sshguard.enable = config.services.openssh.enable;
   # It follows the journal from this boot's start, and finding that in a month of
   # journal reads most of it: 97 MB and 1400 seeks of a spinning disk, just as the
   # desktop starts (ASUS, 2026-10-31). On a disk idle otherwise, a minute and a half in;
   # SSH is key-only, so nothing is at stake meanwhile.
-  systemd.services.sshguard = {
+  systemd.services.sshguard = lib.mkIf config.services.openssh.enable {
     wantedBy = lib.mkForce [ ];
     serviceConfig.IOSchedulingClass = "idle";
   };
-  systemd.timers.sshguard = {
+  systemd.timers.sshguard = lib.mkIf config.services.openssh.enable {
     wantedBy = [ "timers.target" ];
     timerConfig = { OnBootSec = "90s"; AccuracySec = "10s"; };
   };
