@@ -169,7 +169,9 @@ in
   image.baseName = lib.mkForce "standardos-installer";
   isoImage.volumeID = lib.mkForce "STANDARD_INST";
 
-  services.getty.greetingLine = lib.mkForce "<<< StandardOS installer — minimal cut >>>";
+  # The "Start" row's console: this computer, looked at before installing.
+  # (It said "minimal cut", the lab's name for this medium, until 2026-12-08.)
+  services.getty.greetingLine = lib.mkForce "<<< StandardOS: this computer, before installing >>>";
   # agetty expands \4 to the machine's IPv4 at prompt time. The helpLine
   # itself is set in audit.nix, which has the other half of what the
   # console needs to say.
@@ -252,6 +254,10 @@ in
   # leading label whitespace, so pad-spaces can't center anything).
   isoImage.prependToMenuLabel = "Start";
   isoImage.golemMenuIndent = 1;
+  # "Install" is the first row and the one the menu opens on; "Start" (this
+  # configuration: the console) is the second (Max, 2026-12-08: a person who
+  # presses Enter at the menu wants to install, and met a console instead).
+  isoImage.golemSpecialisationsFirst = true;
   isoImage.appendToMenuLabel = lib.mkForce "";
   system.nixos.distroName = lib.mkForce "";
   system.nixos.label = lib.mkForce "";

@@ -9,6 +9,9 @@
 #      rotate/serial) is gone — entries come only from the config + its
 #      specialisations.
 #   3. grub.cfg: same two cuts (Options submenu, rEFInd row).
+#   4. isoImage.golemSpecialisationsFirst (2026-12-08): the specialisations'
+#      rows come BEFORE the configuration's own, and the first of them is the
+#      row the menu opens on (Standard: "Install", then "Start").
 # Everything else is byte-identical; re-vendor on a nixpkgs bump by
 # re-copying and replaying these cuts.
 # Checked against nixos-26.11 (dd3cfca, 2026-12-05): upstream's only changes
@@ -75,9 +78,9 @@ let
         class = "installer";
       };
     in
-    ''
-      ${lib.optionalString cfg.isoImage.showConfiguration (menuBuilderGrub2 menuConfig)}
-      ${lib.concatStringsSep "\n" (
+    let
+      own = lib.optionalString cfg.isoImage.showConfiguration (menuBuilderGrub2 menuConfig);
+      specs = lib.concatStringsSep "\n" (
         lib.mapAttrsToList (
           specName:
           { configuration, ... }:
@@ -86,7 +89,15 @@ let
             inherit params;
           }
         ) cfg.specialisation
-      )}
+      );
+    in
+    # STANDARD: GRUB opens on its first row, so the order is the default too.
+    if cfg.isoImage.golemSpecialisationsFirst then ''
+      ${specs}
+      ${own}
+    '' else ''
+      ${own}
+      ${specs}
     '';
 
   targetArch = if config.boot.loader.grub.forcei686 then "ia32" else pkgs.stdenv.hostPlatform.efiArch;
@@ -174,8 +185,8 @@ let
       label,
       params ? [ ],
     }:
-    ''
-      ${lib.optionalString cfg.isoImage.showConfiguration ''
+    let
+      own = lib.optionalString cfg.isoImage.showConfiguration ''
         LABEL ${label}
         MENU LABEL ${cfg.isoImage.prependToMenuLabel}${cfg.system.nixos.distroName} ${cfg.system.nixos.label}${cfg.isoImage.appendToMenuLabel}${
           lib.optionalString (cfg.isoImage.configurationName != null) (" " + cfg.isoImage.configurationName)
@@ -184,9 +195,8 @@ let
         LINUX /boot/${cfg.boot.kernelPackages.kernel + "/" + cfg.system.boot.loader.kernelFile}
         APPEND init=${cfg.system.build.toplevel}/init ${toString cfg.boot.kernelParams} ${toString params}
         INITRD /boot/${cfg.system.build.initialRamdisk + "/" + cfg.system.boot.loader.initrdFile}
-      ''}
-
-      ${lib.concatStringsSep "\n\n" (
+      '';
+      specs = lib.concatStringsSep "\n\n" (
         lib.mapAttrsToList (
           name: specCfg:
           menuBuilderIsolinux {
@@ -195,7 +205,16 @@ let
             inherit params;
           }
         ) cfg.specialisation
-      )}
+      );
+    in
+    if cfg.isoImage.golemSpecialisationsFirst then ''
+      ${specs}
+
+      ${own}
+    '' else ''
+      ${own}
+
+      ${specs}
     '';
 
   baseIsolinuxCfg = ''
@@ -206,7 +225,12 @@ let
 
     ${config.isoImage.syslinuxTheme}
 
-    DEFAULT boot
+    DEFAULT ${
+      # STANDARD: the row the menu opens on is the first one shown.
+      if config.isoImage.golemSpecialisationsFirst && config.specialisation != { }
+      then "boot-${lib.head (lib.attrNames config.specialisation)}"
+      else "boot"
+    }
 
     ${menuBuilderIsolinux { label = "boot"; }}
   '';
@@ -741,6 +765,18 @@ in
       description = ''
         Columns this configuration's label is indented inside the
         selection bar (per-entry centering; vesamenu is left-aligned).
+      '';
+    };
+
+    # STANDARD addition: the specialisations' rows before the configuration's
+    # own, and the menu opens on the first of them (Max, 2026-12-08: "Install"
+    # is the first row; "Start", the console, the second).
+    isoImage.golemSpecialisationsFirst = lib.mkOption {
+      default = false;
+      type = lib.types.bool;
+      description = ''
+        Show the specialisations' menu rows before this configuration's own
+        row, and open the menu on the first of them.
       '';
     };
 

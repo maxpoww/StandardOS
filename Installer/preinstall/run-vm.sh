@@ -18,7 +18,10 @@
 # hostfwd: the lab loop drives the medium over SSH — in the VM that's
 # `ssh -p 2222 nixos@127.0.0.1` (key-only, the golem-vm-loop key).
 # monitor: the boot menu waits forever by design, so the automated loop
-# presses Enter for it:  echo sendkey ret | socat - unix:/tmp/golem-vm-hmp
+# picks a row itself. Enter alone is Install (the first row since 2026-12-08):
+#   echo sendkey ret | socat - unix:/tmp/golem-vm-hmp
+# The console the lab loop drives over SSH (Start) is one Down before it:
+#   echo sendkey down | socat - unix:/tmp/golem-vm-hmp
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -36,7 +39,7 @@ while [[ $# -gt 0 ]]; do
     --sata)     SATA=true; shift ;;
     --disk)     DISK="${2:?--disk needs FILE[:SIZE]}"; shift 2 ;;
     --iso)      ISO="${2:?--iso needs a path}"; shift 2 ;;
-    -h|--help)  sed -n '2,21p' "$0"; exit 0 ;;
+    -h|--help)  sed -n '2,24p' "$0"; exit 0 ;;
     *)          echo "run-vm.sh: unknown argument '$1'" >&2; exit 2 ;;
   esac
 done

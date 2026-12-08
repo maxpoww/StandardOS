@@ -152,7 +152,8 @@
       ssh nixos@\4  (key-only)''
     + ''
 
-      census:   cat /var/log/golem-audit/summary.txt
-      rehearse: sudo golem-setup   (runs the install flow, writes nothing)''
+      what Standard found in this computer:  cat /var/log/golem-audit/summary.txt
+      try the installation, writing nothing:  sudo golem-setup
+      install for real:                       restart and choose Install''
   );
 }
