@@ -100,6 +100,12 @@ let
       (lib.any (w: lib.hasInfix "'ventoy' (machine/apps.list)" w) c.warnings
         && !(lib.elem "ventoy" homeNames)
         && lib.elem "htop" homeNames))
+    # (08-Dec: the rebuild succeeds with a program skipped, and the dock said
+    # "ready" for one that never came.)
+    (ex "apps.list: what was left out is said to the dock, a name a line, so it can tell the owner the program did not come"
+      (let said = lib.splitString "\n" home.xdg.dataFile."golem/apps-skipped".text; in
+        lib.elem "ventoy" said && lib.elem "this-program-does-not-exist-in-nixpkgs" said && lib.elem "lib" said
+        && !(lib.elem "htop" said) && !(lib.elem "kdePackages.kate" said)))
     (ex "apps.list: a line that is not one name is refused, and is nothing but a warning"
       (lib.length (lib.filter (w: lib.hasInfix "not a program name, ignored" w) c.warnings) == 2
         && !(c.environment.etc ? "passwd-planted")))

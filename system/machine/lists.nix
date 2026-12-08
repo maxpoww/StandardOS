@@ -55,5 +55,11 @@ rec {
         map (n: "Standard: '${n}' (machine/apps.list) is not a program in nixpkgs, or nixpkgs refuses it today (insecure or broken) — skipped") missing
         ++ map (l: "Standard: machine/apps.list: not a program name, ignored: ${builtins.toJSON l}") list.refused;
       home.packages = map lib.lowPrio (builtins.filter (p: p != null) (map pkg list.names));
+      # WHAT WAS LEFT OUT, said to the dock (2026-12-08). The rebuild succeeds
+      # with a program skipped, and the dock told the owner it was "ready": the
+      # Modules page showed its switch on, and no program had come. The dock
+      # reads this list (a name a line; launcher applier.rs, `was_skipped`),
+      # says the program could not be installed and takes it off the owner's list.
+      xdg.dataFile."golem/apps-skipped".text = lib.concatMapStrings (n: n + "\n") missing;
     };
 }
