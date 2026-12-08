@@ -322,9 +322,9 @@ let
 in
 {
   # The compositor's own dialog tool (crash-recovery.nix shows the last-resort
-  # dialog with it; NixOS 26.11 dropped the package), its portal and its display
-  # backend, from the same family.
-  inherit (hypr055) aquamarine hyprland-qtutils xdg-desktop-portal-hyprland;
+  # dialog with it; NixOS 26.11 dropped the package) and its portal, from the
+  # same family. (Its display backend: at the end of this file.)
+  inherit (hypr055) hyprland-qtutils xdg-desktop-portal-hyprland;
 
   hyprland = hypr055.hyprland.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
@@ -487,4 +487,17 @@ in
   uwsm = prev.uwsm.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./uwsm-patches/uwsm-rewait.patch ];
   });
+}
+# THE DISPLAY BACKEND AT THE TOP LEVEL: only before NixOS 26.11.
+# The compositor is built on the family's own aquamarine, with Standard's two
+# patches, INSIDE the family (hypr055 above) on every release. On NixOS 26.05
+# that same build was also everybody's `aquamarine`, as it was before the
+# family was pinned, and it stays so there (the same builds as before).
+# From 26.11 the release's own programs keep the release's backend: its
+# hyprtoolkit (and what is made with it — the polkit agent) is written for a
+# newer aquamarine than the family's and did not even configure against it
+# (2026-12-08: "No package 'wayland-client' found", and with it every system
+# that carries the agent). Two backends, never in one program.
+// prev.lib.optionalAttrs (prev.lib.versionOlder prev.lib.trivial.release "26.11") {
+  inherit (hypr055) aquamarine;
 }
