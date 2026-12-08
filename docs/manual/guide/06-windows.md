@@ -32,19 +32,21 @@ When every window floats (gear → **Floating windows**), an app opens its windo
 
 ## Desks
 
-Each screen has 18 *desks* (workspaces), shown nine at a time.
+*Desks* (workspaces) are one grid, the same for every screen: desks 1 to 9 are its first page, 10 to 18 the next, and so on down. A new page appears when the last one fills. Each screen shows one desk of the grid — any one.
 
 | To… | Do this |
 |---|---|
-| Bring desk 1–9 (or 10 with <kbd>0</kbd>) to this screen | <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>9</kbd> |
+| Bring desk 1–9 of the page you are on to this screen | <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>9</kbd> (<kbd>0</kbd>: the first desk of the next page) |
 | Send the window to another desk | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>9</kbd> |
 | Go to the next or previous desk | Swipe left or right with three or four fingers |
 | Go to the next window | <kbd>Super</kbd>+<kbd>Tab</kbd> or <kbd>Alt</kbd>+<kbd>Tab</kbd> (most used first) |
 | Go to the next screen | <kbd>Super</kbd>+<kbd>`</kbd> (the key left of <kbd>1</kbd>) |
 
+If another screen was showing the desk you bring, that screen moves on to the next desk.
+
 ## The overview
 
-<kbd>Super</kbd>+<kbd>R</kbd>, or a three-finger swipe up, shows every desk of the screen as a grid of three by three, with their windows. Click a window to go to it; drag a window to another desk to move it there; a digit jumps to that desk; one turn of the wheel shows the next nine desks; <kbd>Esc</kbd> closes. Pressing <kbd>Super</kbd>+<kbd>R</kbd> again tours to the next desk that has windows.
+<kbd>Super</kbd>+<kbd>R</kbd>, or a three-finger swipe up, shows the desks as a grid of three by three, with their windows — the same grid whichever screen you open it on. Click a window to go to it; drag a window to another desk to move it there; a digit jumps to that desk; one turn of the wheel shows the next page of nine; <kbd>Esc</kbd> closes. The desk you pick comes to the screen you picked it on. Pressing <kbd>Super</kbd>+<kbd>R</kbd> again tours to the next desk that has windows.
 
 ## The spread
 
@@ -53,6 +55,8 @@ A three-finger swipe up on a desk where windows overlap first *spreads* them sid
 ## Stage
 
 <kbd>Super</kbd>+<kbd>Return</kbd> (or a four-finger swipe up) puts the window you are working in on a *stage*: alone in the middle, with small pictures of everything else in a row below. Click a picture, or press <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>9</kbd>, to bring it onto the stage. The stage pill on the bar switches between one window and a whole desk. <kbd>Super</kbd>+<kbd>Return</kbd> again puts everything back exactly as it was. If anything goes wrong, <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd> always leaves the stage.
+
+With several screens the stage is one screen's: the others go on as they were, and their <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>9</kbd> still bring desks. <kbd>Super</kbd>+<kbd>Return</kbd> on another screen moves the stage there.
 
 ## Several screens
 
@@ -68,7 +72,7 @@ If your laptop has a display key (a screen drawn on it, often F7 or F8), it open
 
 Turned a monitor on its stand? Most monitors don't tell the computer, so tell it yourself: <kbd>Super</kbd>+<kbd>Ctrl</kbd> and the arrow the way you turned it, on the screen the pointer is on — → if you turned it clockwise, ← the other way, ↓ upside down, ↑ back upright. The turn stays as you leave it.
 
-**Each screen keeps its desks.** A screen you unplug sends its desks to another one; when you plug it in again they go back to it, and it shows the desk it was showing. The same happens when you close and open the laptop's lid.
+**No desk belongs to a screen.** Unplug a screen, or close the laptop's lid, and nothing is lost: its windows stay on their desks, and the screens that remain show them. A screen you plug in shows a desk of the same grid.
 
 | To… | Do this |
 |---|---|

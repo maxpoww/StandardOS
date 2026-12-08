@@ -35,7 +35,7 @@ Every shortcut of StandardOS, in one place. <kbd>Super</kbd> is the key with the
 
 | Keys | What it does |
 |---|---|
-| <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>9</kbd>, <kbd>Super</kbd>+<kbd>0</kbd> | Bring desk 1…9 (or 10) to this screen |
+| <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>9</kbd>, <kbd>Super</kbd>+<kbd>0</kbd> | Bring desk 1…9 of the page you are on to this screen (<kbd>0</kbd>: the first desk of the next page) |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>…<kbd>9</kbd>, <kbd>0</kbd> | Send the window to that desk |
 | <kbd>Super</kbd>+<kbd>`</kbd> | Go to the next screen |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+an arrow key | Send the window to the screen that way |

@@ -43,7 +43,7 @@ hl.window_rule({                                     -- the calculator always fl
 
 ### Screens and desks
 
-Each screen owns its own 18 workspaces ("desks"). The laptop's panel keeps 1–18; another screen takes the next free block the first time it is plugged in, and keeps it: Standard remembers screens in `~/.local/state/golem/screens`.
+The workspaces ("desks") are one grid for every screen: no workspace rule binds a desk to a screen. Desks 1–9 are the overview's first page, 10–18 the second, down to six pages (54 desks); a page appears when the last one fills. Each screen shows any one desk, and a screen plugged in takes the first free one. <kbd>Super</kbd>+<kbd>1</kbd>…<kbd>9</kbd> count within the page of the desk on show (`standard/screens.lua`). Until December 2026 each screen had a block of 18 of its own; windows left on a desk of an old block are moved into the grid once, at the first start after the update.
 
 ## The session
 
@@ -95,7 +95,7 @@ When you install an app from the dock, nothing runs as root in your session. The
 
 The plugin is loaded into Hyprland at the start of the session. It draws:
 
-- **the overview** (<kbd>Super</kbd>+<kbd>R</kbd>): every desk of the screen as a 3 × 3 grid; a digit jumps to a desk, <kbd>Esc</kbd> closes;
+- **the overview** (<kbd>Super</kbd>+<kbd>R</kbd>): the desks as pages of a 3 × 3 grid, the same for every screen; a digit jumps to a desk, <kbd>Esc</kbd> closes;
 - **the spread**: every window of the desk side by side;
 - **the windows' title bars**, with their buttons;
 - **minimizing** a window to the dock.
