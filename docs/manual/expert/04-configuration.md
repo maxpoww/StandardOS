@@ -20,6 +20,8 @@ Set these in `/etc/nixos/configuration.nix` (or in a file in `modules/`), then r
 | `standard.update.wave` | `null` | This computer's wave (0 = first); `null` derives it from the machine id |
 | `standard.update.cache.repo` | `"maxpoww/golem-cache"` | Where each version's prebuilt pieces are published |
 | `standard.update.cache.publicKeys` | Standard's signing key | The keys a prebuilt piece must be signed with |
+| `standard.lockout.tries` | `10` | Wrong passwords (within fifteen minutes) before the password is not asked for a while, at the lock screen, the text login and the greeter alike |
+| `standard.lockout.seconds` | `600` | How long it is not asked for |
 | `standard.modules.<id>.enable` | `false` | Turns an app module on (see below) |
 | `standard.hardware.*` | measured | The hardware facts found at install; read from `machine/facts.json` |
 | `standard.lab.door` | `false` | Lab machines only: lets the developers' computer in by SSH |
@@ -54,8 +56,6 @@ home-manager.users.ana.standard.home.idle.enable = false;
 | Option | Default | What it does |
 |---|---|---|
 | `standard.home.idle.enable` | `true` | Lock after 5 min, screen off after 6, sleep after 15. Off keeps the lock screen, <kbd>Super</kbd>+<kbd>L</kbd> and the lock before every sleep |
-| `standard.lockout.tries` | `10` | Wrong passwords (within fifteen minutes) before the password is not asked for a while, at the lock screen, the text login and the greeter alike |
-| `standard.lockout.seconds` | `600` | How long it is not asked for |
 | `standard.home.loginLock.enable` | `true` | The lock screen is the first screen at every start, and your password also opens the keyring. Off: the desktop opens at once. The owner's choice in **Controls → Lock screen** comes first |
 | `standard.home.menubox.hidePlumbing` | `true` | Hides the terminal, editor, player and other plumbing from the app list |
 | `standard.home.linkPreviews` | `false` | When you copy a link, asks its page for a title and a picture, so the clipboard shows a miniature. Off: copying an address never makes the computer visit it |

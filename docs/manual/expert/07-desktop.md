@@ -4,7 +4,7 @@ The desktop is four programs working together: **Hyprland**, the compositor that
 
 ## Hyprland, Standard's build
 
-StandardOS runs Hyprland 0.55.4 configured in **Lua**, with 24 patches of its own. They fix crashes upstream has not fixed yet and add behaviour the desktop needs, for example:
+StandardOS runs Hyprland 0.55.4 configured in **Lua**, with 28 patches of its own. They fix crashes upstream has not fixed yet and add behaviour the desktop needs, for example:
 
 - a crash restarts the normal desktop (never Hyprland's "safe mode"); two quick crashes start the rollback;
 - a drag held over a window for 650 ms raises it; drags never raise the windows they pass over;
@@ -64,7 +64,7 @@ The dock is a single program, `waverunner`, running as your user service (`syste
 | Your apps installed from it | requested in `~/.config/waverunner/packages.list`, recorded in `/etc/nixos/machine/apps.list` |
 | Talking to it from a script | `waverunner-ctl` (see [Commands](#expert-commands--waverunner-ctl)) |
 
-On weak computers (light effects, or less than 6 GB of memory) the system builds the dock with smaller icon tiles, a quarter of the memory per icon; with light effects, the dock's glass is also denser, since nothing blurs behind it.
+On weak computers (light effects, or less than 6 GB of memory) the system builds the dock with smaller icon tiles, a quarter of the memory per icon; with light effects the dock is solid, since nothing blurs behind it.
 
 ### AirPods, inside
 

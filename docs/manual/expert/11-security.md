@@ -28,7 +28,7 @@ The `.list` files are read by the build as text, one name per line, each one loo
 
 ## The network
 
-- The firewall is on. Open by default: mDNS (UDP 5353), so network printers and scanners are found. App ports are opened only by the module that installs the app (KDE Connect, LocalSend). Sharing your connection opens DNS and DHCP only where it is shared: on wireless interfaces for the hotspot, on the Bluetooth link for Bluetooth sharing.
+- The firewall is on. Open by default: mDNS (UDP 5353), so network printers and scanners are found. The ports of apps that other devices must reach (KDE Connect, LocalSend, Syncthing, a game streamed by Steam or Sunshine) open only on a network marked as home (**Controls → Wi-Fi** → the network → **Home network**), and only where the module that needs them is installed (`standard.homePorts`); anywhere else they stay shut. Sharing your connection opens DNS and DHCP only where it is shared: on wireless interfaces for the hotspot, on the Bluetooth link for Bluetooth sharing.
 - Wi-Fi uses a private address per network (`wifi.macAddress = "stable"`): the same on each return to a network, different from one network to the next.
 - **SSH** is off: nothing listens on port 22. To let yourself in from another computer, add to `configuration.nix`:
 

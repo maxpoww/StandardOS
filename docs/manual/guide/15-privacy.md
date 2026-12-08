@@ -45,7 +45,7 @@ The boot menu has a password of its own, made at installation. You never need it
 ## Wi-Fi and Bluetooth
 
 - On each Wi-Fi network your computer uses a private address of its own, so it cannot be followed from one network to another (**Controls → Wi-Fi** → a network → **Private address**).
-- Bluetooth's **Be visible to others** switch (**Controls → Bluetooth**) decides whether other devices can find your computer.
+- Over Bluetooth, other devices can find your computer only while **Controls → Bluetooth** is open and for three minutes after — or at any time, if you turn **Always visible** on there. Either way, a device that wants to pair is asked about here first.
 - **Home networks.** Some apps only work when other devices can reach your computer: the phone link (KDE Connect), files shared across the room (LocalSend, Syncthing), a game streamed to the television (Steam, Sunshine). Their doors open only on a network you mark as home: **Controls → Wi-Fi** → your network → **Home network**. In a café or an airport they stay shut. For a cable, the switch is **Home network** on the cable's page, and then every cable counts as home.
 
 ## Apps and your camera and microphone

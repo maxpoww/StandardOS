@@ -46,7 +46,7 @@ A small round pill that turns [the card](#guide-card) on or off for the window y
 
 ### The bell — notifications
 
-Amber when there is something new (the battery's warnings are the gear's). Hover it to read the newest; a new notification also shows by itself for a moment. Scroll on it for the history (it survives restarts); click a notification to open what it is about. The small pill behind the bell turns **Do not disturb** on and off: notifications then wait quietly in the bell.
+It takes your accent colour when there is something new (the battery's warnings are the gear's). Hover it to read the newest; a new notification also shows by itself for a moment. Scroll on it for the history (it survives restarts); click a notification to open what it is about. The small pill behind the bell turns **Do not disturb** on and off: notifications then wait quietly in the bell.
 
 ### The clock
 

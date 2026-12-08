@@ -45,7 +45,7 @@ nix build --no-link "$G#checks.x86_64-linux.machine-layout" "$G#checks.x86_64-li
 nix build --no-link "$G#checks.x86_64-linux.boot-test"
 ```
 
-The 16 checks, all in `checks.x86_64-linux`:
+The 24 checks, all in `checks.x86_64-linux`:
 
 | Check | What it proves |
 |---|---|
@@ -53,9 +53,15 @@ The 16 checks, all in `checks.x86_64-linux`:
 | `minimal-matrix`, `desktop-matrix` | What each leaf does, on each fixture, without and with the desktop |
 | `modules-matrix` | The app modules |
 | `machine-layout`, `machine-update` | The machine folder composes, and an update merges, keeps edits and sets conflicts aside |
+| `machine-modules-lines`, `machine-apply-vm` | What the dock writes into the machine folder is only ever read as names, and an install from the dock runs for real on a machine with an owner |
+| `machine-boot-test` | A computer made from its machine folder starts and its desktop stays up |
 | `recover-standing` | `recover` puts Standard's files back |
 | `boot-test` | A desktop VM starts and its desktop stays up |
 | `session-keeper`, `idle-suspend`, `hypr-config` | The session comes back locked, the computer sleeps, Hyprland's configuration loads |
+| `home-network`, `home-network-vm` | The sharing ports open only on a network marked as home, on made-up networks and between two real computers |
+| `ai-model-vm` | Ask Golem's model, sealed: the verified download, the owner's start and stop, and what the running model can reach |
+| `update-wait` | Updates wait while the owner is busy, and are never prevented |
+| `diary` | Golem's diary: what a line is made of, and that nothing said in one is ever run |
 | `keyboard-table`, `timezone-defaults` | The installer's keyboards and time zones |
 | `installer-lock` | The installer is pinned to the same components as Standard |
 | `legacy-names` | Old option names still work |

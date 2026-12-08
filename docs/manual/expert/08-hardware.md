@@ -41,7 +41,7 @@ Always present, whatever the facts: the boot screen, hibernation-sized swap, the
 
 ## Graphics
 
-- **Intel**: VA-API video decoding with the right driver for the generation. Older Intel graphics (Haswell and before) get light effects: no blur, a denser dock, and the dock's small icon tier.
+- **Intel**: VA-API video decoding with the right driver for the generation. Older Intel graphics (Haswell and before) get light effects: no blur, a solid dock, and the dock's small icon tier.
 - **AMD**: the open drivers; video decoding through Mesa.
 - **NVIDIA, Turing and newer**: NVIDIA's open kernel module with its power management on (for suspend and resume), and video decoding through `nvidia-vaapi-driver`.
 - **NVIDIA, older**: NVIDIA's legacy 580 driver.
