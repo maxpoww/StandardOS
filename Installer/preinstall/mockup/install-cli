@@ -449,10 +449,6 @@ S[en:t_go]='Install StandardOS?'
 S[en:drv_line]='%h of %t (%p%) drivers will be installed.'
 S[en:drv_ing]='Identifying drivers…'
 S[en:drv_none]='Drivers ready'
-S[en:dev_title]='Developer install'
-S[en:dev_body]='This is for expert users. Anything you change here can break the system installation.'
-S[en:dev_away]='Take me away'
-S[en:dev_keys]='ENTER to go back'
 S[en:go_keys]='ENTER to install  ·  ESC back'
 S[en:go_ing]='installing'
 S[en:go_done]='Installed'
@@ -472,10 +468,7 @@ S[en:luks_off]='off'
 S[en:adv_row]='Advanced'
 S[en:t_adv]='Advanced'
 S[en:adv_luks]='Full-Drive encryption'
-S[en:adv_part]='Install on a partition'
-S[en:adv_dual]='Dual-Boot'
 S[en:adv_back]='Back'
-S[en:adv_soon]='not in this release yet'
 S[en:adv_luks_bios]='needs a UEFI machine; this one starts with BIOS'
 S[en:adv_luks_rec]='recommended'
 S[en:luks_why]='recommended: if this computer is lost or stolen, nobody can read your files'
@@ -540,10 +533,6 @@ S[es:t_go]='¿Instalar StandardOS?'
 S[es:drv_line]='%h de %t (%p%) controladores se instalarán.'
 S[es:drv_ing]='Identificando controladores…'
 S[es:drv_none]='Controladores listos'
-S[es:dev_title]='Instalación para desarrolladores'
-S[es:dev_body]='Esto es para usuarios expertos. Cualquier cambio aquí puede dañar la instalación del sistema.'
-S[es:dev_away]='Sácame de aquí'
-S[es:dev_keys]='ENTER para volver'
 S[es:go_keys]='ENTER para instalar  ·  ESC volver'
 S[es:go_ing]='instalando'
 S[es:go_done]='Instalado'
@@ -563,10 +552,7 @@ S[es:luks_off]='desactivado'
 S[es:adv_row]='Avanzado'
 S[es:t_adv]='Avanzado'
 S[es:adv_luks]='Cifrado del disco completo'
-S[es:adv_part]='Instalar en una partición'
-S[es:adv_dual]='Dual-Boot'
 S[es:adv_back]='Volver'
-S[es:adv_soon]='todavía no está en esta versión'
 S[es:adv_luks_bios]='necesita una máquina UEFI; esta arranca con BIOS'
 S[es:adv_luks_rec]='recomendado'
 S[es:luks_why]='recomendado: si pierdes o te roban esta computadora, nadie puede leer tus archivos'
@@ -622,10 +608,6 @@ S[fr:t_go]='Installer StandardOS ?'
 S[fr:drv_line]='%h sur %t (%p%) pilotes seront installés.'
 S[fr:drv_ing]='Identification des pilotes…'
 S[fr:drv_none]='Pilotes prêts'
-S[fr:dev_title]='Installation pour développeurs'
-S[fr:dev_body]='Ceci est réservé aux utilisateurs experts. Toute modification ici peut casser l’installation du système.'
-S[fr:dev_away]='Ramenez-moi'
-S[fr:dev_keys]='ENTER pour revenir'
 S[fr:go_keys]='ENTER pour installer  ·  ESC retour'
 S[fr:go_ing]='installation'
 S[fr:go_done]='Installé'
@@ -645,10 +627,7 @@ S[fr:luks_off]='désactivé'
 S[fr:adv_row]='Avancé'
 S[fr:t_adv]='Avancé'
 S[fr:adv_luks]='Chiffrement du disque entier'
-S[fr:adv_part]='Installer sur une partition'
-S[fr:adv_dual]='Dual-Boot'
 S[fr:adv_back]='Retour'
-S[fr:adv_soon]='pas encore dans cette version'
 S[fr:adv_luks_bios]='demande une machine UEFI ; celle-ci démarre en BIOS'
 S[fr:adv_luks_rec]='recommandé'
 S[fr:luks_why]='recommandé : si cet ordinateur est perdu ou volé, personne ne peut lire vos fichiers'
@@ -704,10 +683,6 @@ S[de:t_go]='StandardOS installieren?'
 S[de:drv_line]='%h von %t (%p%) Treiber werden installiert.'
 S[de:drv_ing]='Treiber werden erkannt…'
 S[de:drv_none]='Treiber bereit'
-S[de:dev_title]='Entwickler-Installation'
-S[de:dev_body]='Nur für erfahrene Benutzer. Änderungen hier können die Systeminstallation zerstören.'
-S[de:dev_away]='Bring mich weg'
-S[de:dev_keys]='ENTER zum Zurückgehen'
 S[de:go_keys]='ENTER zum Installieren  ·  ESC zurück'
 S[de:go_ing]='installiere'
 S[de:go_done]='Installiert'
@@ -727,10 +702,7 @@ S[de:luks_off]='aus'
 S[de:adv_row]='Erweitert'
 S[de:t_adv]='Erweitert'
 S[de:adv_luks]='Vollverschlüsselung'
-S[de:adv_part]='Auf einer Partition installieren'
-S[de:adv_dual]='Dual-Boot'
 S[de:adv_back]='Zurück'
-S[de:adv_soon]='in dieser Version noch nicht'
 S[de:adv_luks_bios]='braucht einen UEFI-Rechner; dieser startet mit BIOS'
 S[de:adv_luks_rec]='empfohlen'
 S[de:luks_why]='empfohlen: geht dieser Computer verloren oder wird er gestohlen, kann niemand deine Dateien lesen'
@@ -786,10 +758,6 @@ S[it:t_go]='Installare StandardOS?'
 S[it:drv_line]='%h di %t (%p%) driver saranno installati.'
 S[it:drv_ing]='Identificazione dei driver…'
 S[it:drv_none]='Driver pronti'
-S[it:dev_title]='Installazione per sviluppatori'
-S[it:dev_body]='Solo per utenti esperti. Qualsiasi modifica qui può danneggiare l’installazione del sistema.'
-S[it:dev_away]='Portami via'
-S[it:dev_keys]='ENTER per tornare'
 S[it:go_keys]='ENTER per installare  ·  ESC indietro'
 S[it:go_ing]='installazione'
 S[it:go_done]='Installato'
@@ -809,10 +777,7 @@ S[it:luks_off]='disattiva'
 S[it:adv_row]='Avanzate'
 S[it:t_adv]='Avanzate'
 S[it:adv_luks]='Cifratura del disco intero'
-S[it:adv_part]='Installa su una partizione'
-S[it:adv_dual]='Dual-Boot'
 S[it:adv_back]='Indietro'
-S[it:adv_soon]='non ancora in questa versione'
 S[it:adv_luks_bios]='richiede una macchina UEFI; questa si avvia con il BIOS'
 S[it:adv_luks_rec]='consigliato'
 S[it:luks_why]='consigliato: se questo computer viene perso o rubato, nessuno può leggere i tuoi file'
@@ -868,10 +833,6 @@ S[pt:t_go]='Instalar o StandardOS?'
 S[pt:drv_line]='%h de %t (%p%) controladores serão instalados.'
 S[pt:drv_ing]='A identificar controladores…'
 S[pt:drv_none]='Controladores prontos'
-S[pt:dev_title]='Instalação para programadores'
-S[pt:dev_body]='Isto é para utilizadores avançados. Qualquer alteração aqui pode danificar a instalação do sistema.'
-S[pt:dev_away]='Leve-me daqui'
-S[pt:dev_keys]='ENTER para voltar'
 S[pt:go_keys]='ENTER para instalar  ·  ESC voltar'
 S[pt:go_ing]='a instalar'
 S[pt:go_done]='Instalado'
@@ -891,10 +852,7 @@ S[pt:luks_off]='desativada'
 S[pt:adv_row]='Avançado'
 S[pt:t_adv]='Avançado'
 S[pt:adv_luks]='Cifragem do disco completo'
-S[pt:adv_part]='Instalar numa partição'
-S[pt:adv_dual]='Dual-Boot'
 S[pt:adv_back]='Voltar'
-S[pt:adv_soon]='ainda não nesta versão'
 S[pt:adv_luks_bios]='precisa de uma máquina UEFI; esta arranca com BIOS'
 S[pt:adv_luks_rec]='recomendado'
 S[pt:luks_why]='recomendado: se este computador for perdido ou roubado, ninguém consegue ler seus arquivos'
@@ -1180,13 +1138,11 @@ read_key() {                     # $1 timeout, or empty for none
               esac ;;
     $'\177'|$'\b') KEY=BACK ;;
     $'\t')    KEY=ENTER ;;
-    # Ctrl+D — byte 0x04 — is the HIDDEN door to the developer install, read
-    # only on the confirm screen and never announced. It replaced Ctrl+Tab,
-    # which is impossible: Tab IS Ctrl+I, so Ctrl+Tab sends the same byte as
-    # Tab and no terminal (least of all the target's console) can tell them
-    # apart. Ctrl+D is a distinct byte on every terminal, and "D for
-    # developer" is easier to remember than a combo nobody could type.
-    $'\x04')  KEY=DEV ;;
+    # Any other control byte is a key with no meaning here, never a letter:
+    # it must not be typed into a filter or a name. (Ctrl+D, 0x04, was the
+    # hidden door to a "developer install" that had nothing behind it; the
+    # door is gone since 2026-12-08.)
+    [[:cntrl:]]) KEY=OTHER ;;
     *)        KEY=$k ;;
   esac
   return 0
@@ -1471,7 +1427,7 @@ step_language() {
           # list already carrying that letter. Nobody who knows what they
           # want should have to wait out a rotation first.
           # Only a single CHARACTER is a head start: every named key
-          # read_key can return (F1, DEV, …) is longer than one, and a
+          # read_key can return (F1, ESC, …) is longer than one, and a
           # key's name must never be typed into the filter (the R5-3
           # class, closed for keys not yet invented).
           *)               [ "${#KEY}" = 1 ] && { QUERY=$KEY; break; } ;;
@@ -2687,19 +2643,13 @@ step_advanced() {
     # Recommended, not the default (Max, 2026-11-25: "we will recommend it
     # but not put it as default"): said quietly where the choice is.
     [ "$FIRMWARE" != bios ] && [ "$LUKS" != yes ] && luks_row="$luks_row — ${C_DIM}$(t adv_luks_rec)${NORM}"
-    # Order per Max, 2026-09-05. Not by how finished they are — dual boot
-    # and partition installs are the two that are not built — but by how
-    # a person thinks about the disk: what else is on it, then which part
-    # of it, then what to do to it.
-    PICK_NAME=("$(t adv_dual)" "$(t adv_part)" "$luks_row" "$(t adv_back)")
-    # "Dual-Boot" is BORROWED, not translated, in every language here —
-    # Spanish, Portuguese and French speakers say dual-boot, and nobody
-    # says "arranque dual" outside a dictionary. The literal translations
-    # stay as SEARCH terms so somebody who reaches for one still lands on
-    # the row; they are just not what the row is called.
-    PICK_HAY=(" $(t adv_dual) dual boot arranque dual amorcage double amorçage arranque duplo doppio avvio"
-              " $(t adv_part) partition particion partizione partição"
-              " $(t adv_luks) luks encrypt encryption cifrar cifrado chiffrer verschl"
+    # Encryption and the way back. "Dual-Boot" and "Install on a partition"
+    # stood above them from 2026-09-05, listed on purpose and not built:
+    # both answered "not in this release yet" (Max, 2026-12-08: out until
+    # they do something). They come back with the feature, in that order:
+    # what else is on the disk, then which part of it, then what to do to it.
+    PICK_NAME=("$luks_row" "$(t adv_back)")
+    PICK_HAY=(" $(t adv_luks) luks encrypt encryption cifrar cifrado chiffrer verschl"
               " $(t adv_back) back volver retour zuruck indietro voltar")
     PICK_NOUN=$(t t_adv)
     PICK_TITLE=$(t t_adv)
@@ -2709,16 +2659,15 @@ step_advanced() {
     seed_row=0
     pick || return 0             # backing out is the same as Back
     case $PICKED in
-      0|1) ADV_MSG=$(t adv_soon) ;;   # dual boot, partition — not built
       # After turning encryption on, reopen with Back highlighted (Max,
       # round 2): the person sees "— LOCKED" and one ENTER returns them to
-      # the drive list, rather than landing back on Dual-Boot.
-      2)   if [ "$FIRMWARE" = bios ]; then
+      # the drive list.
+      0)   if [ "$FIRMWARE" = bios ]; then
              LUKS=no; ADV_MSG=$(t adv_luks_bios)
            else
-             step_luks; [ "$LUKS" = yes ] && seed_row=3
+             step_luks; [ "$LUKS" = yes ] && seed_row=1
            fi ;;
-      3)   return 0 ;;
+      1)   return 0 ;;
     esac
   done
 }
@@ -3631,43 +3580,6 @@ paint_bar() {                    # $1 cur  $2 max  $3 label  $4 bright tail (opt
   return 0
 }
 
-# ── the developer install, behind a hidden Ctrl+D ────────────────────────
-#
-# Ctrl+D on the confirm screen opens THIS, and nothing advertises it — a
-# stranger never finds it, and someone who knows to reach for it is by
-# definition not a stranger. What lies past the disclaimer is not built yet;
-# this is only the gate, and the gate's whole job is to make sure a curious
-# tourist who pressed TAB by accident lands somewhere that says "not for
-# you" and offers one calm way back.
-#
-# The one option is a real selectable row (accent, highlighted) so the way
-# out is obvious and deliberate; ENTER on it and ESC both return. When the
-# actual developer flow is built, this list grows a second row above "Take
-# me away" and the return-value tells step_go which was chosen.
-dev_gate() {
-  screen
-  hide_cursor
-  printf '\n%s%s%s%s\n\n' "$IND" "$C_RED" "$(t dev_title)" "$NORM"
-  # Word-wrap the body at 64 columns so it breaks at spaces, not mid-word —
-  # the terminal's own wrap splits "installation" across a line boundary,
-  # which on a warning is the one place it must not look careless.
-  printf '%s\n' "$(t dev_body)" | fold -s -w 64 | while IFS= read -r l; do
-    printf '%s%s%s%s\n' "$IND" "$C_ASK" "$l" "$NORM"
-  done
-  printf '\n'
-  printf '%s  %s%s %s%s%s\n' "$IND" "$C_ACCENT" "$CARET" \
-    "$C_ACCENT_TX" "$(t dev_away)" "$NORM"
-  printf '\n%s%s%s%s\n' "$IND" "$C_DIM" "$(t dev_keys)" "$NORM"
-  while :; do
-    read_key || continue
-    case $KEY in
-      ENTER|ESC) break ;;   # only one option, so both leave
-      *) ;;
-    esac
-  done
-  return 0
-}
-
 step_go() {
   # The answers are written BEFORE the question is asked: ENTER hands them
   # straight to golem-install, and someone who backs out of the confirm
@@ -3697,10 +3609,6 @@ step_go() {
       ENTER) break ;;
       ESC)   return 1 ;;
       F1)    cancel_install ;;
-      # Ctrl+D is the hidden door — never on the guide line, never
-      # announced. It opens the developer disclaimer; whatever that returns,
-      # we come back to redraw the confirm and wait again.
-      DEV)   dev_gate ;;
       *)     ;;
     esac
   done
