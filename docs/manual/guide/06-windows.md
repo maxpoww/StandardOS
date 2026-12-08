@@ -66,6 +66,8 @@ Plug a screen in and it works, at its highest refresh rate while the computer is
 
 If your laptop has a display key (a screen drawn on it, often F7 or F8), it opens the same page; pressed again it goes to the next way: only the laptop, mirror, extend, only the other screen.
 
+Turned a monitor on its stand? Most monitors don't tell the computer, so tell it yourself: <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> turns the screen the pointer is on between landscape and portrait, and <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> turns it a quarter turn clockwise, for a monitor turned the other way. The turn stays as you leave it.
+
 **Each screen keeps its desks.** A screen you unplug sends its desks to another one; when you plug it in again they go back to it, and it shows the desk it was showing. The same happens when you close and open the laptop's lid.
 
 | To… | Do this |

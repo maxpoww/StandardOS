@@ -133,6 +133,14 @@ hl.bind(mainMod .. " + SHIFT + Down", hl.dsp.exec_cmd(ctl .. " display send down
 -- Monitors in its box; pressed again while it is up, the next way of the
 -- screens — only the main one, mirror, extend, only the other (Win+P's order).
 hl.bind("XF86Display", hl.dsp.exec_cmd(ctl .. " display switch"))
+-- THE ROTATE KEYS (Max, 2026-12-08): a monitor on a pivot stand says nothing
+-- of its turn (the TCL 27R94's "Screen Orientation" answers 0° on its side
+-- too), so the hand says it. Super+Shift+R: the screen the pointer is on
+-- between landscape and portrait (to the side it was last turned to; first
+-- time clockwise); Super+Alt+R: a quarter turn clockwise, for a monitor
+-- pivoted the other way. Kept at once and saved, like the page's arrows.
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(ctl .. " display turn"))
+hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd(ctl .. " display turn cw"))
 hl.bind(mainMod .. " + R", function() hl.plugin.waveview.toggle() end) -- waveview 3x3 overview (digits 1-9 jump, Esc closes)
 
 -- The Mac's own keys for the same two places (every MacBook with the classic
