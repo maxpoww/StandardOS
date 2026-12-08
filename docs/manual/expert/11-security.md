@@ -61,4 +61,4 @@ Deliberately not done, because they break debugging tools or apps people use: `p
 
 ## Reporting a weakness
 
-If you find a security problem in StandardOS, please do not post its details in a public issue. Open an issue that only asks the maintainers for a private way to send them, so it can be fixed for everyone first.
+If you find a security problem in StandardOS, please do not post its details in a public issue. On the project's page on GitHub, open **Security → Report a vulnerability**: only the maintainers see what you send, so it can be fixed for everyone first.
