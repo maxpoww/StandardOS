@@ -16,7 +16,7 @@
 #     laptop's built-in graphics; the Vulkan build is still upstream's
 #     experiment.)
 #   · Open WebUI is a web page served from this computer (127.0.0.1:8080).
-# Alpaca, Jan, LM Studio and GPT4All bring their own engine: nothing here.
+# Alpaca, Jan and LM Studio bring their own engine: nothing here.
 { config, lib, ... }:
 
 let

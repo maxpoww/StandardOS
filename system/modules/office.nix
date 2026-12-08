@@ -3,7 +3,7 @@
 #
 # No plumbing: printing and scanning are the desktop's for everyone
 # (desktop/printing.nix — CUPS, SANE, driverless), so Simple Scan and
-# gscan2pdf find the scanner already. PROGRAM SETUP: Microsoft's core fonts
+# scantpaper find the scanner already. PROGRAM SETUP: Microsoft's core fonts
 # are FONTS, not a program — a package among the owner's apps is not where
 # fontconfig looks, so they are registered with the system's fonts.
 { config, lib, pkgs, ... }:
