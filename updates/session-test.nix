@@ -94,16 +94,29 @@ pkgs.testers.runNixOSTest {
 
       with subtest("an app that asks for the administrator's password gets a window"):
           machine.wait_until_succeeds(asowner % "systemctl --user is-active hyprpolkitagent.service", timeout=60)
-          windows = asowner % "for d in $XDG_RUNTIME_DIR/hypr/*/; do HYPRLAND_INSTANCE_SIGNATURE=$(basename $d) hyprctl clients; done | grep -c ^Window"
-          before = int(machine.execute(windows)[1].strip() or 0)
+          # The windows there are, by their addresses (one a line).
+          windows = asowner % "for d in $XDG_RUNTIME_DIR/hypr/*/; do HYPRLAND_INSTANCE_SIGNATURE=$(basename $d) hyprctl clients; done | grep ^Window | cut -d\\  -f2 | sort"
+          before = set(machine.execute(windows)[1].split())
           # Asked from inside the session, as an app does. With an agent the
           # request WAITS for the window; with none it is refused at once.
           machine.succeed(asowner % "systemd-run --user --collect --quiet --unit=golem-pk-probe ${pkgs.coreutils}/bin/timeout 60 /run/wrappers/bin/pkexec ${pkgs.coreutils}/bin/true")
-          machine.wait_until_succeeds(windows + " | grep -q -x " + str(before + 1), timeout=30)
+          asked = set()
+          for _ in range(30):
+              asked = set(machine.execute(windows)[1].split()) - before
+              if asked:
+                  break
+              machine.sleep(1)
+          assert asked, "no window came for the administrator's password"
           machine.succeed(asowner % "systemctl --user is-active golem-pk-probe.service")
+          print(machine.succeed(asowner % "for d in $XDG_RUNTIME_DIR/hypr/*/; do HYPRLAND_INSTANCE_SIGNATURE=$(basename $d) hyprctl clients; done | grep -E ^Window\\|class:\\|title:"))
           # Nobody answers: the request is taken back, and its window goes.
           machine.succeed(asowner % "systemctl --user stop golem-pk-probe.service")
-          machine.wait_until_succeeds(windows + " | grep -q -x " + str(before), timeout=30)
+          for _ in range(30):
+              if not (asked & set(machine.execute(windows)[1].split())):
+                  break
+              machine.sleep(1)
+          left = asked & set(machine.execute(windows)[1].split())
+          assert not left, f"the password window stayed after the request was taken back: {left}"
 
       with subtest("a desktop that crashes comes back locked"):
           old = machine.succeed(hyprland).split()[0]
