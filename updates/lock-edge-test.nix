@@ -51,7 +51,7 @@ pkgs.testers.runNixOSTest {
     in ''
       import os, time
 
-      hyprland = "pgrep -u ${owner} -f '/bin/Hyprland( |$)'"
+      hyprland = "pgrep -u ${owner} -f '(^|/)\\.?Hyprland(-wrapped)?( |$)'"
       socket = "ls /run/user/$(id -u ${owner})/hypr/*/.socket.sock"
       lock = "pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'"
       live_sig = "for d in /run/user/$(id -u ${owner})/hypr/*/; do p=$(head -1 $d/hyprland.lock 2>/dev/null) && kill -0 $p 2>/dev/null && basename $d; done | tail -1 | grep ."

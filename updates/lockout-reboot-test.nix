@@ -37,7 +37,7 @@ pkgs.testers.runNixOSTest {
       owner = nodes.machine.standard.owner;
       password = nodes.machine.users.users.${owner}.initialPassword;
     in ''
-      hyprland = "pgrep -u ${owner} -f '/bin/Hyprland( |$)'"
+      hyprland = "pgrep -u ${owner} -f '(^|/)\\.?Hyprland(-wrapped)?( |$)'"
       socket = "ls /run/user/$(id -u ${owner})/hypr/*/.socket.sock"
       lock = "pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'"
       asowner = "su - ${owner} -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); %s'"

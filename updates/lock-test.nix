@@ -81,7 +81,7 @@ pkgs.testers.runNixOSTest {
     in ''
       import time
 
-      hyprland = "pgrep -u ${owner} -f '/bin/Hyprland( |$)'"
+      hyprland = "pgrep -u ${owner} -f '(^|/)\\.?Hyprland(-wrapped)?( |$)'"
       socket = "ls /run/user/$(id -u ${owner})/hypr/*/.socket.sock"
       lock = "pgrep -u ${owner} -x 'hyprlock|\\.hyprlock-wrapp'"
       asowner = "su - ${owner} -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus; %s'"

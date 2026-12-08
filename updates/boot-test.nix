@@ -37,7 +37,7 @@ pkgs.testers.runNixOSTest {
       # last-resort screen (desktop/crash-recovery.nix).
       # By its command line: nixpkgs wraps the binary, so the process is
       # named .Hyprland-wrapped. Its IPC socket says it is really serving.
-      hyprland = "pgrep -u ${owner} -f '/bin/Hyprland( |$)'"
+      hyprland = "pgrep -u ${owner} -f '(^|/)\\.?Hyprland(-wrapped)?( |$)'"
       socket = "ls /run/user/$(id -u ${owner})/hypr/*/.socket.sock"
       machine.wait_until_succeeds(hyprland, timeout=300)
       machine.wait_until_succeeds(socket, timeout=120)
