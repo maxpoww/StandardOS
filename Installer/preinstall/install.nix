@@ -1177,6 +1177,19 @@ pkgs.writeShellApplication {
       else
         check_warn "owner: could not seed the live settings — the first session is in English until the first rebuild"
       fi
+      # The name the person typed, for the lock screen (2026-12-08). The baked
+      # account is called by the name its image was built with until the first
+      # rebuilt version renames it, so the first screen of every new install
+      # read "Max". The lock reads this file while the account is not theirs
+      # yet (system/home/golem-lock-feed.sh): the account's name, then the
+      # name to show.
+      if [[ "$acct" != "$owner" ]]; then
+        if printf '%s\n%s\n' "$owner" "$fullname" > "$live/owner-name" 2>/dev/null; then
+          check_ok "owner: the lock screen says '$fullname' from the first start (the account is '$acct' until the first rebuild renames it)"
+        else
+          check_warn "owner: could not leave the typed name for the lock screen — it says the image's own until the first rebuild"
+        fi
+      fi
     fi
 
     # What was put in the owner's home above (the key, the live settings)

@@ -98,12 +98,26 @@ day() {
 }
 
 # ----------------------------------------------------------------- the name
+# A FRESH INSTALL runs under the account its image was built with until the
+# first rebuilt version renames it (base/users.nix; it needs the internet and
+# a restart), and that account is called "Max": the first screen a person
+# ever saw of their own computer called them by somebody else's name. The
+# installer leaves the name they typed in ~/.config/golem/owner-name (the
+# account's name, then the name to show), and the lock calls them by it
+# meanwhile. Once the account has that name, /etc/passwd is the truth again
+# and the file says nothing (2026-12-08).
 name() {
-  local me u x gecos found=
+  local me u x gecos found= typed= shown=
   me=${USER:-$(id -un)}
-  while IFS=: read -r u x x x gecos x; do
-    [ "$u" = "$me" ] && { found=${gecos%%,*}; break; }
-  done < /etc/passwd
+  if [ -r "$HOME/.config/golem/owner-name" ]; then
+    { IFS= read -r typed; IFS= read -r shown; } < "$HOME/.config/golem/owner-name"
+    [ -n "$typed" ] && [ "$typed" != "$me" ] && found=${shown:-$typed}
+  fi
+  if [ -z "$found" ]; then
+    while IFS=: read -r u x x x gecos x; do
+      [ "$u" = "$me" ] && { found=${gecos%%,*}; break; }
+    done < /etc/passwd
+  fi
   esc x "${found:-$me}"
   put name "$x"
 }
