@@ -91,8 +91,10 @@ in
   + ''
 
     [options]
-    # Fetch each copied link's title + og:image over the network
-    # (one request per copied URL) so link clips show a real miniature.
-    link_unfurl = true
+    # A copied link's title and picture, fetched from its page over the
+    # network (one request for each link copied) so its clip shows a
+    # miniature. Off unless this machine asks (standard.home.linkPreviews;
+    # Max, 2026-12-08): copying an address must not make the computer visit it.
+    link_unfurl = ${lib.boolToString config.standard.home.linkPreviews}
   '';
 }

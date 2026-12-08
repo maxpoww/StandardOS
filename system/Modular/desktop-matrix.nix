@@ -670,6 +670,10 @@ let
             && lib.hasInfix "open_opacity = 1.0" (dockCfgOf cLight)
             && !(lib.hasInfix "background =" (dockCfgOf c))
             && !(lib.hasInfix "open_opacity" (dockCfgOf c))))
+        (ex "copying a link does not make the computer visit it: link previews are off unless the machine asks (standard.home.linkPreviews, 2026-12-08)"
+          (!c.home-manager.users.${owner}.standard.home.linkPreviews
+            && lib.hasInfix "link_unfurl = false" (dockCfgOf c)
+            && !(lib.hasInfix "link_unfurl = true" (dockCfgOf c))))
         (ex "real desktop: waverunner (OPTIONS bar/dock) enabled for the owner"
           (c.home-manager.users.${owner}.programs.waverunner.enable or false))
         (ex "real desktop: still has the system compositor (hyprland + greetd)"

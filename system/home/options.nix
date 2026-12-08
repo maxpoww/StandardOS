@@ -42,6 +42,18 @@
       '';
     };
 
+    linkPreviews = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        A copied link's title and picture, asked from its page over the
+        network (one request for each link copied), so the clipboard shows
+        a miniature of it. Off (every install, since 2026-12-08): copying an
+        address does not make the computer visit it; the clip shows the
+        address.
+      '';
+    };
+
     menubox.hidePlumbing = lib.mkOption {
       type = lib.types.bool;
       default = true;

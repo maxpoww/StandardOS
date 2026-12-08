@@ -41,7 +41,7 @@ A voice note shows its length and a play button; click its line to play from the
 
 ## Copied links
 
-When you copy a link, the clipboard shows it as a card with the page's title and picture. To get them, StandardOS asks that page for its title and picture once — the same request your browser makes when you open the page.
+When you copy a link, the clipboard shows it as a card with the page's title and, if you copied it in the browser, a picture of the page as it was on your screen. Nothing is asked from the internet for it: copying an address never makes your computer visit it.
 
 !!! tip "Pasting in a terminal"
     Terminals paste with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> instead of <kbd>Ctrl</kbd>+<kbd>V</kbd>.

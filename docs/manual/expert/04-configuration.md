@@ -58,6 +58,7 @@ home-manager.users.ana.standard.home.idle.enable = false;
 | `standard.lockout.seconds` | `600` | How long it is not asked for |
 | `standard.home.loginLock.enable` | `true` | The lock screen is the first screen at every start, and your password also opens the keyring. Off: the desktop opens at once. The owner's choice in **Controls → Lock screen** comes first |
 | `standard.home.menubox.hidePlumbing` | `true` | Hides the terminal, editor, player and other plumbing from the app list |
+| `standard.home.linkPreviews` | `false` | When you copy a link, asks its page for a title and a picture, so the clipboard shows a miniature. Off: copying an address never makes the computer visit it |
 | `standard.home.hyprlandExtra` | `""` | Lua of this machine's own, loaded after Standard's |
 | `standard.home.hyprlandModules` | `[ ]` | More app modules' Lua to load (e.g. `[ "gaming" ]`) |
 

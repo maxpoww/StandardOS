@@ -13,7 +13,6 @@ A computer has to reach the internet for some things. This is what StandardOS it
 | The time | The clock is set from the internet's time servers (pool.ntp.org) |
 | The browser's updates | Seam asks Mozilla for new Firefox releases, every four hours |
 | Firmware updates | Device firmware, from the Linux firmware service, once a day |
-| Previews of copied links | When you copy a link, the page is asked for its title and picture |
 | The AI model (only if you ask for it) | Downloaded once from Hugging Face when you press Download in **Controls → AI**; the model itself has no network (see [Ask Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on)) |
 | Ask Golem with Claude (only if you choose it) | Your question, what you hand it with the question (a selection, a session on the card), and what Golem's tools read to answer it go to Anthropic through your own Claude Code, while **Where it thinks** in **Controls → AI** says Claude |
 | The browser's safety checks | Seam keeps Firefox's Safe Browsing (dangerous sites), certificate checks and the hotel Wi-Fi check, and uBlock Origin updates its block lists |
