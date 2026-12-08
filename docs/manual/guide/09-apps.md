@@ -73,7 +73,7 @@ Not yet: playing with a game controller in Game Mode's library, and a menu over 
 ## What comes installed
 
 - **Seam**, the web browser.
-- **Standard Files**, the file manager — and GNOME's Files as a second one.
+- **Standard Files**, the file manager. (GNOME's Files stays installed for **Open with**, out of the grid.)
 - Text Editor, Image Viewer, Papers (PDF and e-books), Archive Manager.
 - Built into the desktop itself: a dictionary (English and Spanish), a translator (English, Spanish, French, German, Portuguese, Italian), voice-to-text, and text recognition in screenshots — all working without the internet.
 

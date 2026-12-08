@@ -4,7 +4,7 @@ Your files live in your home folder: Documents, Downloads, Pictures, Music, Vide
 
 ## Standard Files
 
-Open it from the box: type *files* and choose **Standard Files**. (GNOME's Files, a second file manager, may show up beside it.)
+Open it with <kbd>Super</kbd>+<kbd>F</kbd>, or from the box: type *files* and choose **Standard Files**.
 
 - **The sidebar** on the left opens when the pointer reaches it (the pin keeps it open): **Files** or **Media** (only pictures and videos), your favourite places — Recents, your home, your folders, your phones — and the disks, plugged-in sticks and the Bin.
 - **The top line** has tabs, the path (click a step to go there; ✎ or <kbd>Ctrl</kbd>+<kbd>L</kbd> to type a path), **↶ undo** (when something can be undone), sorting, the **i** card with a file's details, grid or list, hidden files, and search.

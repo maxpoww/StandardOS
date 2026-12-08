@@ -64,7 +64,8 @@ return {
 
     ---- MY PROGRAMS ----
     terminal    = "foot",
-    fileManager = "foot yazi",
+    -- Standard Files (Max, 2026-12-08; it was yazi in a terminal)
+    fileManager = machine.ctl .. " files",
     Suspend     = "systemctl suspend",
 
     mainMod = "SUPER", -- Sets "Windows" key as main modifier

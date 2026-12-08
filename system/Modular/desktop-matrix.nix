@@ -735,9 +735,9 @@ let
            && !(cHostile.environment.etc ? "golem-planted")
            && !(lib.elem "ssh-ed25519 AAAAplanted" cHostile.users.users.root.openssh.authorizedKeys.keys)
            && cHostile.security.sudo.wheelNeedsPassword == c.security.sudo.wheelNeedsPassword))
-        (ex "real desktop: the menubox hides the plumbing (foot, yazi, xterm…)"
+        (ex "real desktop: the menubox hides the plumbing (foot, yazi, xterm…) and GNOME's Files: one Files in the grid, Standard's"
           (lib.all (id: c.home-manager.users.${owner}.xdg.dataFile ? "applications/${id}.desktop")
-            [ "foot" "yazi" "xterm" "nixos-manual" ]))
+            [ "foot" "yazi" "xterm" "nixos-manual" "org.gnome.Nautilus" ]))
       ];
       failed = builtins.filter (e: !e.ok) checks;
     in

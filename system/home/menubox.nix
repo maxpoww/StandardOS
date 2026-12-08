@@ -53,6 +53,10 @@ in
     )
     ++ unlessPicked [ "neovim" ] [ (hideCopy "nvim" config.programs.neovim.finalPackage) ]
     ++ unlessPicked [ "yazi" ] [ (hideCopy "yazi" config.programs.yazi.package) ]
+    # GNOME's Files: the grid showed two "Files" (Max, 2026-12-08: one, Standard
+    # Files). It stays installed and stays a folder handler ("Open with"), so it
+    # is a copy with NoDisplay, not a stub.
+    ++ unlessPicked [ "nautilus" ] [ (hideCopy "org.gnome.Nautilus" pkgs.nautilus) ]
     # lf is a folder handler: a stub without Exec made "open folder" dead (P9).
     ++ unlessPicked [ "lf" ] [ (hideCopy "lf" pkgs.lf) ]
     ++ unlessPicked [ "mpv" "mpv-with-scripts" ] [
