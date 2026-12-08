@@ -28,14 +28,14 @@
   description = "Standard OS — one flake, one complete Standard PC";
 
   inputs = {
-    # NixOS's 26.05 channel branch: each of its commits is one Hydra built
+    # NixOS's 26.11 channel branch: each of its commits is one Hydra built
     # and tested. The update lane moves the lock to its newest commit once a
     # week and builds every Standard system before publishing (updates/README.md);
     # the jump to the next release is `golem-lane release`.
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
