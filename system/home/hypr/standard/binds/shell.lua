@@ -104,7 +104,25 @@ hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd(ctl .. " card at memory"))
 -- held — at that instant Hyprland 0.55 still counts the released key in the
 -- mods, hence SUPER + CTRL on all four. Binding only Ctrl's release missed the
 -- left-hand roll-off where Super lets go a hair before Ctrl (~2 in 10).
-local controlPanel = hl.dsp.exec_cmd(ctl .. " control-panel")
+-- A Super+Ctrl chord that did something (Super+Ctrl+an arrow turns the
+-- screen) ends in the same release, and Hyprland 0.55 fires a release bind
+-- whatever was pressed in between: the key that used the chord marks it, and
+-- the release that ends it opens nothing, once (exactly one of the four
+-- fires per chord, whichever key lets go first).
+local chordUsed = false
+local function usingChord(cmd)
+    return function()
+        chordUsed = true
+        hl.dispatch(hl.dsp.exec_cmd(cmd))
+    end
+end
+local controlPanel = function()
+    if chordUsed then
+        chordUsed = false
+        return
+    end
+    hl.dispatch(hl.dsp.exec_cmd(ctl .. " control-panel"))
+end
 for _, key in ipairs({ "Control_L", "Control_R", "Super_L", "Super_R" }) do
     hl.bind(mainMod .. " + CTRL + " .. key, controlPanel, { release = true, description = "Control panel" })
 end
@@ -133,14 +151,16 @@ hl.bind(mainMod .. " + SHIFT + Down", hl.dsp.exec_cmd(ctl .. " display send down
 -- Monitors in its box; pressed again while it is up, the next way of the
 -- screens — only the main one, mirror, extend, only the other (Win+P's order).
 hl.bind("XF86Display", hl.dsp.exec_cmd(ctl .. " display switch"))
--- THE ROTATE KEYS (Max, 2026-12-08): a monitor on a pivot stand says nothing
--- of its turn (the TCL 27R94's "Screen Orientation" answers 0° on its side
--- too), so the hand says it. Super+Shift+R: the screen the pointer is on
--- between landscape and portrait (to the side it was last turned to; first
--- time clockwise); Super+Alt+R: a quarter turn clockwise, for a monitor
--- pivoted the other way. Kept at once and saved, like the page's arrows.
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd(ctl .. " display turn"))
-hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd(ctl .. " display turn cw"))
+-- THE ROTATE KEYS (Max, 2026-12-08: "supr+ctrl+arrow, the arrows choose the
+-- direction"): a monitor on a pivot stand says nothing of its turn (the TCL
+-- 27R94's "Screen Orientation" answers 0° on its side too), so the hand says
+-- it. Super+Ctrl+the arrow = the way the monitor was turned: Right = turned
+-- clockwise (its top now points right), Left = the other way, Down = upside
+-- down, Up = upright again. On the screen the pointer is on, kept at once and
+-- saved, like the page's arrows. (The chord's release then opens no panel.)
+for key, way in pairs({ Up = "up", Right = "right", Down = "down", Left = "left" }) do
+    hl.bind(mainMod .. " + CTRL + " .. key, usingChord(ctl .. " display turn " .. way))
+end
 hl.bind(mainMod .. " + R", function() hl.plugin.waveview.toggle() end) -- waveview 3x3 overview (digits 1-9 jump, Esc closes)
 
 -- The Mac's own keys for the same two places (every MacBook with the classic

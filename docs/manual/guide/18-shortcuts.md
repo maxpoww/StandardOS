@@ -41,8 +41,7 @@ Every shortcut of StandardOS, in one place. <kbd>Super</kbd> is the key with the
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+an arrow key | Send the window to the screen that way |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>`</kbd> | Send the window to the next screen |
 | The display key (a screen on it) | Controls → Monitors; again: only the laptop, mirror, extend, only the other screen |
-| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | Turn this screen between landscape and portrait |
-| <kbd>Super</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> | Turn this screen a quarter turn clockwise |
+| <kbd>Super</kbd>+<kbd>Ctrl</kbd>+an arrow key | Turn this screen the way you turned the monitor: → clockwise, ← the other way, ↓ upside down, ↑ upright |
 | <kbd>Super</kbd>+<kbd>R</kbd> | The overview: every desk and its windows (again: the next desk with windows) |
 | In the overview: <kbd>1</kbd>…<kbd>9</kbd> · <kbd>Q</kbd> · <kbd>Esc</kbd> | Go to that desk · close the window under the pointer · close the overview |
 | <kbd>Super</kbd>+<kbd>Return</kbd> | Stage: the window alone, everything else below |
