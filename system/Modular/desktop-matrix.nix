@@ -112,6 +112,15 @@ let
         # (nothing starts it before that password: its autostart entries hidden)
         && lib.all (f: lib.hasInfix "Hidden=true" (c.environment.etc."xdg/autostart/${f}".text or ""))
              [ "gnome-keyring-pkcs11.desktop" "gnome-keyring-secrets.desktop" ]))
+    # An app that needs the administrator asks polkit, and polkit asks the
+    # session's agent for the password (desktop/polkit-agent). With none,
+    # every such request was refused at once (until 2026-12-08).
+    (ex "an app that asks for the administrator's password gets a window: the polkit agent is a part of the session, and comes back if it dies"
+      (c.security.polkit.enable
+        && (let u = c.systemd.user.services.hyprpolkitagent; in
+             u.wantedBy == [ "graphical-session.target" ] && u.partOf == [ "graphical-session.target" ]
+             && lib.hasSuffix "/libexec/hyprpolkitagent" u.serviceConfig.ExecStart
+             && u.serviceConfig.Restart == "on-failure")))
     (ex "xserver on for XWayland xkb" c.services.xserver.enable)
     (ex "owner joined uinput + adbusers at the desktop stage"
       (lib.elem "uinput" c.users.users.${c.standard.owner}.extraGroups

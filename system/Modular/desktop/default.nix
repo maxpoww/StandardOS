@@ -50,6 +50,8 @@
     ./mice.nix              # a Logitech mouse's own settings: its HID++ node handed to the seat
     ./keyring.nix           # where apps keep their passwords (Secret Service), opened
                             #   by the owner's password at the login (the lock screen)
+    ./polkit-agent.nix      # the window that asks for the administrator's password when an
+                            #   app needs it (hyprpolkitagent, a part of the session)
     ./phone.nix             # the loopback camera device a plugged-in phone's camera is fed into
     ./portals.nix           # the desktop portal said out loud: Hyprland's for the screen,
                             #   GTK's for the rest (file chooser, look), nobody for Secret

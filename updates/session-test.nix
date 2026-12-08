@@ -8,7 +8,8 @@
 #   3. the desktop portal answers (file chooser, look, screen share);
 #   4. Shift+Print leaves a picture in Pictures/Screenshots;
 #   5. Ctrl+Print records the screen (only with a dock that has `record`);
-#   6. a desktop that crashes comes back LOCKED, and the password opens it.
+#   6. an app that asks for the administrator's password gets a window;
+#   7. a desktop that crashes comes back LOCKED, and the password opens it.
 #
 # NOT a flake check: the lane runs every check before it publishes, and a
 # test that types on a software-rendered screen is the kind that can fail
@@ -90,6 +91,19 @@ pkgs.testers.runNixOSTest {
               machine.succeed("test $(stat -c %s /home/${owner}/*/Screencasts/*.mp4) -gt 2048")
       else:
           print("this dock has no `record`: the recording key is not tried")
+
+      with subtest("an app that asks for the administrator's password gets a window"):
+          machine.wait_until_succeeds(asowner % "systemctl --user is-active hyprpolkitagent.service", timeout=60)
+          windows = asowner % "for d in $XDG_RUNTIME_DIR/hypr/*/; do HYPRLAND_INSTANCE_SIGNATURE=$(basename $d) hyprctl clients; done | grep -c ^Window"
+          before = int(machine.execute(windows)[1].strip() or 0)
+          # Asked from inside the session, as an app does. With an agent the
+          # request WAITS for the window; with none it is refused at once.
+          machine.succeed(asowner % "systemd-run --user --collect --quiet --unit=golem-pk-probe ${pkgs.coreutils}/bin/timeout 60 /run/wrappers/bin/pkexec ${pkgs.coreutils}/bin/true")
+          machine.wait_until_succeeds(windows + " | grep -q -x " + str(before + 1), timeout=30)
+          machine.succeed(asowner % "systemctl --user is-active golem-pk-probe.service")
+          # Nobody answers: the request is taken back, and its window goes.
+          machine.succeed(asowner % "systemctl --user stop golem-pk-probe.service")
+          machine.wait_until_succeeds(windows + " | grep -q -x " + str(before), timeout=30)
 
       with subtest("a desktop that crashes comes back locked"):
           old = machine.succeed(hyprland).split()[0]
