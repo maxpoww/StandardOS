@@ -1642,12 +1642,31 @@ try {
   // for ~9 s flips golem.seam.codecBlock.fps60 on, persisted, effective from the next page.
   // golem.seam.codecBlock.fps60.force (true/false) is a machine's explicit answer; the codec
   // kill switch (golem.seam.preferHwCodecs=false) turns the whole thing off.
-  var FC_PREF=CB_PREF+"fps60";
-  function fcInfo(){ var o={}; try{ var si=Services.sysinfo; o.cores=si.getProperty("cpucores"); o.threads=si.getProperty("cpucount"); try{ o.mhz=si.getProperty("cpuspeed"); }catch(e){} }catch(e){ o.error=String(e); } return o; }
+  // ONLY ON A WEAK MACHINE (2026-12-09, Max: "yt only let me play videos up to 720p"). The
+  // dev box — 20 threads, every codec decoded in hardware — had LEARNED the cap: frames drop
+  // there too while the machine is busy (a build beside the video; Seam runs at a low CPU
+  // weight), and the cap stays. YouTube then offered it 30 fps renditions only: a 60 fps
+  // video stopped at 720p (measured: with the cap 720p, without it 1080p and up). The cap is
+  // for the laptops it was made on — 2 cores, 4 threads; a machine with more threads never
+  // learns it, and a cap it learned before is let go at the next start. (.force still decides;
+  // an unknown thread count counts as weak, as before.)
+  var FC_PREF=CB_PREF+"fps60", FC_MAX_THREADS=4;
+  // (Each property asked on its own: Firefox 162 refuses "cpucores" — NS_ERROR_FAILURE — and
+  // that one refusal used to lose the thread count with it, so every machine looked weak and
+  // the cap was never let go. The kernel's own list of processors stands in when Firefox
+  // does not say.)
+  function fcInfo(){
+    var o={}, si=null; try{ si=Services.sysinfo; }catch(e){ o.error=String(e); }
+    [["cores","cpucores"],["threads","cpucount"],["mhz","cpuspeed"]].forEach(function(p){ try{ if(si) o[p[0]]=si.getProperty(p[1]); }catch(e){} });
+    if(!(+o.threads>0)){ var n=((csRead("/proc/cpuinfo")||"").match(/^processor\s*:/mg)||[]).length; if(n>0){ o.threads=n; o.threadsFrom="/proc/cpuinfo"; } }
+    return o;
+  }
+  function fcWeak(info){ var t=+((info && info.threads) || 0); return !(t>FC_MAX_THREADS); }
   function fcJudge(d){ return !!(d && d.fps>45 && d.frames>=100 && d.ratio>0.10); }   // one ~3 s observation that counts as a strike
-  function fcLearn(win,d){   // the content side reports three strikes in a row
+  function fcLearn(win,d,machine){   // the content side reports three strikes in a row (machine: the self-test's stand-in)
     try{
       if(!fcJudge(d)) return false;
+      if(!fcWeak(machine||fcInfo())) return false;   // (a strong machine dropped frames because it was busy, not weak)
       if(Services.prefs.getBoolPref(FC_PREF,false)) return true;
       Services.prefs.setBoolPref(FC_PREF,true);
       OVLOG("fps cap LEARNED: "+JSON.stringify(d)+" -> 30 fps to streaming sites from the next page");
@@ -1680,12 +1699,14 @@ try {
     }catch(e){ r.error=String(e); OVLOG("youtube service worker:"+e); }
     return r;
   }
-  function fcApply(){
-    var info=fcInfo(), forced=null;
+  function fcApply(machine){   // (machine: the self-test's stand-in for fcInfo)
+    var info=machine||fcInfo(), forced=null;
     try{ forced=Services.prefs.getBoolPref(FC_PREF+".force"); }catch(e){}
     if(forced!==null){ info.forced=forced; try{ Services.prefs.setBoolPref(FC_PREF, forced); }catch(e){} }
+    // (A strong machine lets go of a cap it learned: see FC_MAX_THREADS.)
+    else if(!fcWeak(info) && Services.prefs.getBoolPref(FC_PREF,false)){ info.letGo=true; try{ Services.prefs.setBoolPref(FC_PREF,false); }catch(e){} }
     var cap=Services.prefs.getBoolPref(FC_PREF,false);
-    OVLOG("fps cap: "+JSON.stringify(info)+" -> "+(cap?"30 fps to streaming sites":"untouched (learns from dropped frames)"));
+    OVLOG("fps cap: "+JSON.stringify(info)+" -> "+(cap?"30 fps to streaming sites":(fcWeak(info)?"untouched (learns from dropped frames)":"never (a strong machine)")));
     return {info:info, cap:cap};
   }
   async function cbProbe(win){   // makes Firefox instantiate its decoders (fills the report); its own verdict is NOT trusted
@@ -2987,12 +3008,22 @@ try {
       step("codecs-8thgen-blocks-av1-only", cbDecide({h264:K(true),vp9:K(true),av1:K(false)}).join(",")==="av1");
       step("codecs-unknown-untouched", cbDecide({}).length===0 && cbDecide({h264:K(true)}).length===0);
       step("youtube-sw-removal-runs-once", (function(){ try{ Services.prefs.clearUserPref(YSW_DONE); var r1=ySwApply(), r2=ySwApply(); r.ysw={first:r1,second:r2}; return r1.ok===true && !r1.already && r2.already===true && Services.prefs.getBoolPref(YSW_DONE,false); }catch(e){ r.ysw={threw:String(e)}; return false; } })());
-      step("fps-learns-from-drops", (function(){ var was=Services.prefs.getBoolPref(FC_PREF,false), ok=true;
-        Services.prefs.setBoolPref(FC_PREF,false); ok=ok && fcLearn(win,{fps:60,ratio:0.2,frames:180}) && Services.prefs.getBoolPref(FC_PREF,false);     // 60 fps dropping 20%: learned
-        Services.prefs.setBoolPref(FC_PREF,false); ok=ok && !fcLearn(win,{fps:30,ratio:0.3,frames:180}) && !Services.prefs.getBoolPref(FC_PREF,false);   // 30 fps dropping: not this cap's business
-        ok=ok && !fcLearn(win,{fps:60,ratio:0.05,frames:180}) && !Services.prefs.getBoolPref(FC_PREF,false);                                              // 60 fps dropping 5%: fine
-        ok=ok && !fcLearn(win,{fps:60,ratio:0.5,frames:40}) && !Services.prefs.getBoolPref(FC_PREF,false);                                                // too few frames to judge
+      step("fps-learns-from-drops", (function(){ var was=Services.prefs.getBoolPref(FC_PREF,false), ok=true, weak={threads:4};
+        Services.prefs.setBoolPref(FC_PREF,false); ok=ok && fcLearn(win,{fps:60,ratio:0.2,frames:180},weak) && Services.prefs.getBoolPref(FC_PREF,false);     // 60 fps dropping 20%: learned
+        Services.prefs.setBoolPref(FC_PREF,false); ok=ok && !fcLearn(win,{fps:30,ratio:0.3,frames:180},weak) && !Services.prefs.getBoolPref(FC_PREF,false);   // 30 fps dropping: not this cap's business
+        ok=ok && !fcLearn(win,{fps:60,ratio:0.05,frames:180},weak) && !Services.prefs.getBoolPref(FC_PREF,false);                                              // 60 fps dropping 5%: fine
+        ok=ok && !fcLearn(win,{fps:60,ratio:0.5,frames:40},weak) && !Services.prefs.getBoolPref(FC_PREF,false);                                                // too few frames to judge
         Services.prefs.setBoolPref(FC_PREF,was); return ok; })());
+      // A STRONG machine (2026-12-09): it never learns the cap, lets go of one it had, and a
+      // weak one keeps its own; and this machine's thread count is known (Firefox 162 refused
+      // sysinfo's "cpucores", and the lost count made every machine weak).
+      step("fps-cap-never-on-a-strong-machine", (function(){ var was=Services.prefs.getBoolPref(FC_PREF,false), force=null, ok=true, strong={threads:20}, weak={threads:4};
+        try{ force=Services.prefs.getBoolPref(FC_PREF+".force"); }catch(e){} try{ Services.prefs.clearUserPref(FC_PREF+".force"); }catch(e){}
+        Services.prefs.setBoolPref(FC_PREF,false); ok=ok && !fcLearn(win,{fps:60,ratio:0.2,frames:180},strong) && !Services.prefs.getBoolPref(FC_PREF,false);
+        Services.prefs.setBoolPref(FC_PREF,true); var a=fcApply(strong); ok=ok && a.cap===false && a.info.letGo===true && !Services.prefs.getBoolPref(FC_PREF,false);
+        Services.prefs.setBoolPref(FC_PREF,true); var b=fcApply(weak); ok=ok && b.cap===true && Services.prefs.getBoolPref(FC_PREF,false);
+        var me=fcInfo(); r.fcMachine=me; ok=ok && +me.threads>0;
+        Services.prefs.setBoolPref(FC_PREF,was); if(force!==null) Services.prefs.setBoolPref(FC_PREF+".force",force); return ok; })());
       var gb=win.gBrowser, b=gb.selectedBrowser;
       var FPSPAGE="data:text/html,<script>(async()=>{var mc=navigator.mediaCapabilities,c=f=>({type:'media-source',video:{contentType:'video/mp4; codecs=%22avc1.640028%22',width:1280,height:720,bitrate:3000000,framerate:f}});var a=await mc.decodingInfo(c(60)),b=await mc.decodingInfo(c(30));document.title=[a.smooth,a.supported,b.supported,MediaSource.isTypeSupported('video/mp4; codecs=%22avc1.640028%22; framerate=60')].join();})();</script>";
       var PAGE="data:text/html,<script>document.title=[MediaSource.isTypeSupported('video/webm; codecs=%22vp09.00.10.08%22'),MediaSource.isTypeSupported('video/mp4; codecs=%22avc1.640028%22'),MediaSource.isTypeSupported('video/mp4; codecs=%22av01.0.08M.08%22')].join()</script>";
