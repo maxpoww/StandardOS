@@ -54,7 +54,7 @@ A voice note shows its length and a play button; click its line to play from the
 
 ## Copied links
 
-When you copy a link, the clipboard shows it as a card with the page's title and, if you copied it in the browser, a picture of the page as it was on your screen. Nothing is asked from the internet for it: copying an address never makes your computer visit it.
+When you copy a link, the clipboard shows it as a card with the page's title and, if you copied it in the browser, a picture of the page as it was on your screen. Nothing is asked from the internet for it: as StandardOS comes, copying an address does not make your computer visit it. (A setting for those who want it, `standard.home.linkPreviews`, has the computer ask the page for its title and a picture instead.)
 
 !!! tip "Pasting in a terminal"
     Terminals paste with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> instead of <kbd>Ctrl</kbd>+<kbd>V</kbd>.

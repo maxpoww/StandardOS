@@ -1,6 +1,6 @@
 # Installing apps
 
-Every app is installed from the box: tap <kbd>Super</kbd>, type its name, and drag it from the **Install** row to your apps. The box knows more than twenty thousand apps and programs, 76 web apps, and 25 *modules* — everything a kind of work needs, in one switch.
+Every app is installed from the box: tap <kbd>Super</kbd>, type its name, and drag it from the **Install** row to your apps. The box knows more than twenty thousand apps and programs, 85 web apps, and 25 *modules* — everything a kind of work needs, in one switch.
 
 ## Installing an app
 
