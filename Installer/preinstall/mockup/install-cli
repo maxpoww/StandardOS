@@ -15,7 +15,7 @@
 #            the keyboard step is usually one ENTER, because step 1 already
 #            answered it. Typing during the invitation goes straight into
 #            the list, so nobody who knows what they want waits 5 s.
-#   COMPLETE both lists are the real ones — 61 languages, 72 layouts — and
+#   COMPLETE both lists are the real ones — 57 languages, 72 layouts — and
 #            a step is not done when it has been ASKED, it is done when the
 #            answer produces every setting an installed machine needs. The
 #            keyboard step asks one question and derives the console keymap,
@@ -177,6 +177,12 @@ pad_to() {                       # $1 text, $2 columns
 # row. That is the whole reason the endonym can stay first.
 #
 #   code | endonym | latin | aliases | keymap | locale
+#
+# NOT HERE YET: Chinese (both), Japanese and Korean (out on 2026-12-08).
+# Their letters are installed (they always were), so a page in them reads;
+# but each is WRITTEN through an input method, and Standard has none yet:
+# a person who chose 日本語 got a computer on which Japanese could not be
+# typed anywhere. They come back with the input method.
 LANGUAGES=$(cat <<'EOF'
 en|English|English|english us uk|us|en_US.UTF-8
 es|Español|Espanol|spanish castellano|es|es_ES.UTF-8
@@ -227,10 +233,6 @@ pa|ਪੰਜਾਬੀ|Punjabi|punjabi|in|pa_IN.UTF-8
 mr|मराठी|Marathi|marathi|in|mr_IN.UTF-8
 ta|தமிழ்|Tamil|tamil|in|ta_IN.UTF-8
 te|తెలుగు|Telugu|telugu|in|te_IN.UTF-8
-zh-CN|简体中文|Zhongwen jianti|chinese simplified mandarin|us|zh_CN.UTF-8
-zh-TW|繁體中文|Zhongwen fanti|chinese traditional taiwan|us|zh_TW.UTF-8
-ja|日本語|Nihongo|japanese|jp|ja_JP.UTF-8
-ko|한국어|Hangugeo|korean|kr|ko_KR.UTF-8
 vi|Tiếng Việt|Tieng Viet|vietnamese|us|vi_VN.UTF-8
 th|ไทย|Thai|thai|th|th_TH.UTF-8
 id|Bahasa Indonesia|Bahasa Indonesia|indonesian|us|id_ID.UTF-8
@@ -931,18 +933,15 @@ t() {
 INVITE=(
   "en|Press ENTER to select your language"
   "es|Pulsa ENTER para elegir tu idioma"
-  "zh-CN|按 ENTER 选择您的语言"
   "hi|Apni bhasha chunne ke liye ENTER dabayein"
   "ar|اضغط ENTER لاختيار لغتك"
   "pt-BR|Pressione ENTER para escolher o seu idioma"
   "fr|Appuyez sur ENTER pour choisir votre langue"
   "ru|Нажмите ENTER, чтобы выбрать язык"
   "de|Drücke ENTER, um deine Sprache zu wählen"
-  "ja|ENTER を押して言語を選択"
   "id|Tekan ENTER untuk memilih bahasa Anda"
   "tr|Dilinizi seçmek için ENTER'a basın"
   "it|Premi ENTER per scegliere la tua lingua"
-  "ko|ENTER를 눌러 언어를 선택하세요"
   "pl|Naciśnij ENTER, aby wybrać swój język"
   "vi|Nhấn ENTER để chọn ngôn ngữ của bạn"
 )
@@ -1338,14 +1337,13 @@ pick() {
 # WHY THE DIALECT IS THIRD. Somebody who waited for Español may actually
 # want Español (Latinoamérica) — that is the single most likely correction
 # on this screen, and putting it directly under the thing it corrects makes
-# it one ↓ away instead of a search. Same for the two Portugueses and the
-# two Chineses. The pairing runs BOTH ways: arrive on es-419 and es is the
+# it one ↓ away instead of a search. Same for the two Portugueses.
+# The pairing runs BOTH ways: arrive on es-419 and es is the
 # neighbour offered.
 PRIORITY=(es pt fr de)
 declare -A DIALECT=(
   [es]=es-419  [es-419]=es
   [pt]=pt-BR   [pt-BR]=pt
-  [zh-CN]=zh-TW [zh-TW]=zh-CN
 )
 
 lang_order() {                   # $1 = the row the invitation was showing
