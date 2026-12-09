@@ -2,8 +2,8 @@
 # meets it, in the same VM the boot test uses (boot-test.nix).
 #
 # boot-test proves the desktop comes up. This goes on from there:
-#   1. the lock screen is the first screen (the login), and the owner's
-#      password opens it;
+#   1. the lock screen is the first screen (the login), in the owner's time
+#      zone, and the owner's password opens it;
 #   2. the password just typed opened the keyring too (Secret Service);
 #   3. the desktop nobody chose a wallpaper for wears Standard's colours,
 #      not the compositor's bare grey (and that picture is not saved);
@@ -26,8 +26,21 @@ pkgs.testers.runNixOSTest {
   node.pkgsReadOnly = false;
   node.specialArgs = specialArgs;
 
-  nodes.machine = { lib, ... }: {
+  nodes.machine = { lib, config, ... }: {
     imports = modules;
+    # THE OWNER'S ZONE, as the installer's last step leaves it (the live
+    # settings, before the first session): the first lock screen takes its
+    # hour from it, not from the first system's UTC (system/home/idle.nix,
+    # `lock`; the rehearsal install of 2026-12-09).
+    systemd.tmpfiles.rules =
+      let
+        home = "/home/${config.standard.owner}";
+        own = "${config.standard.owner} users";
+      in [
+        "d ${home}/.config 0755 ${own} -"
+        "d ${home}/.config/golem 0755 ${own} -"
+        "f ${home}/.config/golem/settings.json 0644 ${own} - {\"time_zone\":\"America/Argentina/Mendoza\"}"
+      ];
     virtualisation.graphics = false;
     virtualisation.qemu.options = [ "-vga none" "-device virtio-gpu-pci" ];
     virtualisation.forwardPorts = lib.mkForce [ ];
@@ -60,6 +73,11 @@ pkgs.testers.runNixOSTest {
 
       with subtest("the login: the lock screen is the first screen, the password opens it"):
           machine.wait_until_succeeds(lock, timeout=120)
+          # Its clock is in the owner's zone (the settings above), from this
+          # first lock screen: the zone is in its own environment.
+          zone = machine.succeed("tr '\\0' '\\n' < /proc/$(" + lock + " | head -1)/environ | grep -E '^TZ(DIR)?='")
+          assert "TZ=America/Argentina/Mendoza" in zone.split(), f"the first lock screen is not in the owner's zone: {zone!r}"
+          assert "TZDIR=/etc/zoneinfo" in zone.split(), f"a zone by name needs TZDIR on NixOS: {zone!r}"
           unlock()
           machine.succeed(hyprland)
 
