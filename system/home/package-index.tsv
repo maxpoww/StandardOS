@@ -2154,6 +2154,7 @@ cairomm_1_0	1.14.5	cairomm			C++ bindings for the Cairo vector graphics library
 cairomm_1_16	1.18.0	cairomm			C++ bindings for the Cairo vector graphics library
 cairosvg	2.9.1	cairosvg			SVG converter based on Cairo
 caja	1.28.0	caja	caja-autorun-software;caja-browser;caja-computer;caja-file-management-properties		File manager for the MATE desktop
+caja-dropbox	1.28.0	caja-dropbox			Dropbox extension for Caja file manager
 caja-extensions	1.28.0	caja-extensions			Set of extensions for Caja file manager
 caja-with-extensions	1.28.0	caja-with-extensions	caja-autorun-software;caja-browser;caja-computer;caja-file-management-properties		File manager for the MATE desktop
 cakelisp	0.3.0-unstable-2024-04-25	cakelisp			Performance-oriented Lisp-like language
@@ -3951,7 +3952,6 @@ datovka	4.28.0	datovka	datovka	/nix/store/x66z053rkam3ih0g8axfvi8pqznb3j8v-datov
 datree	1.9.19	datree			CLI tool to ensure K8s manifests and Helm charts follow best practices
 dav1d	1.5.3	dav1d			Cross-platform AV1 decoder focused on speed and correctness
 davfs2	1.7.3	davfs2			Mount WebDAV shares like a typical filesystem
-davinci-resolve	21.1.2	davinci-resolve			Professional video editing, color, effects and audio post-processing
 davis	5.6.3	davis			Simple CardDav and CalDav server inspired by Baïkal
 davix	0.8.10	davix			Toolkit for Http-based file management
 davix-copy	0.8.10	davix-copy			Toolkit for Http-based file management
@@ -4314,7 +4314,11 @@ dirt	0-unstable-2025-03-30	dirt			Unimpressive thingie for playing bits of sampl
 dirvish	1.2.1	dirvish			Fast, disk based, rotating network backup system
 disarchive	0.5.0	disarchive			Disassemble software into data and metadata
 discocss	0.2.3	discocss			Tiny Discord css-injector
+discord	1.0.168	discord			All-in-one cross-platform voice and text chat for gamers
+discord-canary	1.0.2475	discord-canary			All-in-one cross-platform voice and text chat for gamers
+discord-development	1.0.1025	discord-development			All-in-one cross-platform voice and text chat for gamers
 discord-gamesdk	3.2.1	discord-gamesdk			Library to allow other programs to interact with the Discord desktop application
+discord-ptb	1.0.226	discord-ptb			All-in-one cross-platform voice and text chat for gamers
 discord-rich-presence-plex	3.0.0	discord-rich-presence-plex			Displays your Plex status on Discord using Rich Presence
 discord-rpc	3.4.0	discord-rpc			Official library to interface with the Discord client
 discord-sh	2.0.1	discord-sh			Write-only command-line Discord webhook integration written in 100% Bash script
@@ -4671,6 +4675,7 @@ drone-scp	1.8.3	drone-scp			Copy files and artifacts via SSH using a binary, doc
 droopy	20160830	droopy			Mini Web server that let others upload files to your computer
 dropbear	2026.94	dropbear			Small memory footprint ssh server/client suitable for memory-constrained environ
 dropbox	246.4.3513	dropbox			Online stored folders (daemon version)
+dropbox-cli	2024.04.17	dropbox-cli			Command line client for the dropbox daemon
 dropwatch	1.5.5	dropwatch			Linux kernel dropped packet monitor
 druid	37.0.0	apache-druid			Apache Druid: a high performance real-time analytics database
 drum-machine	2.2.0	drum-machine	io.github.revisto.drum-machine	/nix/store/s2n21m7mc45qhq9708kq6bxpyfk4hl4s-drum-machine-2.2.0/share/icons/hicolor/scalable/apps/io.github.revisto.drum-machine.svg	Modern and intuitive application for creating, playing, and managing drum patter
@@ -5182,6 +5187,7 @@ epic-games-launcher	0.121.0	epic-games-launcher			Desktop client for the Epic Ga
 epic5	3.0.3	epic5			IRC client that offers a great ircII interface
 epilys-bb	0.4.4	epilys-bb			Clean, simple, and fast process viewer
 epiphany	51.2	epiphany	org.gnome.Epiphany	/nix/store/hakw7d6fnbcgm3gk5vccgwpfvdz250fm-epiphany-50.4/share/icons/hicolor/scalable/apps/org.gnome.Epiphany.svg	WebKit based web browser for GNOME
+epkowa	2.30.4-2	iscan			sane-epkowa backend for some epson scanners
 eplot	2.09	eplot			Create plots quickly with gnuplot
 epm	5.0.0	epm			ESP Package Manager generates distribution archives for a variety of platforms
 epr	2.4.13	epr			CLI Epub Reader
@@ -9810,6 +9816,7 @@ keycloak-config-cli	6.5.1	keycloak-config-cli			Import YAML/JSON-formatted confi
 keyd	2.6.0	keyd			Key remapping daemon for Linux
 keyfinder-cli	1.2.0	keyfinder-cli			Musical key detection for digital audio (command-line tool)
 keyfuzz	0.2	keyfuzz			Manipulate the scancode/keycode translation tables of keyboard drivers
+keyguard	2.3.4	keyguard			Alternative client for the Bitwarden platform, created to provide the best user 
 keyleds	1.1.1-unstable-2021-03-27	keyleds			Advanced RGB animation service for Logitech keyboards
 keylight-cli	1.0.0	keylight-cli			CLI tool to control Elgato Key Light devices
 keylight-controller-mschneider82	0.1.1	keylight-controller-mschneider82			Desktop application to control Elgato Keylights
@@ -12023,6 +12030,7 @@ m17n_lib	1.8.6	m17n-lib			Multilingual text processing library (runtime)
 m2-mesoplanet	1.11.0	m2-mesoplanet			Macro Expander Saving Our m2-PLANET
 m2-planet	1.13.1	m2-planet			PLAtform NEutral Transpiler
 m2libc	0.2.1-unstable-2023-05-22	m2libc			More standards compliant C library written in M2-Planet's C subset
+m32edit	4.4.1	m32-edit			Editor for the Midas M32 digital mixer
 m33-linux	0-unstable-2016-06-23	M33-Linux			Linux program that can communicate with the Micro 3D printer
 m4acut	0.1.2	m4acut			Losslessly & gaplessly cut m4a (AAC in MP4) files
 m4ri	20260122	m4ri			Library to do fast arithmetic with dense matrices over F_2
@@ -15591,6 +15599,7 @@ picom	13	picom	compton;picom	/nix/store/57w218hgjjn29qll6mcag5fc2ky4gy4c-picom-1
 picom-pijulius	8.2-unstable-2026-10-28	picom-pijulius	compton;picom	/nix/store/n51mvsx4hlqnmdw1yjfbknkw1jbblzgv-picom-pijulius-8.2-unstable-2026-06-03/share/icons/hicolor/48x48/apps/compton.png	Pijulius's picom fork with extensive animation support
 picoprobe-udev-rules	2023-01-31	picoprobe-udev-rules-unstable			Picoprobe udev rules list
 picosat	965	picosat			SAT solver with proof and core support
+picoscope	7.2.6.7136	picoscope			Oscilloscope application that works with all PicoScope models
 picoshare	1.5.2	picoshare			Minimalist, easy-to-host service for sharing images and other files
 picosnitch	2.2.1	picosnitch			Monitor network traffic per executable using BPF
 picotool	2.3.1	picotool			Tool for interacting with RP2040/RP2350 device(s) in BOOTSEL mode, or with an RP
@@ -16500,6 +16509,7 @@ pulsemeeter	2.2.0	pulsemeeter	org.pulsemeeter.pulsemeeter;pulsemeeter	/nix/store
 pulsemixer	1.5.1	pulsemixer			Cli and curses mixer for pulseaudio
 pulseview	0.5.0-unstable-2025-11-10	pulseview	org.sigrok.PulseView	/nix/store/bha47qxhsf1smqn2xdgzqw8aky9nxj4s-pulseview-0.5.0-unstable-2025-11-10/share/icons/hicolor/48x48/apps/pulseview.png	Qt-based LA/scope/MSO GUI for sigrok (a signal analysis software suite)
 pulumi	3.273.0	pulumi			Cloud development platform that makes creating cloud programs easy and productiv
+pulumi-bin	3.268.0	pulumi			Pulumi is a cloud development platform that makes creating cloud programs easy a
 pulumi-esc	0.26.0	pulumi-esc			Pulumi ESC (Environments, Secrets, and Configuration) for cloud applications and
 pulumictl	0.0.50	pulumictl			Swiss Army Knife for Pulumi Development
 pumpkin	0.2.2+26.3-26.60	pumpkin			Minecraft server built entirely in Rust, focused on performance, compatibility a
@@ -21141,6 +21151,7 @@ units	2.27	units			Unit conversion tool
 units-llnl	0.13.1	units-llnl			Run-time C++ library for working with units of measurement and conversions betwe
 unittest-cpp	2.0.0	unittest-cpp			Lightweight unit testing framework for C++
 unity-test	2.7.0	unity-test			Unity Unit Testing Framework
+unityhub	3.22.6	unityhub			Official Unity3D app to download and manage Unity Projects and installations
 universal-android-debloater	1.2.0	universal-android-debloater			Tool to debloat non-rooted Android devices
 universal-ctags	6.2.1	universal-ctags			Maintained ctags implementation
 unix-privesc-check	1.4	unix-privesc-check			Find misconfigurations that could allow local unprivilged users to escalate priv
@@ -22266,6 +22277,7 @@ wpm	1.51.5	wpm			Console app for measuring typing speed in words per minute (WPM
 wpprobe	0.12.13	wpprobe			WordPress plugin enumeration tool
 wprecon	2.4.5	wprecon			WordPress vulnerability recognition tool
 wprs	0-unstable-2026-08-31	wprs			Rootless remote desktop access for remote Wayland
+wpscan	4.1.0	wpscan			Black box WordPress vulnerability scanner
 wpsoffice	11.1.0.11723	wpsoffice			Office suite, formerly Kingsoft Office
 wpsoffice-cn	12.1.2.29183	wpsoffice-cn			Office suite, formerly Kingsoft Office
 wqy_microhei	0.2.0	wqy-microhei			Chinese Unicode font optimized for screen display
@@ -22354,6 +22366,7 @@ x2goserver	4.1.0.5	x2goserver	x2gofm		Remote desktop application, server compone
 x2vnc	1.7.2	x2vnc			Program to control a remote VNC server
 x2x	1.30-unstable-2025-02-17	x2x			Allows the keyboard, mouse on one X display to be used to control another X disp
 x3270	4.5ga5	x3270			IBM 3270 terminal emulator for the X Window System
+x32edit	4.4.1	x32-edit			Editor for the Behringer X32 digital mixer
 x4	0.1.0	x4			Execute shell commands to server(s) via ssh protocol
 x42-avldrums	0.7.6	x42-avldrums			Drum sample player LV2 plugin dedicated to Glen MacArthur's AVLdrums
 x42-gmsynth	0.6.4	x42-gmsynth			Chris Colins' General User soundfont player LV2 plugin
@@ -22710,6 +22723,8 @@ xmp	4.3.1	xmp			Extended module player
 xmpp-dns	0.6.4	xmpp-dns			CLI tool to check XMPP SRV records
 xmppc	0.1.2	xmppc			Command Line Interface Tool for XMPP
 xmrig	6.26.0	xmrig			Monero (XMR) CPU miner
+xmrig-cuda	6.22.1	xmrig-cuda			Monero (XMR) CPU miner, CUDA plugin
+xmrig-cuda-mo	6.22.1-mo1	xmrig-cuda-mo			Fork of the XMRig CPU miner (CUDA plugin) with support for algorithm switching
 xmrig-mo	6.26.0-mo5	xmrig-mo			Fork of the XMRig CPU miner with support for algorithm switching
 xmrig-proxy	6.24.0	xmrig-proxy			Monero (XMR) Stratum protocol proxy
 xnbd	0.4.0	xnbd			Yet another NBD (Network Block Device) server program
@@ -23239,6 +23254,7 @@ zond	0.19.0	zond			CLI for Zond Engine
 zoneminder	1.38.6	zoneminder	zoneminder		Video surveillance software system
 zookeeper	3.9.5	zookeeper			Apache Zookeeper
 zookeeper_mt	3.9.5	zookeeper_mt			Apache Zookeeper
+zoom-us	7.2.5.6661	zoom			zoom.us video conferencing application
 zopfli	1.0.3	zopfli			Very good, but slow, deflate or zlib compression
 zoraxy	3.3.1	zoraxy			General purpose HTTP reverse proxy and forwarding tool written in Go
 zotero-translation-server	2023-07-13	zotero-translation-server-unstable			Node.js-based server to run Zotero translators
