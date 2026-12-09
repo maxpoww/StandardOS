@@ -47,6 +47,9 @@ Kinds that stay out unless a chosen path needs them (first gate,
 - PER-MACHINE pieces: a fixture's initrd, system-path, unit lists, hwdb,
   toplevel… Every real machine builds its own from its own hardware and
   answers, so the fixtures' copies would never be used.
+  Whatever NEEDS a per-machine piece is per-machine too (a script naming
+  the fixture's home generation): it never comes in, not even by the
+  closure, which therefore never reaches a per-machine piece.
 - FIXED-OUTPUT downloads (a file fetched verbatim from a third-party URL,
   path-info "ca: fixed:…"): each machine fetches them from their source
   just as fast, and we do not re-host other people's files.
@@ -131,6 +134,21 @@ def main():
     lacking = {p for p in info if hash_of(p) in missing}
     refused = sorted(p for p in lacking if any(r.search(name_of(p)) for r in never))
     per_machine = {p for p in lacking if any(r.search(name_of(p)) for r in PER_MACHINE)}
+    # WHAT NEEDS A PER-MACHINE PIECE IS PER-MACHINE TOO (2026-12-09, the first
+    # 26.11 publish: 1051 files, over the 990 a release holds). A fixture's
+    # home-manager-generation is its own, so the script that names it
+    # (golem-home-heal, golem-home-needs-activation…) is that fixture's alone
+    # as well: a real machine's differs in the path it names, and never takes
+    # the fixture's. Before this they were chosen as substitutable, and then
+    # dragged the per-machine pieces themselves in by the closure below — 57
+    # paths of 525 for nothing.
+    grew = True
+    while grew:
+        grew = False
+        for p in lacking - per_machine:
+            if any(r != p and r in per_machine for r in info[p]["refs"]):
+                per_machine.add(p)
+                grew = True
     downloads = {p for p in lacking if info[p]["fixed"]}
     eligible = lacking - set(refused) - per_machine - downloads
     local_only = {p for p in eligible if substitutable(p) is False}
