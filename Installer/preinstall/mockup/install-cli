@@ -2717,7 +2717,12 @@ step_luks() {
     # acknowledge it. ESC here backs all the way out — encryption off.
     screen; stack
     hide_cursor
-    printf '\n%s%s%s%s\n' "$IND" "$C_RED" "$(t luks_warn)" "$NORM"
+    # (Folded at words: it is longer than the console is wide, which broke
+    # it in the middle of "forever" — the rehearsal install of 2026-12-09.)
+    printf '\n'
+    printf '%s\n' "$(t luks_warn)" | fold -s -w 76 | while IFS= read -r l; do
+      printf '%s%s%s%s\n' "$IND" "$C_RED" "$l" "$NORM"
+    done
     printf '\n%s%s%s%s\n' "$IND" "$C_DIM" "$(t luks_ack)" "$NORM"
     while :; do
       read_key || continue
