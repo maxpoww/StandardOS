@@ -19,6 +19,14 @@
 -- the same process, or the same client (Meet, Discord, a softphone: they talk
 -- AND listen). A voice note, a dictation, an audio recorder record only: they
 -- keep the laptop's mic. A stream that names its own target is left alone.
+--
+-- A MIC YOU PLUGGED IN STAYS (2026-12-09). The headphones' mic stands in
+-- only for the computer's own. With a USB microphone in use (Max's RØDE
+-- NT-USB) and the AirPods as the output, a Meet call — or Audacity or Ardour
+-- recording over a track (they record AND play) — took the AirPods' mic: the
+-- other side heard the AirPods instead of the studio mic, the AirPods dropped
+-- to call quality, and a recording that followed the default mic changed mic
+-- halfway. A mic on USB is one the owner plugged in to be heard through.
 
 cutils = require ("common-utils")
 log = Log.open_topic ("s-default-nodes")
@@ -39,6 +47,12 @@ function golemCallsIsCall (props, playing)
   local client = props ["client.id"]
   return (pid ~= nil and playing ["pid:" .. pid] == true)
       or (client ~= nil and playing ["client:" .. client] == true)
+end
+
+-- Whether the mic in use (its node's properties) is one plugged in to be heard
+-- through — a USB microphone — which a headset's mic never replaces.
+function golemCallsKeepsMic (props)
+  return props ~= nil and props ["device.bus"] == "usb"
 end
 
 -- The headset mic that goes with an output: "bluez_output.38_C4_….1" →
@@ -92,6 +106,18 @@ local function choose_source (name)
   end
 end
 
+-- The mic in use now (WirePlumber's choice, not only the owner's): its node.
+local function default_source_node ()
+  local metadata = cutils.get_default_metadata_object ()
+  local v = metadata and metadata:find (0, "default.audio.source")
+  local ok, parsed = pcall (function () return v and Json.Raw (v):parse () end)
+  local name = ok and type (parsed) == "table" and parsed.name or nil
+  return name and nodes ():lookup {
+    Constraint { "media.class", "=", "Audio/Source" },
+    Constraint { "node.name", "=", name },
+  } or nil
+end
+
 local function own_target (p)
   return p ["target.object"] ~= nil or p ["node.target"] ~= nil
 end
@@ -111,6 +137,12 @@ local function consider (node)
     return false
   end
   if golem_calls_on then
+    return true
+  end
+  local in_use = default_source_node ()
+  if in_use and golemCallsKeepsMic (in_use.properties) then
+    log:info (string.format ("golem-calls: %s is a call; the mic stays %s (plugged in)",
+        p ["application.name"] or p ["node.name"] or "?", in_use.properties ["node.name"] or "?"))
     return true
   end
   local mic = nodes ():lookup {
