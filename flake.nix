@@ -214,6 +214,32 @@
         # because the swap is a locked install decision. by-label works for
         # both firmwares and both plain/LUKS layouts (all mkswap -L swap).
         boot.resumeDevice = "/dev/disk/by-label/swap";
+        # …AND THE SWAP ITSELF, ON AN ENCRYPTED INSTALL (the rehearsal of
+        # 2026-12-09). gpt-auto swaps on a swap PARTITION. An encrypted
+        # install's swap is a volume inside the encrypted one
+        # (standardvg-swap), which gpt-auto never sees: the first system of an
+        # encrypted computer came up with compressed memory as its only swap
+        # and could not hibernate (logind: CanHibernate "na") — a battery at
+        # 5 % had nowhere to put the session — until its own system took
+        # over, a first-boot build and a restart later. The label is the
+        # installer's on every layout; where the swap is already on (the
+        # plain layouts) this does nothing, and with no such label it does
+        # not run.
+        systemd.services.golem-baked-swap = {
+          description = "Standard: this install's hibernation swap, on";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "swap.target" ];
+          unitConfig.ConditionPathExists = "/dev/disk/by-label/swap";
+          serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
+          # (Programs by their place in the running system: this module has
+          # no package set of its own to name them from.)
+          script = ''
+            dev=$(/run/current-system/sw/bin/readlink -f /dev/disk/by-label/swap)
+            if /run/current-system/sw/bin/grep -q "^$dev " /proc/swaps; then exit 0; fi
+            # (Turned on by another hand in the same moment: on is on.)
+            /run/current-system/sw/bin/swapon "$dev" || /run/current-system/sw/bin/grep -q "^$dev " /proc/swaps
+          '';
+        };
         # THE FLOOR'S "boots on anything" initrd (8e HOLE C, 2026-09-18): a baked
         # toplevel is installed by DIRECT COPY, so it NEVER runs
         # nixos-generate-config to measure this machine's disk controller. With
