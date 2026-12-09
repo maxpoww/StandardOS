@@ -5,11 +5,13 @@
 #   1. the lock screen is the first screen (the login), and the owner's
 #      password opens it;
 #   2. the password just typed opened the keyring too (Secret Service);
-#   3. the desktop portal answers (file chooser, look, screen share);
-#   4. Shift+Print leaves a picture in Pictures/Screenshots;
-#   5. Ctrl+Print records the screen (only with a dock that has `record`);
-#   6. an app that asks for the administrator's password gets a window;
-#   7. a desktop that crashes comes back LOCKED, and the password opens it.
+#   3. the desktop nobody chose a wallpaper for wears Standard's colours,
+#      not the compositor's bare grey (and that picture is not saved);
+#   4. the desktop portal answers (file chooser, look, screen share);
+#   5. Shift+Print leaves a picture in Pictures/Screenshots;
+#   6. Ctrl+Print records the screen (only with a dock that has `record`);
+#   7. an app that asks for the administrator's password gets a window;
+#   8. a desktop that crashes comes back LOCKED, and the password opens it.
 #
 # NOT a flake check: the lane runs every check before it publishes, and a
 # test that types on a software-rendered screen is the kind that can fail
@@ -63,6 +65,23 @@ pkgs.testers.runNixOSTest {
 
       with subtest("the password opened the keyring"):
           machine.wait_until_succeeds(asowner % "busctl --user list | grep -q org.freedesktop.secrets", timeout=60)
+
+      with subtest("a desktop nobody chose a wallpaper for wears Standard's colours, not a bare grey"):
+          # (Max's decision 12, 2026-12-08. A new desktop is under Dynamic,
+          # which has no picture to make its colours from: the dock puts up
+          # the picture of Standard's own palette — launcher wall_follow.rs.)
+          # What each screen shows, in the picture program's own words.
+          shown = asowner % "export WAYLAND_DISPLAY=$(ls $XDG_RUNTIME_DIR | grep -v lock | grep -m1 ^wayland-); awww query"
+          machine.wait_until_succeeds(shown + " | grep -q palette-walls", timeout=180)
+          print(machine.succeed(shown))
+          # Shown, never saved: saved, it would be the picture Dynamic makes
+          # its colours from.
+          import json
+          saved = machine.execute(asowner % "cat ~/.config/golem/settings.json 2>/dev/null")[1]
+          settings = json.loads(saved) if saved.strip() else {}
+          assert not settings.get("wallpaper"), f"the stand-in picture was saved as the wallpaper: {settings.get('wallpaper')}"
+          assert not settings.get("wallpaper_follows"), "a desktop under Dynamic was made to follow its colours"
+          machine.screenshot("desktop-no-wallpaper-chosen")
 
       with subtest("the portal answers: a file chooser, the look, a screen to share"):
           portal = asowner % "busctl --user introspect org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop"
