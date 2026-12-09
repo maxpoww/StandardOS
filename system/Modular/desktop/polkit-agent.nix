@@ -14,6 +14,18 @@
 # look, so it is declared here as the package declares it: a part of the
 # graphical session. Its program is libexec/hyprpolkitagent in NixOS 26.05
 # (0.1.3, Qt) and in 26.11 (0.2.0, Hyprland's own toolkit) alike.
+#
+# PKEXEC STAYS (2026-12-08). An app asks for the administrator in one of two
+# ways: over polkit's bus (disks, the network, systemd), or by running
+# `pkexec` (GParted, an editor saving a system file, many installers'
+# helpers). NixOS 26.11 no longer installs pkexec's setuid wrapper unless
+# asked (security.polkit.enablePkexecWrapper: the program has had its
+# holes); on 26.05 it is always there. Standard keeps it on both: without it
+# the second kind of app gets "pkexec: not found" where the window should
+# have come, and the jump to 26.11 would have taken away what every install
+# has today. It asks for the owner's password through the agent above, like
+# everything else; there is no passwordless road in it.
+# (The switch itself is base/security.nix's: every Standard, desktop or not.)
 { pkgs, ... }:
 
 {

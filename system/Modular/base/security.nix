@@ -39,6 +39,16 @@
     timerConfig = { OnBootSec = "90s"; AccuracySec = "10s"; };
   };
 
+  # pkexec stays, on every release (2026-12-08). NixOS 26.11 leaves its setuid
+  # wrapper out unless asked; 26.05 always installs it. An app that asks for
+  # the administrator by running pkexec (GParted, an editor saving a system
+  # file) needs it, and the jump must not take away what an install has today
+  # (desktop/polkit-agent.nix says the rest). It asks for the owner's password:
+  # no passwordless road.
+  security.polkit = lib.optionalAttrs (lib.versionAtLeast lib.trivial.release "26.11") {
+    enablePkexecWrapper = true;
+  };
+
   # Sudo hygiene (no NOPASSWD anywhere on an install, see users.nix):
   # explain itself once, and don't leave a long-lived unlocked timestamp.
   security.sudo.extraConfig = ''

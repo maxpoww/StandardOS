@@ -121,6 +121,8 @@ let
              u.wantedBy == [ "graphical-session.target" ] && u.partOf == [ "graphical-session.target" ]
              && lib.hasSuffix "/libexec/hyprpolkitagent" u.serviceConfig.ExecStart
              && u.serviceConfig.Restart == "on-failure")))
+    (ex "pkexec is there on every release (NixOS 26.11 leaves its wrapper out unless asked): an app that asks for the administrator by running it gets the window too"
+      ((c.security.wrappers ? pkexec) && c.security.wrappers.pkexec.enable && c.security.wrappers.pkexec.setuid))
     (ex "xserver on for XWayland xkb" c.services.xserver.enable)
     (ex "owner joined uinput + adbusers at the desktop stage"
       (lib.elem "uinput" c.users.users.${c.standard.owner}.extraGroups
