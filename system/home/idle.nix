@@ -418,6 +418,20 @@ let
       fi
     fi
 
+    # BEFORE A SLEEP, WHAT PLAYS PAUSES (Max, 2026-12-09: "when I'm playing
+    # something the first thing that should happen is that all goes to
+    # pause"). It played on through the sleep's last moments — the sound broke
+    # up — and the wake came back playing on the lock screen. Every player
+    # that answers MPRIS (Seam's videos, mpv, Spotify…) is PAUSED, not
+    # stopped: the lock screen shows it paused, and its button there, or the
+    # player, goes on. First of all, before any lock screen is looked for: a
+    # computer already locked and playing (a plain lock keeps the music on)
+    # sleeps paused too. At most a second, so a player that does not answer
+    # never holds up the lock the sleep is waiting for.
+    if [ "''${1:-}" = --sleep ]; then
+      ${pkgs.coreutils}/bin/timeout 1 ${pkgs.playerctl}/bin/playerctl --all-players pause >/dev/null 2>&1 || true
+    fi
+
     if [ "''${1:-}" = --login ]; then
       # The desktop started in the login's keymap (no key works until the
       # lock is up: standard/binds/shell.lua); whichever way this ends, the

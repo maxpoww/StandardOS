@@ -447,6 +447,34 @@ pkgs.testers.runNixOSTest {
           machine.wait_until_fails("pgrep -u ${owner} -f 'playerctl --follow'", timeout=10)
           machine.succeed("pkill -u ${owner} -x mpv || true")
 
+      with subtest("a lock leaves the music playing; the lock before a sleep pauses it, and the lock screen shows it paused"):
+          # (Max, 2026-12-09: it played on through the sleep, broken up, and
+          # woke playing on the lock screen.)
+          status = asowner % "${pkgs.playerctl}/bin/playerctl status"
+          machine.succeed(asowner % "nohup ${pkgs.mpv}/bin/mpv --no-config --no-video --ao=null --script=${pkgs.mpvScripts.mpris}/share/mpv/scripts/mpris.so /home/${owner}/song.ogg >/dev/null 2>&1 &")
+          machine.wait_until_succeeds(status + " | grep -qx Playing", timeout=30)
+          super_l()
+          machine.wait_until_succeeds("grep -q 'Test Song' " + run + "/lock/media", timeout=20)
+          machine.sleep(2)
+          assert machine.succeed(status).strip() == "Playing", "a plain lock paused the music"
+          unlock()
+          assert machine.succeed(status).strip() == "Playing"
+          # The lock a sleep asks for (hypridle's before_sleep_cmd runs this).
+          in_desktop("/etc/profiles/per-user/${owner}/bin/lock --sleep")
+          machine.wait_until_succeeds(status + " | grep -qx Paused", timeout=10)
+          wait_locked()
+          # Paused on the lock screen: its button is the play sign.
+          machine.wait_until_succeeds("grep -q 'Test Song' " + run + "/lock/media", timeout=20)
+          machine.wait_until_succeeds("grep -q '' " + run + "/lock/play", timeout=10)
+          # Already locked and playing again, a sleep still pauses it.
+          machine.succeed(asowner % "${pkgs.playerctl}/bin/playerctl play")
+          machine.wait_until_succeeds(status + " | grep -qx Playing", timeout=10)
+          in_desktop("/etc/profiles/per-user/${owner}/bin/lock --sleep")
+          machine.wait_until_succeeds(status + " | grep -qx Paused", timeout=10)
+          unlock()
+          machine.wait_until_fails("pgrep -u ${owner} -f 'playerctl --follow'", timeout=10)
+          machine.succeed("pkill -u ${owner} -x mpv || true")
+
       with subtest("notifications that came while locked: app and count, newest first; no weather (gone)"):
           theme = "/home/${owner}/.local/state/golem/theme/hyprlock.conf"
           machine.succeed("cp " + theme + " /tmp/theme.keep2")
