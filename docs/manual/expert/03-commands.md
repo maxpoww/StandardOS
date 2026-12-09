@@ -9,10 +9,12 @@ StandardOS's commands are plain words: the command you would guess, with no bran
 | [`rebuild`](#expert-commands--rebuild) | Applies what you changed in `/etc/nixos` | asks for your password |
 | [`recover`](#expert-commands--recover) | Puts Standard's files back to what built a working system | root (`sudo recover`) |
 | [`manual`](#expert-commands--manual) | Opens this documentation, offline | you |
+| [`diary`](#expert-commands--diary) | Shows what Golem did, newest first | you |
+| [`ai`](#expert-commands--ai) | Ask Golem from a terminal (where AI is installed) | you |
 | [`caffeine`](#expert-commands--caffeine) | Keeps the computer awake | you |
 | [`lock`](#expert-commands--lock) | Locks the screen | you |
 | [`screenshot`](#expert-commands--screenshot) | Takes a screenshot of a region, the screen or a window | you |
-| [`brightness`](#expert-commands--brightness) | Sets or reads the screen's backlight | you |
+| [`brightness`](#expert-commands--brightness) | Sets or reads the brightness of the screen you are working on | you |
 | [`autobrightness`](#expert-commands--autobrightness) | The screen follows the room's light (machines with a light sensor) | you |
 | [`boot-password`](#expert-commands--boot-password) | Shows the boot menu's password | root (`sudo boot-password`) |
 | [`printer-ink`](#expert-commands--printer-ink) | Reads the ink levels of an HP printer | you |
@@ -27,6 +29,7 @@ StandardOS's commands are plain words: the command you would guess, with no bran
 
 ```text
 update [--now | --nightly | --converge]
+update hold [off]
 ```
 
 | Form | What it does |
@@ -35,6 +38,7 @@ update [--now | --nightly | --converge]
 | `update --now` | The same, and switches to it at once |
 | `update --nightly` | What Golem's nightly job runs: honours the waves and the versions held back, and never compiles when GitHub cannot be asked for the version's published pieces |
 | `update --converge` | What the first boot runs: builds this computer's own system even when there is no newer version |
+| `update hold` | Holds the nightly updates for two weeks (the switch in **Controls → Updates**); `update hold off` ends it. See [Holding updates](#expert-updates--holding-updates) |
 
 What happens, in order:
 
@@ -106,6 +110,32 @@ manual [section]
 
 Opens this documentation in your browser, from the copy on your computer. `manual expert-commands` opens it at this page. On a computer with no desktop, it says where the file is.
 
+## diary
+
+```text
+diary [N | all]
+```
+
+What Golem did on this computer, newest first, in your language: what happened, when, who asked for it and why. `diary` shows the last twenty lines, `diary 50` the last fifty, `diary all` everything. It reads `/var/lib/golem-diary`; nothing of it leaves the computer. The same lines, with their undo, are in **Controls → Golem**.
+
+## ai
+
+```text
+ai ["question" | on | off | download | use local | use claude]
+```
+
+Ask Golem from a terminal, on a computer that has it (`standard.ai.enable = true;`).
+
+| Form | What it does |
+|---|---|
+| `ai` | Says how it stands: installed or not, on or off, the model's state |
+| `ai on`, `ai off` | Ask Golem on or off (the switch in **Controls → AI**); off also stops the model |
+| `ai download` | Downloads the model, once, and checks its fingerprint |
+| `ai "question"` | The answer, written as it comes |
+| `ai use local`, `ai use claude` | Where the answers are made: on this computer (nothing leaves it), or by Claude, at Anthropic, through your own Claude Code |
+
+It only reads: the manual, the computer's state, a setting, the diary, the notices, the hardware, the apps. See [Ask Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on).
+
 ## caffeine
 
 | Form | What it does |
@@ -136,7 +166,7 @@ Takes a picture of a region you drag (the default), the screen the keyboard is o
 brightness [set 40% | set 5%+ | set 5%- | get | max | -m]
 ```
 
-Sets or reads the backlight of the panel that is actually lit, found again at every call (so it follows the GPU that drives the screen on hybrid laptops). Any `brightnessctl` argument works. Members of the `video` group may use it without a password; the owner is one.
+Sets or reads the brightness of the screen you are working on. On the laptop's own panel it is the backlight of the panel that is actually lit, found again at every call (so it follows the GPU that drives the screen on hybrid laptops). On an external monitor it speaks to the monitor itself (DDC/CI, the same thing its own buttons change); a monitor that does not answer leaves the laptop's panel as the one that changes. Any `brightnessctl` argument works. Members of the `video` group may use it without a password; the owner is one.
 
 ## autobrightness
 
@@ -193,6 +223,8 @@ sudo seam-update        # update now
 | `files [folder]` | Standard Files |
 | `terminal [words]` | The box as a terminal |
 | `capture`, `record` | The capture tool; start or stop recording the screen |
+| `ask` | Ask Golem's box (<kbd>Super</kbd> + <kbd>G</kbd>); again closes it |
+| `card project list`, `show <project>`, `new <name>`, `status <project> <text>`, `note <project> <text>` | The card's projects: how an AI assistant keeps a project's status and notes on the card. The reading verbs answer with JSON on one line |
 | `display scale <n>`, `display mode <W>x<H>[@Hz]`, `display keep`, `display back` | Screen settings, live |
 | `power` | The power pills (what a short press of the power key does) |
 

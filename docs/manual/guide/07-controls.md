@@ -26,9 +26,9 @@ Most daily switches do not need Controls at all. The gear's box has:
 | Setting | What you choose |
 |---|---|
 | **Colours** | The palette the whole desktop wears (*Dynamic* takes colours from your wallpaper; more than a hundred palettes; or make your own with **+**). Separately for the shell, the apps, the icons and the web: the lighting from dark to light, following the sun or not, saturation and transparency. Some apps need to be reopened to change colour. |
-| **Wallpaper** | A picture from your **Pictures → Wallpapers** folder (videos work too), or **Follows your colours**: a wallpaper made from your palette. |
+| **Wallpaper** | A picture from your **Pictures → Wallpapers** folder (videos work too), or **Follows your colours**: a wallpaper made from your palette. Until you choose one, the desktop wears a picture of its own colours. |
 | **Rounded corners** | Round or square corners, for everything or part by part: windows, menus, the dock, icons, the bar, Files. |
-| **Tiles** | The space between windows; which windows get a title bar; buttons left or right; coloured or grey buttons. |
+| **Tiles** | The space between windows; which windows get a title bar; buttons left or right; coloured or grey buttons.; **Dim windows out of focus** (off as it comes). |
 | **Launcher** | Where the dock goes (left, bottom, right), whether it stays away until called, animated icons, how apps are arranged, recent files. |
 
 ### The screen and the sound
@@ -37,9 +37,10 @@ Most daily switches do not need Controls at all. The gear's box has:
 |---|---|
 | **Resolution** | The screen's resolution. A new one is only *tried*: if you do nothing, it goes back after 15 seconds. |
 | **Scale** | How big everything is on the screen (100 % is always offered). |
-| **Monitors** | Several screens: arrange, identify, make one the main screen, extend, mirror or only one, refresh rate (fixed or dynamic), rate on battery, where the bar and dock go, what happens when the lid closes. |
-| **Brightness** | The screen's brightness. |
+| **Monitors** | Several screens: arrange, identify, make one the main screen, extend, mirror or only one, refresh rate (fixed or dynamic), rate on battery, where the bar and dock go, what happens when the lid closes. A screen that has HDR uses it, with its full brightness and ten-bit colour; its **HDR** switch turns that off. |
+| **Brightness** | The screen's brightness. The brightness keys change the screen you are working on: the laptop's own, or an external monitor (nearly all allow it). |
 | **Night light** | Warmer colours for the evening: off, warm, warmer, warmest; and *At night* to follow dusk and dawn. |
+| **Filters** | A filter over a whole screen: **Paper** — a warm sheet with dark ink, like an e-reader; its tone, colour, brightness, ink and texture are yours to set, and dark windows can become paper too — or **Black and white**. Each screen has its own, one by day and one at night: when the two differ, the screen changes by itself at dusk and dawn, or at the hours you set. The night light rests on a screen while it wears Paper. |
 | **Screenshots** | What the Print key takes, what is in the picture (the bar, the dock, the pointer), copy to the clipboard, show a preview, record with or without sound. |
 | **Sound output** | Which speakers or headphones play. |
 | **Volume** | The volume, and a volume for each app that is playing. |
@@ -93,11 +94,12 @@ A change is made in the AirPods themselves. Everything here stays between the co
 
 | Setting | What you choose |
 |---|---|
-| **Lock screen** | When the screen locks when left alone; whether the password is asked when the computer starts; **Lock now**; with KDE Connect, which of your phones may unlock it. |
+| **Lock screen** | When the screen locks when left alone; whether the password is asked when the computer starts; its background (your wallpaper, a picture of its own, or a plain colour); whether it shows the music and the notifications; **Lock now**; with KDE Connect, which of your phones may unlock it. |
 | **Your account** | Your name, your picture, your password, your fingerprints (on computers with a reader). |
 | **Privacy** | What is using the microphone or the camera right now; mute the microphone. |
 | **Updates** | Whether you are up to date, **Update now**, **Hold updates** for two weeks, **Go back** to the version before, the versions kept and what each one changed. See [Updates](#guide-updates). |
 | **Golem** | What Golem needs from you, what it is doing, its diary (what it did, when and why, with an undo), its jobs and its laws. See [Golem](#guide-golem). |
+| **AI** | **Ask Golem**: questions about this computer and about StandardOS, answered by a model that runs on this computer (or by Claude, if you choose it). Off until you turn it on. See [Ask Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on). |
 
 ### Keys and the system
 
@@ -108,7 +110,7 @@ A change is made in the AirPods themselves. Everything here stays between the co
 | **Touchpad** | Speed, tap to click, how to right-click, natural scrolling, still while typing, left-handed, pointer size. |
 | **Natural scrolling** | The page follows your fingers (on by default). |
 | **Shortcuts** | A list of the main keyboard shortcuts (the full list is in [Keyboard shortcuts](#guide-shortcuts)). |
-| **Accessibility** | Text size, pointer size, magnifier, reduce motion, a screen reader. |
+| **Accessibility** | Text size, pointer size, magnifier, **Reduce motion**, **Reduce transparency** (everything see-through becomes solid), **Increase contrast** (stronger secondary text and lines), a screen reader. |
 | **Language** | English, Spanish (Latin America or Spain), Portuguese (Brazil or Portugal), French, German, Italian. Apps follow when they next open. |
 | **Time zone** | Your time zone (region, then the time it is there, then the place), and a 24 or 12 hour clock. |
 | **Notifications** | Do not disturb, quiet hours at night, which apps may pop up. |

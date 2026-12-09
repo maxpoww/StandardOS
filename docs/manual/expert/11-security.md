@@ -25,6 +25,7 @@ The `.list` files are read by the build as text, one name per line, each one loo
 - **The owner's password hash never enters the Nix store**: the system reads it from `/var/lib/golem/secrets/owner-password-hash`, which mirrors `/etc/shadow`. A `hashedPassword` left in a machine file triggers a build warning.
 - **The owner's groups:** `wheel`, `networkmanager`, `video`, `uinput`, `adbusers`, `lp`, `scanner` — and `kvm` or `dialout` only when a module's program needs them. Not `input`, which would let any program read every keyboard.
 - **Polkit** lets the owner *start* (only start) a few services without a password: the update, Update now, Go back, the rollback, Clean up, and `fstrim`.
+- **An app that asks for the administrator** (through polkit: `pkexec`, a disk tool, a printer's set-up) gets a password window from the desktop's own agent (`hyprpolkitagent`, a service of the session). The password is the owner's, asked for that one task. `pkexec` stays available as a set-user-ID program on NixOS 26.11 too, where it is no longer installed by default (`security.polkit.enablePkexecWrapper`): apps written for it would otherwise fail without a word.
 
 ## The network
 

@@ -40,6 +40,10 @@ For the days when nothing may change — a tournament, a show, a thesis due on F
 
 Golem never starts an update while a game or a film fills the screen: it waits for you to finish, three days at most. An update that was already under way when you started playing keeps going, but only with the processor time your game does not use, so the game loses nothing to it. You can switch this off in **Controls → Games → Golem waits**.
 
+## On battery
+
+Getting a new version ready is heavy work, so a laptop on battery waits for its charger. A laptop that never meets its charger is not left behind: after three days Golem goes ahead, on a battery that is at least half full. An update you ask for yourself does not wait.
+
 ## Going back a version
 
 If something worked before an update and does not work after it:

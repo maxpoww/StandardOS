@@ -23,6 +23,9 @@ Set these in `/etc/nixos/configuration.nix` (or in a file in `modules/`), then r
 | `standard.lockout.tries` | `10` | Wrong passwords (within fifteen minutes) before the password is not asked for a while, at the lock screen, the text login and the greeter alike |
 | `standard.lockout.seconds` | `600` | How long it is not asked for |
 | `standard.modules.<id>.enable` | `false` | Turns an app module on (see below) |
+| `standard.ai.enable` | `false` | Installs Ask Golem: the local model's service, its download and the `ai` command. Nothing runs until the owner turns it on in **Controls → AI** |
+| `standard.ai.model` | `"qwen3.5-4b"` | Which model of Standard's catalogue is downloaded and run |
+| `standard.ai.idleSeconds` | `120` | Seconds without a question before the model lets go of its memory (it wakes on the next one) |
 | `standard.hardware.*` | measured | The hardware facts found at install; read from `machine/facts.json` |
 | `standard.lab.door` | `false` | Lab machines only: lets the developers' computer in by SSH |
 

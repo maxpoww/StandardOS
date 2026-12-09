@@ -22,6 +22,7 @@ None of these carries anything about you, except Ask Golem with Claude, which ca
 ## The lock screen and your password
 
 - The lock screen is the first screen at every start, and it comes back after 5 minutes away (change that in **Controls → Lock screen**). <kbd>Super</kbd>+<kbd>L</kbd> locks at once.
+- **What it shows:** the clock and the day; along the top, the readings of the top bar — the network, the battery, Bluetooth while something is connected — and the bell, lit when notifications came while you were away; what is playing, with buttons to go back, pause and skip; which apps wrote to you and how many times, never what they wrote; and **Sleep**, at the bottom right. Its background, and whether the music and the notifications show, are yours to choose in **Controls → Lock screen**.
 - If the desktop ever has to restart by itself, it always comes back locked.
 - Every sleep locks the screen first — closing the lid, the power key's pills, a nearly empty battery — even with **Keep awake** on. Waking up never shows your desktop.
 - If the lock screen itself ever stops, a new one takes its place at once: the screen stays locked.
@@ -32,7 +33,7 @@ None of these carries anything about you, except Ask Golem with Claude, which ca
 
 ## Administrator tasks
 
-Changes to the system — installing an app from the terminal, editing the system's files — ask for your password (`sudo`). Installing and removing apps from the dock does not need it: the system checks every request itself. The system's own folders can be read but not changed from Files.
+Changes to the system — installing an app from the terminal, editing the system's files — ask for your password (`sudo`). An app that needs the administrator for one task (a disk tool formatting a drive, for instance) asks in a small window of its own: your password, for that task only. Installing and removing apps from the dock does not need it: the system checks every request itself. The system's own folders can be read but not changed from Files.
 
 ## Encrypting your drive
 

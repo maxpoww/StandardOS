@@ -20,6 +20,19 @@ The card sits inside its window, on the right, and hides while you work in anoth
 
 What you keep for a window is a **session**, named after the window's title. When you open a window with the same title another day, its session comes back. **Sessions** lists them all, like chats; the pencil renames one, the × forgets it (click twice; *Undo* brings it back). **Pinned** keeps copies of items for good, whatever session they came from.
 
+## A whole session at once
+
+Two buttons sit beside an open session's name.
+
+- **Paste all**, at its left, pastes the whole session into the window in one go — everything the card shows of it, or what your search found. It is made for handing a piece of work to an AI assistant in a terminal: the text arrives marked as information, each item with whose it is and when, so the assistant knows the task without you telling it again.
+- **Ask Golem**, at its right, asks about the session. What you wrote in the writing box is the question; with nothing written, it asks *"where was I?"*. The answer is kept in the session as an item of Golem's. It needs Ask Golem turned on, and the answer is made where you chose in **Controls → AI**: on your computer, or by Claude (see [Ask Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on)).
+
+## Projects
+
+A session can be a **project**: the place where work done with an AI assistant is followed. A project shows its **status** first — a few lines its assistant rewrites as the work moves — then your own requests as you typed them and the assistant's notes, oldest first. Whatever an assistant wrote carries its name, so you always see whose words are whose. In **Sessions**, a project's line shows the first line of its status; and while you are in the terminal where that work happens, the card opens on its project and the card's pill on the top bar says how it stands.
+
+An assistant writes to a project only through `waverunner-ctl card project` (`new`, `status`, `note`, `list`, `show`…), and only when you set it up to: nothing lands on the card by itself.
+
 ## The pages
 
 | Page | What it does |

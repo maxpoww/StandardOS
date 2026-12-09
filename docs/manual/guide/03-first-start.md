@@ -38,7 +38,7 @@ You can use the computer normally meanwhile; Golem works at the lowest priority.
 - **Open an app:** tap <kbd>Super</kbd>, type a few letters of its name, press <kbd>Enter</kbd>.
 - **Change a setting:** tap <kbd>Super</kbd> and <kbd>Ctrl</kbd> together to open Controls, or press <kbd>Super</kbd>+<kbd>H</kbd>, type the setting's name (*wifi*, *wallpaper*, *language*…) and press <kbd>Enter</kbd>.
 - **Connect to Wi-Fi:** open **Controls → Wi-Fi** and choose your network. (Or rest the pointer on the gear, at the top left: small symbols slide out of it; click the Wi-Fi one.) See [Controls](#guide-controls).
-- **Choose a wallpaper:** put pictures in your **Pictures → Wallpapers** folder, then **Controls → Wallpaper**. A fresh StandardOS has no wallpaper: the background is a quiet grey, and the desktop wears the Standard colours.
+- **Choose a wallpaper:** put pictures in your **Pictures → Wallpapers** folder, then **Controls → Wallpaper**. Until you choose one, the desktop wears the Standard colours and its background is a picture of them.
 - **Install an app:** tap <kbd>Super</kbd>, type its name, and drag it from the **Install** row to your apps. See [Installing apps](#guide-apps).
 
 ## Turning off, sleeping, restarting

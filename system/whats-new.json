@@ -1,5 +1,114 @@
 [
   {
+    "id": "2026-12-09-filters",
+    "en": "New Filters page: a screen like paper, or in black and white",
+    "es": "Nueva página Filtros: una pantalla como papel, o en blanco y negro",
+    "pt": "Nova página Filtros: uma tela como papel, ou em preto e branco",
+    "pt_PT": "Nova página Filtros: um ecrã como papel, ou a preto e branco",
+    "fr": "Nouvelle page Filtres : un écran comme du papier, ou en noir et blanc",
+    "de": "Neue Seite Filter: ein Bildschirm wie Papier oder in Schwarzweiß",
+    "it": "Nuova pagina Filtri: uno schermo come carta, o in bianco e nero"
+  },
+  {
+    "id": "2026-12-09-monitors",
+    "en": "Monitors: arrange, turn and identify several screens; HDR where it exists",
+    "es": "Monitores: ordena, gira e identifica varias pantallas; HDR donde lo hay",
+    "pt": "Monitores: organize, gire e identifique várias telas; HDR onde houver",
+    "pt_PT": "Monitores: organize, rode e identifique vários ecrãs; HDR onde houver",
+    "fr": "Écrans : disposez, tournez et identifiez plusieurs écrans ; HDR si présent",
+    "de": "Bildschirme: mehrere anordnen, drehen und erkennen; HDR, wo vorhanden",
+    "it": "Schermi: disponi, ruota e identifica più schermi; HDR dove c'è"
+  },
+  {
+    "id": "2026-12-09-lock-screen",
+    "en": "The lock screen shows the music, your notifications and Sleep",
+    "es": "La pantalla de bloqueo muestra la música, tus notificaciones y Suspender",
+    "pt": "A tela de bloqueio mostra a música, suas notificações e Suspender",
+    "pt_PT": "O ecrã de bloqueio mostra a música, as suas notificações e Suspender",
+    "fr": "L'écran de verrouillage montre la musique, vos notifications et Veille",
+    "de": "Der Sperrbildschirm zeigt Musik, Mitteilungen und den Ruhezustand",
+    "it": "La schermata di blocco mostra la musica, le notifiche e Stop"
+  },
+  {
+    "id": "2026-12-09-mouse",
+    "en": "Mouse: a Logitech MX Master on Bluetooth shows its DPI, wheel and buttons",
+    "es": "Ratón: un Logitech MX Master por Bluetooth muestra su DPI, rueda y botones",
+    "pt": "Mouse: um Logitech MX Master por Bluetooth mostra DPI, roda e botões",
+    "pt_PT": "Rato: um Logitech MX Master por Bluetooth mostra DPI, roda e botões",
+    "fr": "Souris : une Logitech MX Master en Bluetooth montre DPI, molette et boutons",
+    "de": "Maus: eine Logitech MX Master über Bluetooth zeigt DPI, Rad und Tasten",
+    "it": "Mouse: un Logitech MX Master via Bluetooth mostra DPI, rotella e pulsanti"
+  },
+  {
+    "id": "2026-12-09-two-outputs",
+    "en": "Sound can play on two outputs at once, each with its own level",
+    "es": "El sonido puede salir por dos salidas a la vez, cada una con su nivel",
+    "pt": "O som pode sair por duas saídas ao mesmo tempo, cada uma com seu nível",
+    "pt_PT": "O som pode sair por duas saídas ao mesmo tempo, cada uma com o seu nível",
+    "fr": "Le son peut sortir sur deux sorties à la fois, chacune avec son niveau",
+    "de": "Ton kann auf zwei Ausgängen zugleich spielen, jeder mit eigenem Pegel",
+    "it": "L'audio può uscire da due uscite insieme, ciascuna con il suo livello"
+  },
+  {
+    "id": "2026-12-09-charge-limit",
+    "en": "Battery: stop charging at 80 % (on computers that allow it)",
+    "es": "Batería: dejar de cargar al 80 % (en equipos que lo permiten)",
+    "pt": "Bateria: parar de carregar em 80 % (em computadores que permitem)",
+    "pt_PT": "Bateria: parar de carregar aos 80 % (em computadores que o permitem)",
+    "fr": "Batterie : arrêter la charge à 80 % (sur les ordinateurs qui le permettent)",
+    "de": "Akku: Laden bei 80 % stoppen (auf Computern, die es erlauben)",
+    "it": "Batteria: limita la carica all'80 % (sui computer che lo permettono)"
+  },
+  {
+    "id": "2026-12-09-wallpaper-colours",
+    "en": "With no wallpaper chosen, the desktop wears a picture of its colours",
+    "es": "Sin fondo elegido, el escritorio muestra una imagen de sus colores",
+    "pt": "Sem papel de parede escolhido, a área de trabalho mostra as suas cores",
+    "pt_PT": "Sem imagem de fundo escolhida, o ambiente de trabalho mostra as suas cores",
+    "fr": "Sans fond d'écran choisi, le bureau porte une image de ses couleurs",
+    "de": "Ohne gewählten Hintergrund zeigt der Schreibtisch ein Bild seiner Farben",
+    "it": "Senza sfondo scelto, la scrivania mostra un'immagine dei suoi colori"
+  },
+  {
+    "id": "2026-12-09-scripts",
+    "en": "Hindi, Thai, Arabic and other scripts are drawn with proper letters",
+    "es": "El hindi, el tailandés, el árabe y otras escrituras se ven con letras propias",
+    "pt": "Hindi, tailandês, árabe e outras escritas aparecem com letras próprias",
+    "fr": "L'hindi, le thaï, l'arabe et d'autres écritures ont de vraies lettres",
+    "de": "Hindi, Thai, Arabisch und andere Schriften haben richtige Buchstaben",
+    "it": "Hindi, thai, arabo e altre scritture hanno lettere proprie"
+  },
+  {
+    "id": "2026-12-09-openvpn",
+    "en": "VPN: a provider's OpenVPN file can be added, as WireGuard's",
+    "es": "VPN: se puede agregar el archivo OpenVPN de tu proveedor, como con WireGuard",
+    "es_ES": "VPN: se puede añadir el archivo OpenVPN de tu proveedor, como con WireGuard",
+    "pt": "VPN: o arquivo OpenVPN do seu provedor pode ser adicionado, como o do WireGuard",
+    "pt_PT": "VPN: o ficheiro OpenVPN do seu fornecedor pode ser adicionado, como o do WireGuard",
+    "fr": "VPN : le fichier OpenVPN de votre fournisseur s'ajoute, comme pour WireGuard",
+    "de": "VPN: die OpenVPN-Datei Ihres Anbieters lässt sich hinzufügen, wie bei WireGuard",
+    "it": "VPN: si può aggiungere il file OpenVPN del provider, come per WireGuard"
+  },
+  {
+    "id": "2026-12-09-password-window",
+    "en": "An app that needs the administrator asks for the password in a window",
+    "es": "Una app que necesita al administrador pide la contraseña en una ventana",
+    "pt": "Um app que precisa do administrador pede a senha em uma janela",
+    "pt_PT": "Uma aplicação que precisa do administrador pede a palavra-passe numa janela",
+    "fr": "Une app qui requiert l'administrateur demande le mot de passe dans une fenêtre",
+    "de": "Braucht eine App den Administrator, fragt ein Fenster nach dem Passwort",
+    "it": "Un'app che richiede l'amministratore chiede la password in una finestra"
+  },
+  {
+    "id": "2026-12-09-nixos-2611",
+    "en": "StandardOS is now built on NixOS 26.11",
+    "es": "StandardOS ahora está hecho sobre NixOS 26.11",
+    "pt": "O StandardOS agora é feito sobre o NixOS 26.11",
+    "fr": "StandardOS repose désormais sur NixOS 26.11",
+    "de": "StandardOS baut jetzt auf NixOS 26.11 auf",
+    "it": "StandardOS ora si basa su NixOS 26.11"
+  },
+  {
     "id": "2026-11-16-screenshots-page",
     "en": "The control panel has a Screenshots page: what Print takes and what goes in the picture",
     "es": "El panel de control tiene una página Capturas de pantalla: qué toma Impr Pant y qué sale en la imagen",
