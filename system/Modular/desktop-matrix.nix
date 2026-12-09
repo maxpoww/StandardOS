@@ -120,6 +120,7 @@ let
         && (let u = c.systemd.user.services.hyprpolkitagent; in
              u.wantedBy == [ "graphical-session.target" ] && u.partOf == [ "graphical-session.target" ]
              && lib.hasSuffix "/libexec/hyprpolkitagent" u.serviceConfig.ExecStart
+             && lib.hasInfix "-hyprpolkitagent-0.1.3/" u.serviceConfig.ExecStart
              && u.serviceConfig.Restart == "on-failure")))
     (ex "pkexec is there on every release (NixOS 26.11 leaves its wrapper out unless asked): an app that asks for the administrator by running it gets the window too"
       ((c.security.wrappers ? pkexec) && c.security.wrappers.pkexec.enable && c.security.wrappers.pkexec.setuid))

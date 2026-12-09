@@ -33,6 +33,12 @@ final.lib.makeScope final.newScope (self:
     glaze = by "glaze";
     hyprland-qt-support = by "hyprland-qt-support";
     hyprland-qtutils = by "hyprland-qtutils";
+    # The window that asks for the administrator's password, 0.1.3 (Qt).
+    # NixOS 26.11's is 0.2.0, made with hyprtoolkit: it needs a GPU buffer for
+    # its window and CRASHED where there is none (a virtual machine without
+    # 3D: "GBM: Failed to allocate", a segfault, no window; the session test
+    # on 26.11, 2026-12-08). This one draws anywhere, and is the one tested.
+    hyprpolkitagent = by "hyprpolkitagent";
     # Stock: ../hyprland-overlay.nix lays Standard's patches on these two.
     hyprland = by "hyprland";
     hyprlock = by "hyprlock";

@@ -322,9 +322,11 @@ let
 in
 {
   # The compositor's own dialog tool (crash-recovery.nix shows the last-resort
-  # dialog with it; NixOS 26.11 dropped the package) and its portal, from the
-  # same family. (Its display backend: at the end of this file.)
-  inherit (hypr055) hyprland-qtutils xdg-desktop-portal-hyprland;
+  # dialog with it; NixOS 26.11 dropped the package), its portal and the
+  # window that asks for the administrator's password (polkit-agent.nix; the
+  # family's default.nix says why not the release's), from the same family.
+  # (Its display backend: at the end of this file.)
+  inherit (hypr055) hyprland-qtutils xdg-desktop-portal-hyprland hyprpolkitagent;
 
   hyprland = hypr055.hyprland.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [

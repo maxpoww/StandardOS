@@ -12,8 +12,9 @@
 #
 # The package ships its unit in share/systemd/user, where NixOS does not
 # look, so it is declared here as the package declares it: a part of the
-# graphical session. Its program is libexec/hyprpolkitagent in NixOS 26.05
-# (0.1.3, Qt) and in 26.11 (0.2.0, Hyprland's own toolkit) alike.
+# graphical session. The agent is the pinned family's (0.1.3, Qt: the overlay
+# and desktop/hyprland-055), the same on every NixOS release: 26.11's own
+# (0.2.0) crashed instead of showing its window where there is no GPU buffer.
 #
 # PKEXEC STAYS (2026-12-08). An app asks for the administrator in one of two
 # ways: over polkit's bus (disks, the network, systemd), or by running
