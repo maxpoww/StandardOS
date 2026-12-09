@@ -105,6 +105,9 @@
       install = import ./install.nix {
         inherit pkgs overrideArgs;
         standardSrc = standard;
+        # The dock's source: its catalogues have the lock screen's words in
+        # each language (install.nix, `lockWords`).
+        dockSrc = waverunner;
         # WHICH STANDARD THE MEDIUM CARRIES: the commit this flake is built
         # from (the `standard` input is the same repository, taken as a plain
         # path, and a path has no revision of its own). The installer writes

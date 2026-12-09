@@ -61,8 +61,47 @@
 # DESTRUCTIVE (unless --rehearse). The named disk is repartitioned without
 # recovery. --yes is required for a non-interactive run precisely so that
 # a mistyped device in a script cannot quietly eat a machine.
-{ pkgs, standardSrc, overrideArgs, standardRev ? "" }:
+{ pkgs, standardSrc, overrideArgs, standardRev ? "", dockSrc ? null }:
 
+let
+  lib = pkgs.lib;
+  # THE LOCK SCREEN'S WORDS, FOR THE FIRST START (the rehearsal install of
+  # 2026-12-09). The lock screen is the first screen of a new computer, and
+  # its words are the dock's: the dock writes them, in the owner's language,
+  # into ~/.local/state/golem/theme/hyprlock.conf — at ITS first start, a
+  # moment after that first lock screen has read the file that is not there.
+  # So a computer installed in Spanish opened on "Wednesday, December 9",
+  # "Press any key to unlock" and "Sleep". The installer leaves that file
+  # with the few words and the locale; the dock writes the whole of it over
+  # this as soon as it runs. One file a catalogue of the dock's, named as a
+  # locale starts (es, es_ES, pt_PT…); a country's catalogue is laid over
+  # its language's, as the dock lays them. Written as the dock writes a word
+  # (palette.rs `lock_words`): no `#`, no `$`, one line, nothing Pango reads
+  # as markup.
+  lockWords =
+    let
+      catalogue = l: builtins.fromJSON (builtins.readFile "${dockSrc}/crates/daemon/assets/i18n/${l}.json");
+      layers = {
+        es = [ "es" ]; es_ES = [ "es" "es_ES" ];
+        pt = [ "pt" ]; pt_PT = [ "pt" "pt_PT" ];
+        de = [ "de" ]; fr = [ "fr" ]; it = [ "it" ];
+      };
+      words = [
+        { var = "golem_password"; en = "Password"; }
+        { var = "golem_caps"; en = "Caps Lock is on"; }
+        { var = "golem_sleep"; en = "Sleep"; }
+        { var = "golem_fp"; en = "Or touch the fingerprint reader"; }
+        { var = "golem_hint"; en = "Press any key to unlock"; }
+      ];
+      clean = w: lib.replaceStrings [ "#" "$" "\n" "\r" "&" "<" ">" ] [ "" "" " " "" "&amp;" "&lt;" "&gt;" ] w;
+      file = names:
+        let c = lib.foldl' (acc: l: acc // catalogue l) { } names; in
+        lib.concatMapStrings (w: "\$${w.var} = ${clean (c.${w.en} or w.en)}\n") words;
+    in
+    pkgs.linkFarm "golem-lock-words"
+      (lib.optionals (dockSrc != null)
+        (lib.mapAttrsToList (name: names: { inherit name; path = pkgs.writeText "golem-lock-words-${name}" (file names); }) layers));
+in
 pkgs.writeShellApplication {
   name = "golem-install";
   runtimeInputs = with pkgs; [
@@ -1189,6 +1228,27 @@ pkgs.writeShellApplication {
         else
           check_warn "owner: could not leave the typed name for the lock screen — it says the image's own until the first rebuild"
         fi
+      fi
+    fi
+
+    # ── 5c. THE FIRST LOCK SCREEN, in the owner's language (the header's
+    # `lockWords` says why): its words where the dock has that language, and
+    # the locale its date is written in, for every language.
+    theme="/mnt/home/$acct/.local/state/golem/theme"
+    lockwords=""
+    lw_base=''${locale%%.*}
+    for lw in "${lockWords}/$lw_base" "${lockWords}/''${lw_base%%_*}"; do
+      if [[ -r "$lw" ]]; then lockwords=$lw; break; fi
+    done
+    if run install -d -m 755 "/mnt/home/$acct/.local" "/mnt/home/$acct/.local/state" "/mnt/home/$acct/.local/state/golem" "$theme"; then
+      # shellcheck disable=SC2016
+      if {
+        if [[ -n "$lockwords" ]]; then cat "$lockwords"; fi
+        printf '$golem_locale = %s\n' "$locale"
+      } > "$theme/hyprlock.conf" 2>/dev/null; then
+        check_ok "owner: the first lock screen speaks '$locale' (its date; its words too where the desktop has that language)"
+      else
+        check_warn "owner: could not leave the lock screen's words — the first lock screen is in English"
       fi
     fi
 

@@ -403,6 +403,21 @@ let
     ${pkgs.coreutils}/bin/mkdir -p "$run"
     sig=''${HYPRLAND_INSTANCE_SIGNATURE:-}
 
+    # THE OWNER'S TIME ZONE, on the lock screen's clock and date (the
+    # rehearsal install of 2026-12-09: the first lock screen of a new
+    # computer said 14:50, UTC, and the bar an unlock later 11:50). The
+    # SYSTEM takes the owner's zone only at the restart after its first-boot
+    # build; the choice itself is in settings.json from the installer's last
+    # step, and from Controls ever after. Read with the shell alone, and
+    # only a zone this system has. (TZDIR: without it glibc on NixOS finds
+    # no zone by its name, and the hour is UTC again.)
+    if [ -z "''${TZ:-}" ] && [ -r "$HOME/.config/golem/settings.json" ]; then
+      zone_re='"time_zone"[[:space:]]*:[[:space:]]*"([A-Za-z0-9_+/-]+)"'
+      if [[ $(< "$HOME/.config/golem/settings.json") =~ $zone_re ]] && [ -f "/etc/zoneinfo/''${BASH_REMATCH[1]}" ]; then
+        export TZ="''${BASH_REMATCH[1]}" TZDIR=/etc/zoneinfo
+      fi
+    fi
+
     if [ "''${1:-}" = --login ]; then
       # The desktop started in the login's keymap (no key works until the
       # lock is up: standard/binds/shell.lua); whichever way this ends, the
