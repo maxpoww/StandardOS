@@ -13,6 +13,10 @@
 #            stays closed: auto-discovering Windows hosts would need UDP 3702
 #            open on every network the laptop joins; typing smb://host still
 #            works.
+#   openvpn  NetworkManager's OpenVPN plugin, for Controls → VPN. WireGuard
+#            is NetworkManager's own; every other kind is a plugin, and with
+#            none an .ovpn file from a provider ended in "This computer
+#            cannot use OpenVPN yet" (until 2026-12-09).
 #
 # Ported from the fat system/configuration.nix (gvfs + GIO_EXTRA_MODULES).
 # Landed 2026-09-30 (deep debug, parity P9): installs had 0 GIO modules and no
@@ -106,6 +110,8 @@ in
   environment.sessionVariables.MESA_DISK_CACHE_DATABASE = "1";
   environment.sessionVariables.MESA_DISK_CACHE_DATABASE_NUM_PARTS = "1";
   programs.dconf.enable = true;
+  # (Controls → VPN: an OpenVPN file imports. The header says why.)
+  networking.networkmanager.plugins = [ pkgs.networkmanager-openvpn ];
 
   # Qt apps wear THE PALETTE too (Controls → Colours): qt5ct/qt6ct as the
   # platform theme, pointed by the dock at the colour scheme it writes
