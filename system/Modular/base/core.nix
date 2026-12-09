@@ -13,6 +13,8 @@
   # (docs/vision/StandardOS.md): its commands, its services and its notices
   # keep its name.
   system.nixos.distroName = "StandardOS";
+  # …and its own version, as a person reads it (system/version.nix).
+  system.nixos.extraOSReleaseArgs.PRETTY_NAME = (import ../../version.nix).name;
   system.stateVersion = "26.05";
 
   # Standard ships unfree and does not ask (webapp engine, firmware,

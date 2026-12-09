@@ -116,7 +116,7 @@ A change is made in the AirPods themselves. Everything here stays between the co
 | **Notifications** | Do not disturb, quiet hours at night, which apps may pop up. |
 | **Default apps** | The app that opens web pages, folders, pictures, documents, text and video. |
 | **Startup apps** | The apps that open by themselves when you start. |
-| **About StandardOS** | This computer: its model, processor, memory, graphics, how long it has been on, and the system's version. |
+| **About StandardOS** | This computer: its model, processor, memory, graphics, how long it has been on, and the system's version (*StandardOS 26.12*: the year and the month it was made). |
 | **Documentation** | Opens this documentation. |
 | **Storage** | How full the disk is, **Free up space** (empty the Bin, caches, old system versions), your drives: check, format, rename, eject. |
 | **Processor** | What uses the processor; force an app to quit. |

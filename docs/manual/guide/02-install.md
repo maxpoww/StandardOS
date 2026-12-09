@@ -17,6 +17,8 @@ All you need to install StandardOS is a USB stick. The installer asks six simple
 1. Download the StandardOS installer (an `.iso` file) from the website.
 2. Write it to the USB stick with a USB-writing app — for example balenaEtcher on Windows, macOS or Linux. Choose the file, choose the stick, and write.
 
+The installer is made for a USB stick. Started as a CD or DVD — the way virtual machines such as VirtualBox or GNOME Boxes open an `.iso` — it does not install yet.
+
 On StandardOS or another Linux, you can also use a terminal (replace `installer.iso` with the file you downloaded, and `sdX` with your stick — check it twice, because that drive is erased):
 
 ```sh

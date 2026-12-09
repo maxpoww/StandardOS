@@ -82,4 +82,6 @@ Nothing about your updates is ever sent anywhere. The only network requests are 
 
 ## NixOS releases and the kernel
 
-StandardOS follows a NixOS release (`nixos-26.05` today) and the kernel that release defaults to (6.18 LTS); Standard does not choose a kernel of its own. The lane moves to the next NixOS release by itself before the current one stops getting security fixes.
+StandardOS follows a NixOS release (`nixos-26.11` today; `nixos-26.05` until December 2026) and the kernel that release defaults to (6.18 LTS); Standard does not choose a kernel of its own. The lane moves to the next NixOS release by itself before the current one stops getting security fixes.
+
+**Standard's own version** is the year and the month it was cut — *StandardOS 26.12* — and is not the NixOS release under it. It is written in one file (`system/version.nix`) and said in one place, `PRETTY_NAME` in `/etc/os-release`, which **Controls → About StandardOS** and **Controls → Updates** show. `VERSION_ID` and `nixos-version` go on saying NixOS's release, for the tools that read them. A version made for testing says so after its number (*StandardOS 26.12 test 1*).

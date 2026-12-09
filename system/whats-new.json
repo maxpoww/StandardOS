@@ -100,6 +100,15 @@
     "it": "Un'app che richiede l'amministratore chiede la password in una finestra"
   },
   {
+    "id": "2026-12-09-version",
+    "en": "The system says its own version: StandardOS 26.12",
+    "es": "El sistema dice su propia versión: StandardOS 26.12",
+    "pt": "O sistema diz a sua própria versão: StandardOS 26.12",
+    "fr": "Le système donne sa propre version : StandardOS 26.12",
+    "de": "Das System nennt seine eigene Version: StandardOS 26.12",
+    "it": "Il sistema dice la propria versione: StandardOS 26.12"
+  },
+  {
     "id": "2026-12-09-nixos-2611",
     "en": "StandardOS is now built on NixOS 26.11",
     "es": "StandardOS ahora está hecho sobre NixOS 26.11",

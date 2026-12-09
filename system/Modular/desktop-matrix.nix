@@ -152,6 +152,10 @@ let
     (ex "JetBrains Mono Nerd Font shipped"
       (lib.any (p: lib.hasInfix "jetbrains-mono" (p.pname or p.name or "")) c.fonts.packages))
     (ex "sans-serif is the standard's letter, Inter, with DejaVu behind it" (c.fonts.fontconfig.defaultFonts.sansSerif == [ "Inter" "DejaVu Sans" ]))
+    # the name a person reads: Standard's own version, not NixOS's number and animal
+    (ex "the system says its own version: \"StandardOS <year>.<month>\", nothing of NixOS's (system/version.nix)"
+      (builtins.match "StandardOS [0-9][0-9]\\.[0-9][0-9]( [a-z0-9 ]+)?" (c.system.nixos.extraOSReleaseArgs.PRETTY_NAME or "") != null
+        && lib.hasInfix "PRETTY_NAME=\"${c.system.nixos.extraOSReleaseArgs.PRETTY_NAME}\"" c.environment.etc."os-release".text))
     (ex "Controls → VPN takes an OpenVPN file: NetworkManager has its OpenVPN plugin"
       (lib.any (p: lib.hasInfix "networkmanager-openvpn" (lib.toLower (p.pname or p.name or ""))) c.networking.networkmanager.plugins))
     (ex "every script has its letters: Noto (Hindi, Thai, Arabic… fell to a bitmap last resort until 2026-12-09) and Noto Sans CJK"

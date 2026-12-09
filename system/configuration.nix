@@ -314,6 +314,8 @@
     # the ISO module, per release-checklist §1.2. The generation label / tags,
     # distroId, and the full version string are DECIDE items and stay Max's.
     system.nixos.distroName = "StandardOS";
+    # …and its own version, as a person reads it (system/version.nix).
+    system.nixos.extraOSReleaseArgs.PRETTY_NAME = (import ./version.nix).name;
 
     networking.networkmanager.enable = true;
 
