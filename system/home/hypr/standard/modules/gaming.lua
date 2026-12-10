@@ -8,9 +8,11 @@
 -- dim, lock and the machine sleep in the middle of it. Only while the game
 -- is fullscreen: one left in a window, or behind another program, lets the
 -- machine rest as usual. Steam gives every game's window the class
--- steam_app_<its number>; gamescope is the window games run inside.
+-- steam_app_<its number>; gamescope is the window games run inside. Valve's
+-- own native games name their window themselves (Counter-Strike 2 is "cs2",
+-- Dota 2 "dota2": Max's CS2 on 2026-12-10 had no rule at all).
 hl.window_rule({
     name = "golem-gaming-awake",
-    match = { class = "^(steam_app_.*|gamescope)$" },
+    match = { class = "^(steam_app_.*|gamescope|cs2|dota2)$" },
     idle_inhibit = "fullscreen",
 })

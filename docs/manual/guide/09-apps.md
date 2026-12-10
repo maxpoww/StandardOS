@@ -61,12 +61,13 @@ A module is everything a kind of work needs, in one switch: the programs, and th
 
 ## Game Mode
 
-Game Mode puts all your games in one place, whatever store they came from, and lets you play them without the desktop around them. Press <kbd>Super</kbd>+<kbd>F11</kbd>, or open **Controls → Games → Open Game Mode**.
+Game Mode is **experimental** in this version. It puts all your games in one place, whatever store they came from, and lets you play them without the desktop around them. Press <kbd>Super</kbd>+<kbd>F11</kbd>, or open **Controls → Games → Open Game Mode**.
 
 - **The library.** Your games in rows: **Continue** (the ones you played last), **All games**, and a row for each store when you have more than one — Steam, the Epic Games, GOG and Amazon games you installed with Heroic, Lutris — and the **game apps** (games and emulators installed as apps). Only games that are installed on this computer are shown. The covers are the pictures your stores already keep on the computer: Game Mode downloads nothing.
 - **Choosing.** The arrow keys (or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>) and the mouse move between games; <kbd>Enter</kbd> or a click plays.
 - **Playing.** The game starts through its own store, so your saves, play time and settings stay where the store keeps them. It opens full screen in Game Mode's own space; when you close it, the library comes back.
 - **Leaving.** <kbd>Super</kbd>+<kbd>F11</kbd> again, or <kbd>Esc</kbd> on the library, takes you back to your desktop exactly as you left it. A game that is still running waits in Game Mode: <kbd>Super</kbd>+<kbd>F11</kbd> brings you back to it.
+- **Nothing over the game.** While a game fills a screen, the overview of windows does not open over it — neither <kbd>Super</kbd>+<kbd>R</kbd> nor a swipe — so the game keeps the pointer. <kbd>Super</kbd>+<kbd>F11</kbd> is the way out.
 
 Not yet: playing with a game controller in Game Mode's library, and a menu over a running game.
 
