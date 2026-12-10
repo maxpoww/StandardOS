@@ -3054,7 +3054,12 @@ EOF
         kernel_default) val=$(t dv_kdef) ;;
       esac
       case $k in
-        lid)       lbl=$(t dl_lid) ;;
+        lid)       lbl=$(t dl_lid)
+                   # No lid decision (a desktop, a virtual machine: logind's
+                   # own default stands) has nothing to tell the person. The
+                   # row read "Lid · Systemd default", in English in every
+                   # language, until 2026-12-10 (the clean ISO's VM install).
+                   [ -n "$key" ] || continue ;;
         scheduler) lbl=$(t dl_sched) ;;
         scale)     lbl=$(t dl_scale)
                    # R3-5: the scale is the most visible thing about a
