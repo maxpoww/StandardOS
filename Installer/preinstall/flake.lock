@@ -140,11 +140,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796922498,
-        "narHash": "sha256-Ove93visc6V6pZdltgwGCkVoQfEM0F1wGToFaYGGWn8=",
+        "lastModified": 1796929781,
+        "narHash": "sha256-C8yzwhvqQJW79giTjmknaDNu49Q7mNDcw45kPzVxRdU=",
         "owner": "maxpoww",
         "repo": "launcher",
-        "rev": "b0c46f8d82440489fc1984fe61c39e8ad9a10b46",
+        "rev": "b0910ef3c1e0867f4f57aebfbfa30ebaa7198c0c",
         "type": "github"
       },
       "original": {
@@ -156,11 +156,11 @@
     "waveview-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796762654,
-        "narHash": "sha256-+Af3ukFpCrWJLwoCrpc0wOgJkMfqhVV3oZTaWAo6pdg=",
+        "lastModified": 1796929396,
+        "narHash": "sha256-j0g36sRfYsaZDUDC0HxhZCCnz8rzDzw7PoBxGkLnvNQ=",
         "owner": "maxpoww",
         "repo": "waveview",
-        "rev": "ce490e7ea981db3e4fa7e7194efcf7fdde834770",
+        "rev": "b6759bf05fc231d257b5d6aa9d7d8f440f785ac6",
         "type": "github"
       },
       "original": {
