@@ -37,6 +37,12 @@ hl.bind(mainMod .. " + SHIFT + S", function()
         hl.dispatch(hl.dsp.window.move({ direction = "down" }))
     end
 end)
+-- With Ctrl held the same key types Ctrl+Super+Shift+S: Ctrl+PrtSc, which
+-- RECORDS the screen everywhere else (binds/keys.lua). Nothing was bound to
+-- it, so on this keyboard Ctrl+PrtSc did nothing at all (Max, 2026-12-10, his
+-- Lenovo). No burst test: no hand presses those four together, and Super's
+-- own press bind does not run under Ctrl to say whether it was a burst.
+hl.bind(mainMod .. " + CTRL + SHIFT + S", hl.dsp.exec_cmd(ctl .. " record"), { submap_universal = true })
 
 -- Resize the focused window with mainMod + arrows (hold to repeat)
 hl.bind(mainMod .. " + Left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
