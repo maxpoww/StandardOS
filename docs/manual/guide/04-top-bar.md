@@ -27,8 +27,10 @@ In the middle: the name of the window you are working in.
 
 A small round pill that turns [the card](#guide-card) on or off for the window you are in. With the pointer on it, a strip of the card's pages slides out of it: rest on a symbol to see its name, click it to open the card on that page. It also changes for a moment when something happens:
 
-- after a screenshot, it shows the picture small, with **×** to delete it; click it to cut out a part or copy its text (see [Screenshots](#guide-screenshots));
-- while you dictate with <kbd>Super</kbd>+<kbd>Space</kbd>, it becomes a microphone;
+- after a screenshot, it grows into the picture small, with **×** to delete it; click it to cut out a part or copy its text (see [Screenshots](#guide-screenshots));
+- after you copy something, it says **Copied** and the start of what you copied, for two seconds; a click opens the card on the clipboard. Something that looks like a password or a key shows only **Copied**;
+- while you dictate with <kbd>Super</kbd>+<kbd>Space</kbd>, it becomes a microphone that says **Listening…**, then **Writing what you said…**; a click on it cancels;
+- while the screen is recorded, a pill of its own beside it shows a red dot and the time; rest on it for **Stop** (see [Recordings](#guide-screenshots--recordings));
 - in the browser, a **copy link** pill slides out of it: one click copies the page's address.
 
 ### Pills that come and go
@@ -36,7 +38,7 @@ A small round pill that turns [the card](#guide-card) on or off for the window y
 | Pill | When | What it does |
 |---|---|---|
 | **Power** | After a short press of the power key | Hibernate, and Sleep and Restart behind it |
-| **Task** | While something long runs: an install, a copy, a print, a recording | Shows what and how far along; **Cancel** stops it; scroll down to see every task |
+| **Task** | While something long runs: an install, a copy, a print | Shows what and how far along; **Cancel** stops it; scroll down to see every task |
 | **Media** | While something plays | A small live spectrum; hover for ⏮ ⏯ ⏭ and what is playing |
 | **Drive** | A USB stick or memory card is plugged in | Hover for its free space; click the round part to eject it, the long part to open it |
 | **Phone** | A phone is plugged in | Hover for its state ("Synced 2 h ago"); **a click ejects it**; scroll down for its menu (see [Your phone](#guide-phone)) |

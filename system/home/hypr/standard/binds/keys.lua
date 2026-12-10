@@ -60,5 +60,6 @@ hl.bind("SHIFT + Print", hl.dsp.exec_cmd("screenshot screen"), { submap_universa
 hl.bind("ALT + Print", hl.dsp.exec_cmd("screenshot window"), { submap_universal = true })
 -- Ctrl + Print records the screen the keyboard is on (plan F3.3): the first
 -- press starts, the next stops and keeps the film in Videos/Screencasts.
--- While it runs it is on the bar's task pill, whose Stop stops it too.
+-- While it runs it has a pill of its own beside the card's, whose Stop
+-- stops it too (the dock's card moments, 2026-12-10).
 hl.bind("CTRL + Print", hl.dsp.exec_cmd(ctl .. " record"), { submap_universal = true })

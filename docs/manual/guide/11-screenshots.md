@@ -15,7 +15,7 @@ Press <kbd>Print</kbd>: the screen is taken at once, copied to the clipboard and
 
 ## The preview
 
-After a screenshot, the card's pill on the top bar shows the picture small, for four seconds (the time stands still while the pointer is on it). Hover it to see it bigger.
+After a screenshot, the card's pill on the top bar grows into the picture small, for four seconds (the time stands still while the pointer is on it). Hover it to see it bigger.
 
 - **Click it** to open the editor: choose a **Region**, a **Window** or the whole **Screen**, **Copy text** (it reads the words in the picture), then **Save**.
 - **×** deletes the screenshot.
@@ -27,7 +27,7 @@ For more choices before the shot — a region you draw, a window, a timer, a vid
 
 ## Recordings
 
-A recording shows on the task pill with **Stop**, and is saved in **Videos → Screencasts**. A notification says where; a click opens the folder. Choose silent or with sound in **Controls → Screenshots**.
+While the screen is recorded, a pill of its own beside the card's shows a red dot and the time; rest on it and click **Stop** (<kbd>Print</kbd> or <kbd>Ctrl</kbd>+<kbd>Print</kbd> stop it too). The recording is saved in **Videos → Screencasts**: the pill says **Saved**, and a click on it opens the folder. Choose silent or with sound in **Controls → Screenshots**.
 
 ## Choosing what a screenshot holds
 
