@@ -35,6 +35,8 @@ An assistant writes to a project only through `waverunner-ctl card project` (`ne
 
 ## The pages
 
+The symbols along the card's top are its pages, the same strip that slides out of the card's pill: rest the pointer on one to see its name, click it to go there.
+
 | Page | What it does |
 |---|---|
 | **Clipboard** | Everything you copied, newest first. Click to paste, × to delete, + to keep it in a session. |

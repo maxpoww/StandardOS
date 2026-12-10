@@ -25,7 +25,7 @@ In the middle: the name of the window you are working in.
 
 ### The card's pill
 
-A small round pill that turns [the card](#guide-card) on or off for the window you are in. It also changes for a moment when something happens:
+A small round pill that turns [the card](#guide-card) on or off for the window you are in. With the pointer on it, a strip of the card's pages slides out of it: rest on a symbol to see its name, click it to open the card on that page. It also changes for a moment when something happens:
 
 - after a screenshot, it shows the picture small, with **×** to delete it; click it to cut out a part or copy its text (see [Screenshots](#guide-screenshots));
 - while you dictate with <kbd>Super</kbd>+<kbd>Space</kbd>, it becomes a microphone;
