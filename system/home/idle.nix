@@ -927,6 +927,11 @@ let
     "$golem_layout" = "";
     "$golem_fp" = "Or touch the fingerprint reader";
     "$golem_hint" = "Press any key to unlock";
+    # A wrong password's line, in the owner's language (the dock's
+    # tr("Wrong password")). hyprlock's own is "Authentication failed", built
+    # into it in English: a computer installed in Spanish said that, under
+    # the field, until 2026-12-10 (the clean ISO's VM install).
+    "$golem_fail" = "Wrong password";
     # The card (glass): its fill and edge, its field's, for the look (the dock
     # writes them), and its corners (0 with every corner square).
     "$golem_glass" = "rgba(ffffff14)";
@@ -1015,6 +1020,7 @@ let
       font_color = "$golem_ink";
       check_color = "$golem_accent";
       fail_color = "$golem_danger";
+      fail_text = "<i>$golem_fail</i>";
       halign = "center";
       valign = "center";
     }];

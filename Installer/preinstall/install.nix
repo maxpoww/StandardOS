@@ -92,6 +92,7 @@ let
         { var = "golem_sleep"; en = "Sleep"; }
         { var = "golem_fp"; en = "Or touch the fingerprint reader"; }
         { var = "golem_hint"; en = "Press any key to unlock"; }
+        { var = "golem_fail"; en = "Wrong password"; }
       ];
       clean = w: lib.replaceStrings [ "#" "$" "\n" "\r" "&" "<" ">" ] [ "" "" " " "" "&amp;" "&lt;" "&gt;" ] w;
       file = names:
