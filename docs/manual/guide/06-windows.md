@@ -72,6 +72,8 @@ If your laptop has a display key (a screen drawn on it, often F7 or F8), it open
 
 Turned a monitor on its stand? Most monitors don't tell the computer, so tell it yourself: <kbd>Super</kbd>+<kbd>Ctrl</kbd> and the arrow the way you turned it, on the screen the pointer is on — → if you turned it clockwise, ← the other way, ↓ upside down, ↑ back upright. The turn stays as you leave it.
 
+A floating window that ends up on a screen of the other shape — you turned the screen, sent or dragged the window there, or plugged a screen in or out — switches its width and height, about its centre. A window that is full screen, maximized or minimized does not turn. A window sent with the keyboard lands wholly on the other screen, its title bar included.
+
 **No desk belongs to a screen.** Unplug a screen, or close the laptop's lid, and nothing is lost: its windows stay on their desks, and the screens that remain show them. A screen you plug in shows a desk of the same grid.
 
 | To… | Do this |
