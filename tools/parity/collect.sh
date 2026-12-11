@@ -130,9 +130,13 @@ fi
 # a machine can look updated and still run last week's titlebars (macbook,
 # 2026-09-29: waveview 0.78 loaded, 1.80 installed).
 section stale
-running=$(tr '\0' '\n' < "/proc/$hpid/cmdline" | head -1)
+# Compared by PACKAGE: the program that runs is the wrapper's
+# .Hyprland-wrapped, and a session started through uwsm names it bare
+# ("Hyprland") on its command line — which made every machine "stale".
+running=$(readlink -f "/proc/$hpid/exe" 2>/dev/null)
 installed=$(readlink -f /run/current-system/sw/bin/Hyprland 2>/dev/null)
-if [[ -n "$installed" && "$running" != "$installed" ]]; then
+if [[ -z "$running" ]]; then echo "ok hyprland (its program cannot be read here)"
+elif [[ -n "$installed" && "${running%/bin/*}" != "${installed%/bin/*}" ]]; then
   echo "STALE hyprland running=$running installed=$installed"
 else echo "ok hyprland"; fi
 so=$(grep -oE 'plugin load [^"]+' "$HOME/.config/hypr/hyprland.lua" 2>/dev/null | head -1 | cut -d' ' -f3)

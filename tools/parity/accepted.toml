@@ -23,6 +23,8 @@
 "stage|-|XF86LaunchA" = "MacBook F3 inside STAGE → the overview; same reason as XF86LaunchA"
 "main|-|XF86KbdBrightnessUp"   = "keyboard-light keys: Standard binds them for every laptop with a lit keyboard; the dev box's Lenovo has none (P1: one source would carry them)"
 "main|-|XF86KbdBrightnessDown" = "same as XF86KbdBrightnessUp"
+"main|-|switch:on:Lid Switch"  = "the lid binds exist where there is a lid decision (a laptop); a desktop or a virtual machine has none (installer: no lid row, logind's default)"
+"main|-|switch:off:Lid Switch" = "same as switch:on:Lid Switch"
 
 [rule]
 

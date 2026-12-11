@@ -26,12 +26,19 @@ systemctl list-timers --all --no-legend --plain 2>/dev/null | awk '{print $NF, $
 
 # The self-maintenance loop: can this machine keep itself up to date?
 section maintenance
-d=/home/$OWNER/Golem
-if git -C "$d" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "seed: git repo, remote=$(git -C "$d" remote get-url origin 2>/dev/null || echo NONE) head=$(git -C "$d" rev-parse --short HEAD 2>/dev/null)"
-else echo "seed: NOT a git repo ($d) -> autoupdate cannot pull"; fi
-echo "first-boot stamp: $([ -e /var/lib/golem/first-boot.done ] && echo done || echo MISSING)"
-echo "seal manifest: $([ -e /var/lib/golem/seed.manifest ] && wc -l < /var/lib/golem/seed.manifest || echo MISSING) files"
+# The update's own copy (machine/layout.nix, since the /etc/nixos layout);
+# an install from before it kept a checkout in the owner's home.
+d=/var/lib/golem/golem.git
+[ -d "$d" ] || d=/home/$OWNER/Golem
+if git -C "$d" rev-parse --git-dir >/dev/null 2>&1; then
+  echo "seed: git repo $d, remote=$(git -C "$d" remote get-url origin 2>/dev/null || echo NONE) head=$(git -C "$d" rev-parse --short HEAD 2>/dev/null)"
+else echo "seed: NO update copy ($d) -> autoupdate cannot pull"; fi
+# First boot (machine/first-boot.nix): pending until the run that succeeds
+# removes the marker; an older install stamped it done instead.
+if [ -e /var/lib/golem/first-boot.pending ]; then echo "first boot: PENDING (it has not finished)"
+elif [ -e /var/lib/golem/first-boot.done ] || [ "$(systemctl show golem-first-boot -p Result --value 2>/dev/null)" = success ]; then echo "first boot: done"
+else echo "first boot: done (no marker left)"; fi
+[ -e /var/lib/golem/seed.manifest ] && echo "seal manifest: $(wc -l < /var/lib/golem/seed.manifest) files"
 have golem-seal-check && { golem-seal-check >/tmp/seal.out 2>&1 && echo "seal check: ok" || { echo "seal check: FAIL"; head -3 /tmp/seal.out; }; }
 echo "-- golem-autoupdate last run:"
 journalctl -u golem-autoupdate --no-pager -o cat -n 6 2>/dev/null | cut -c1-140

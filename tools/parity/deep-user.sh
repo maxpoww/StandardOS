@@ -107,7 +107,8 @@ if have hyprctl; then
   echo "-- clients (xwayland=1 means an X11 app, blurry at fractional scale):"
   hyprctl clients -j 2>/dev/null | grep -oE '"class": "[^"]*"|"xwayland": (true|false)' | paste - - | sort | uniq -c
   echo "-- monitors:"; hyprctl monitors 2>/dev/null | grep -E 'Monitor|@|scale|vrr|dpms'
-  echo "-- idle/lock daemons: $(pgrep -a -x hypridle hyprlock swayidle swaylock 2>/dev/null | wc -l)"
+  # (One pattern: pgrep takes no list — with four names it failed and said 0.)
+  echo "-- idle/lock daemons: $(pgrep -a -x 'hypridle|hyprlock|swayidle|swaylock' 2>/dev/null | wc -l)"
 else echo n/a; fi
 
 section audio
