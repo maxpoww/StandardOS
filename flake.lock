@@ -96,11 +96,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796929781,
-        "narHash": "sha256-C8yzwhvqQJW79giTjmknaDNu49Q7mNDcw45kPzVxRdU=",
+        "lastModified": 1796993066,
+        "narHash": "sha256-xQKo8rRwiGdPF/L+1gFinqNoUUHEQhIB3iotC/2Rjhw=",
         "owner": "maxpoww",
         "repo": "launcher",
-        "rev": "b0910ef3c1e0867f4f57aebfbfa30ebaa7198c0c",
+        "rev": "a557b7d0b4fab6011d636a7ed84527cc1f424c8e",
         "type": "github"
       },
       "original": {
