@@ -156,11 +156,11 @@
     "waveview-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796929396,
-        "narHash": "sha256-j0g36sRfYsaZDUDC0HxhZCCnz8rzDzw7PoBxGkLnvNQ=",
+        "lastModified": 1797005432,
+        "narHash": "sha256-4dk80pIhB6MaUZLBedfNmqFvNgwkkIllstNXtR+5Wew=",
         "owner": "maxpoww",
         "repo": "waveview",
-        "rev": "b6759bf05fc231d257b5d6aa9d7d8f440f785ac6",
+        "rev": "04211772489f7ee9e8fbee100257b44e0f8f3a92",
         "type": "github"
       },
       "original": {
