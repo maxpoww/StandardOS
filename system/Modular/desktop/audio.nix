@@ -27,6 +27,16 @@
     pulse.enable = true;
     jack.enable = true;
 
+    # No X11 bell. PipeWire's module for it holds a connection to Xwayland,
+    # and when Xwayland goes — at every log-out and shutdown, or mid-session
+    # if an X11 app takes it down — the module's I/O error handler crashed the
+    # whole sound server (segfault in libspa-support, 4 of 4 shutdowns on the
+    # dev box, 2026-12-06 → 12-11; mid-session it would be every sound gone).
+    # A Wayland desktop has no X11 bell to play.
+    extraConfig.pipewire."10-no-x11-bell" = {
+      "context.properties"."module.x11.bell" = false;
+    };
+
     # Bluetooth (the study "Bluetooth in Standard", 2026-11-28). The lines
     # that were here came verbatim from the dev box's first /etc/nixos and
     # were never chosen as policy:
