@@ -147,7 +147,7 @@ cases() {
 
   settings '{"language": "es_BO.UTF-8", "dark": true}'
   expect "settings es_BO.UTF-8 wins over LANG=en_US: Spanish (es_BO → es)" \
-    "Solo quedan 4 GB. Panel de control → Almacenamiento → Liberar espacio quita las versiones viejas del sistema; la Papelera y las carpetas grandes las revisas tú." \
+    "Solo quedan 4 GB. Controles → Almacenamiento → Liberar espacio quita las versiones viejas del sistema; la Papelera y las carpetas grandes las revisas tú." \
     LANG=en_US.UTF-8 -- "Only {0} GB left. Controls → Storage → Free up space removes old system versions; the Trash and big folders are yours to check." 4
   expect "settings wins over LC_ALL too" "Impresora lista" LC_ALL=de_DE.UTF-8 LANG=de_DE.UTF-8 -- "Printer ready"
   settings '{"language": "pt_PT.UTF-8"}'
