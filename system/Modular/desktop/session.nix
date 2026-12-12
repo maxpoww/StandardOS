@@ -21,7 +21,7 @@
 # Ported from the fat system/configuration.nix (gvfs + GIO_EXTRA_MODULES).
 # Landed 2026-09-30 (deep debug, parity P9): installs had 0 GIO modules and no
 # gsettings.
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 let
   golemSay = pkgs.callPackage ../../i18n/golem-say.nix { };
@@ -102,6 +102,19 @@ in
 
   services.gvfs.enable = true;
   environment.sessionVariables.GIO_EXTRA_MODULES = [ "${pkgs.gvfs}/lib/gio/modules" ];
+  # …but not for home-manager's activation at boot (dev box, 2026-12-11).
+  # Before anyone logs in, its dconf step runs on a throwaway bus
+  # (dbus-run-session) and its login shell hands GIO the gvfs module above:
+  # GIO starts gvfsd on that bus, gvfsd mounts gvfsd-fuse on ~/.gvfs (no
+  # XDG_RUNTIME_DIR yet), and the bus closes under it. Most boots it gives up
+  # quietly; once it crashed and left ~/.gvfs a dead mount for the whole
+  # session ("Transport endpoint is not connected" for anything walking the
+  # home). dconf needs no gvfs to load its settings: local files only there.
+  systemd.services = let
+    owner = config.standard.owner or null;
+  in lib.mkIf (owner != null && (config.home-manager.users or { }) ? ${owner}) {
+    "home-manager-${owner}".environment.GIO_USE_VFS = "local";
+  };
   # Mesa's shader cache as one file, not one file a shader in a folder of its own:
   # the dock's 28 shaders were 28 of them, each seeks of a spinning disk, up to a
   # second apiece at login. Its GPU opened in 10 to 15 s, now under 1 s (ASUS, 2026-10-31,
