@@ -12,6 +12,8 @@
 "render:direct_scanout"       = "Standard turns direct scanout on (fullscreen video skips compositing, verified on the 2013 Air 2026-09-02); the dev box has it off. OPEN: parity.md P2"
 "debug:disable_logs"          = "lab machines keep Hyprland's whole log, with times, in /run (Modular/lab/lab-door.nix, read through home/hyprland.nix): a start's 3.4 s on the 2013 MacBook Air can be read. Goes with the lab door"
 "input:kb_model"              = "the installer's keyboard answer (standard.keyboard.model) — per machine by design"
+"input:kb_layout"             = "the installer's keyboard answer — per machine by design (an install with a Spanish keyboard beside the dev box's US one, candidate ISO 2026-12-12)"
+"input:kb_variant"            = "same as input:kb_layout"
 "general:col.active_border"   = "the border colour is sampled live from the focused window by waverunner — it differs every time you look"
 "general:col.inactive_border" = "the palette's base02 while the shell wears the palette (Controls → Colours, Dynamic colour off), hyprland.lua's otherwise — the owner's choice per machine (2026-10-15)"
 "misc:background_color"       = "the palette's ground (base00), pushed by waverunner — differs with the palette each machine wears (2026-10-15)"
