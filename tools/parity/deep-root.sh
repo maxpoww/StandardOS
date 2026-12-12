@@ -72,7 +72,7 @@ echo "tmp: $(findmnt -no FSTYPE /tmp 2>/dev/null || echo 'on root')"
 echo "substituters: $(nix show-config 2>/dev/null | grep -E '^substituters' | cut -c1-140)"
 
 section memory
-free -m | awk '/^Mem:/{printf "ram %d MB, used %d, avail %d\n",$2,$3,$7}'
+LC_ALL=C free -m | awk '/^Mem:/{printf "ram %d MB, used %d, avail %d\n",$2,$3,$7}'
 have zramctl && zramctl 2>/dev/null | awk 'NR>1{print "zram", $1, $3, "used", $4}'
 swapon --show=NAME,SIZE,USED,PRIO --noheadings 2>/dev/null | sed 's/^/swap /'
 echo "swappiness=$(cat /proc/sys/vm/swappiness) resume=$(grep -oE 'resume=[^ ]+' /proc/cmdline || echo none)"

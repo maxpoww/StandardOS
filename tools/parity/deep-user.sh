@@ -121,7 +121,7 @@ if have nmcli; then
   nmcli -t -f NAME,TYPE,AUTOCONNECT con 2>/dev/null | head -5
 fi
 t0=$(date +%s%N); getent hosts nixos.org >/dev/null 2>&1 && echo "dns nixos.org: $(( ($(date +%s%N)-t0)/1000000 ))ms" || echo "dns nixos.org: FAIL"
-gw=$(ip route 2>/dev/null | awk '/^default/{print $3; exit}'); [ -n "$gw" ] && echo "gateway $gw: $(ping -c1 -W1 "$gw" 2>/dev/null | grep -oE 'time=[0-9.]+ ms' || echo FAIL)"
+gw=$(ip route 2>/dev/null | awk '/^default/{print $3; exit}'); [ -n "$gw" ] && echo "gateway $gw: $(LC_ALL=C ping -c1 -W1 "$gw" 2>/dev/null | grep -oE 'time=[0-9.]+ ms' || echo FAIL)"
 have resolvectl && resolvectl status 2>/dev/null | grep -E 'Current DNS|DNS Servers' | head -2
 
 section clipboard
@@ -165,7 +165,7 @@ pids="$(pgrep -x Hyprland || pgrep -x .Hyprland-wrapp) $(pgrep -f 'bin/\.?waveru
 declare -A a0; for p in $pids; do [ -n "$p" ] && a0[$p]=$(sample "$p"); done
 sleep 3
 for p in $pids; do [ -n "$p" ] && printf '%-18s %s%% of a core\n' "$(cat /proc/$p/comm 2>/dev/null)" "$(( ($(sample "$p")-${a0[$p]:-0})*100/300 ))"; done
-free -m | awk '/^Mem:/{printf "mem used %d MB of %d, avail %d\n",$3,$2,$7} /^Swap:/{printf "swap used %d MB of %d\n",$3,$2}'
+LC_ALL=C free -m | awk '/^Mem:/{printf "mem used %d MB of %d, avail %d\n",$3,$2,$7} /^Swap:/{printf "swap used %d MB of %d\n",$3,$2}'
 cat /proc/pressure/cpu 2>/dev/null | head -1
 
 # THE COLOURS (Controls → Colours + Dark mode; waverunner palette.rs): what
