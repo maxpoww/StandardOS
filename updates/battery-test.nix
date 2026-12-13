@@ -146,7 +146,10 @@ pkgs.testers.runNixOSTest {
           for y in range(int(top * F), int(bottom * F)):
               for x in range(w // 2 - int(320 * F), w // 2 + int(320 * F)):
                   i = (y * w + x) * 3
-                  n += px[i] > 150 and px[i + 1] < 120 and px[i + 2] < 120
+                  # The palette's red, whatever the palette: Standard's was #e05252;
+                  # Morandi's (the default since 2026-12-13) is a salmon, #faa689 —
+                  # warm: red well above green and blue.
+                  n += px[i] > 150 and px[i] - px[i + 1] > 30 and px[i] - px[i + 2] > 60
           return n
 
       machine.wait_for_unit("greetd.service")
