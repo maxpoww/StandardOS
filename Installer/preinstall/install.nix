@@ -1250,6 +1250,13 @@ pkgs.writeShellApplication {
       if {
         if [[ -n "$lockwords" ]]; then cat "$lockwords"; fi
         printf '$golem_locale = %s\n' "$locale"
+        # The lock screen's picture (desktop/lock-picture.nix) from the very
+        # first lock: the dock writes this file again as it starts, but the
+        # session's first lock comes up before it — the first screen of a new
+        # install stood on a plain ground (2026-12-13). The veil: the dock's own.
+        if chroot /mnt test -e /etc/golem/lock.jpg 2>/dev/null; then
+          printf '$golem_wallpaper = /etc/golem/lock.jpg\n$golem_wallpaper_live = \n$golem_veil = rgba(00000059)\n'
+        fi
       } > "$theme/hyprlock.conf" 2>/dev/null; then
         check_ok "owner: the first lock screen speaks '$locale' (its date; its words too where the desktop has that language)"
       else
