@@ -16,7 +16,7 @@ Right-click the phone's icon on the desktop (or in Files' sidebar), or scroll do
 
 | Action | What it does |
 |---|---|
-| **Open** | Its files, in Standard Files |
+| **Open** | Its files, in Files |
 | **Import photos** | Copies the photos you do not have yet into **Phones → <name> → Photos** |
 | **Mirror screen** | The phone's screen in a window, controlled with your mouse and keyboard |
 | **Use as camera** | The phone becomes a webcam for video calls; choose the lens: ultra wide, main, telephoto or front |

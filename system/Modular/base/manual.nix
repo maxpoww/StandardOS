@@ -7,7 +7,9 @@
 #   manual <section>  opens it at a section: `manual guide-updates`
 #
 # The dock's Controls → Documentation runs `manual`; the box finds it as
-# "StandardOS Documentation" (help, manual, guide…).
+# "Manual", in the owner's language (help, manual, guide…). (It was "StandardOS
+# Documentation", in English in every language, until 2026-12-13 — Max: the
+# names say what a thing is, not "Standard".)
 { config, lib, pkgs, ... }:
 
 let
@@ -41,13 +43,27 @@ let
 
   entry = pkgs.makeDesktopItem {
     name = "standardos-manual";
-    desktopName = "StandardOS Documentation";
+    desktopName = "Manual";
     genericName = "Help";
-    comment = "How to use StandardOS, fix a problem, and go further";
+    comment = "How to use your computer, fix a problem, and go further";
     exec = "manual";
     icon = "help-browser";
     categories = [ "Documentation" ];
     keywords = [ "help" "manual" "documentation" "guide" "docs" ];
+    extraConfig = {
+      "Name[es]" = "Manual";
+      "Name[fr]" = "Manuel";
+      "Name[de]" = "Handbuch";
+      "Name[it]" = "Manuale";
+      "Name[pt]" = "Manual";
+      "Name[pt_PT]" = "Manual";
+      "Comment[es]" = "Cómo usar tu computadora, resolver un problema e ir más allá";
+      "Comment[fr]" = "Comment utiliser votre ordinateur, régler un problème et aller plus loin";
+      "Comment[de]" = "Wie du deinen Computer benutzt, ein Problem löst und weiterkommst";
+      "Comment[it]" = "Come usare il tuo computer, risolvere un problema e andare oltre";
+      "Comment[pt]" = "Como usar seu computador, resolver um problema e ir além";
+      "Comment[pt_PT]" = "Como usar o seu computador, resolver um problema e ir mais longe";
+    };
   };
 in
 {

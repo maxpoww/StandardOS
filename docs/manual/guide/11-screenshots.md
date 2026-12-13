@@ -1,6 +1,6 @@
 # Screenshots and recording
 
-Press <kbd>Print</kbd>: the screen is taken at once, copied to the clipboard and saved in **Pictures → Screenshots**. A small preview appears on the top bar — click it to cut out a part, or leave it and it is kept whole. Hold <kbd>Print</kbd> to record the screen instead.
+Press <kbd>Print</kbd>: the screen is taken at once, copied to the clipboard and saved in **Pictures → Screenshots** (the folder is named in your language). A small preview appears on the top bar — click it to cut out a part, or leave it and it is kept whole. Hold <kbd>Print</kbd> to record the screen instead.
 
 ## The Print key
 
@@ -27,7 +27,7 @@ For more choices before the shot — a region you draw, a window, a timer, a vid
 
 ## Recordings
 
-While the screen is recorded, a pill of its own beside the card's shows a red dot and the time; rest on it and click **Stop** (<kbd>Print</kbd> or <kbd>Ctrl</kbd>+<kbd>Print</kbd> stop it too). The recording is saved in **Videos → Screencasts**: the pill says **Saved**, and a click on it opens the folder. Choose silent or with sound in **Controls → Screenshots**.
+While the screen is recorded, a pill of its own beside the card's shows a red dot and the time; rest on it and click **Stop** (<kbd>Print</kbd> or <kbd>Ctrl</kbd>+<kbd>Print</kbd> stop it too). The recording is saved in **Videos → Screencasts** (named in your language): the pill says **Saved**, and a click on it opens the folder. Choose silent or with sound in **Controls → Screenshots**.
 
 ## Choosing what a screenshot holds
 

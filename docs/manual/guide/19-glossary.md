@@ -33,7 +33,7 @@ OPTIONS
 :   How StandardOS offers you things: the right control at the right moment, and nothing in the way when you do not need it. The pills of the top bar are OPTIONS.
 
 Palette
-:   A set of colours the whole desktop wears: the dock, the boxes, the apps, the terminal, the browser's chrome. StandardOS ships its own palette, called Standard, and many more. See [Controls](#guide-controls).
+:   A set of colours the whole desktop wears: the dock, the boxes, the apps, the terminal, the browser's chrome. StandardOS ships many; a new install wears Morandi. See [Controls](#guide-controls).
 
 Pill
 :   A small rounded control in the top bar: the clock, the bell, the gear, the card's pill, and others that appear when they have something to show.

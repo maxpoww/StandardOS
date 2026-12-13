@@ -220,7 +220,7 @@ sudo seam-update        # update now
 | `toggle`, `show`, `hide` | The dock's box |
 | `fast-launch`, `fast-controls` | The quick launcher (<kbd>Super</kbd> + <kbd>J</kbd>), the quick controls (<kbd>Super</kbd> + <kbd>H</kbd>) |
 | `control-panel` | Controls |
-| `files [folder]` | Standard Files |
+| `files [folder]` | Files |
 | `terminal [words]` | The box as a terminal |
 | `capture`, `record` | The capture tool; start or stop recording the screen |
 | `ask` | Ask Golem's box (<kbd>Super</kbd> + <kbd>G</kbd>); again closes it |

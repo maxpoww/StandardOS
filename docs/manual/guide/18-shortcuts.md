@@ -14,7 +14,7 @@ Every shortcut of StandardOS, in one place. <kbd>Super</kbd> is the key with the
 | <kbd>Super</kbd>+<kbd>L</kbd> | Lock the screen |
 | <kbd>Super</kbd>+<kbd>Esc</kbd> | Sleep |
 | <kbd>Super</kbd>+<kbd>E</kbd> | Terminal |
-| <kbd>Super</kbd>+<kbd>F</kbd> | Standard Files |
+| <kbd>Super</kbd>+<kbd>F</kbd> | Files |
 | <kbd>Super</kbd>+<kbd>F11</kbd> | Game Mode: your games, full screen (again: back to the desktop) |
 
 ## Windows
@@ -107,13 +107,13 @@ These work even on the lock screen, except the short press of the power key.
 | <kbd>Enter</kbd> | Open (always a new window) |
 | <kbd>Shift</kbd> on an app | Its actions, recent files and Uninstall |
 | <kbd>Space</kbd> on a file | Quick Look |
-| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> on a file | Show it in Standard Files |
+| <kbd>Ctrl</kbd>+<kbd>Enter</kbd> on a file | Show it in Files |
 | <kbd>/</kbd> in an empty search | Deep file search |
 | <kbd>.</kbd><kbd>/</kbd> | The box becomes a terminal |
 | <kbd>Ctrl</kbd>+<kbd>Delete</kbd> on a file | Move it to the Bin |
 | <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd> | Bigger, smaller, as it was |
 
-## Standard Files
+## Files
 
 | Keys | What it does |
 |---|---|

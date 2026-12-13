@@ -22,7 +22,7 @@ Clicking a window gives it the keyboard; moving the pointer over a window does n
 
 ## Title bars
 
-Floating windows wear a title bar drawn by StandardOS. On its left, three coloured buttons: red **closes** the window, green puts it **back into the layout** (on a tiled window, it makes it float), and orange **minimizes** it to the dock. At the other end, the **pin** and the **card** button. Standard Files and web apps also get back and forward arrows when there is somewhere to go. The browser draws its own buttons instead.
+Floating windows wear a title bar drawn by StandardOS. On its left, three coloured buttons: red **closes** the window, green puts it **back into the layout** (on a tiled window, it makes it float), and orange **minimizes** it to the dock. At the other end, the **pin** and the **card** button. Files and web apps also get back and forward arrows when there is somewhere to go. The browser draws its own buttons instead.
 
 In **Controls → Tiles** you can choose which windows wear a title bar (floating, tiled), put the buttons on the right, make them grey instead of coloured, and set the space between windows.
 

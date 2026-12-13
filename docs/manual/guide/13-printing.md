@@ -4,7 +4,7 @@ Plug a printer in, or turn one on in your network, and it works: StandardOS find
 
 ## Printing
 
-Print from any app's print dialog, or select files in Standard Files (or on the desktop) and use **Print**. Every print shows on the task pill while it is on its way, with **Cancel**. If the printer has a problem — out of paper, turned off, paused — the task pill says so while you are printing. A print that fails ends in a notification.
+Print from any app's print dialog, or select files in Files (or on the desktop) and use **Print**. Every print shows on the task pill while it is on its way, with **Cancel**. If the printer has a problem — out of paper, turned off, paused — the task pill says so while you are printing. A print that fails ends in a notification.
 
 ## Controls → Printers
 

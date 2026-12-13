@@ -1,10 +1,10 @@
 # Files and the desktop
 
-Your files live in your home folder: Documents, Downloads, Pictures, Music, Videos, Desktop — named in your language. **Standard Files** is the app to browse them; the desktop shows the files of your Desktop folder; and **Quick Look** shows any file big with a press of <kbd>Space</kbd>.
+Your files live in your home folder: Documents, Downloads, Pictures, Music, Videos, Desktop — named in your language. **Files** is the app to browse them; the desktop shows the files of your Desktop folder; and **Quick Look** shows any file big with a press of <kbd>Space</kbd>.
 
-## Standard Files
+## Files
 
-Open it with <kbd>Super</kbd>+<kbd>F</kbd>, or from the box: type *files* and choose **Standard Files**.
+Open it with <kbd>Super</kbd>+<kbd>F</kbd>, or from the box: type *files* and choose **Files**.
 
 - **The sidebar** on the left opens when the pointer reaches it (the pin keeps it open): **Files** or **Media** (only pictures and videos), your favourite places — Recents, your home, your folders, your phones — and the disks, plugged-in sticks and the Bin.
 - **The top line** has tabs, the path (click a step to go there; ✎ or <kbd>Ctrl</kbd>+<kbd>L</kbd> to type a path), **↶ undo** (when something can be undone), sorting, the **i** card with a file's details, grid or list, hidden files, and search.

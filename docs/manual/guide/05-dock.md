@@ -43,7 +43,7 @@ Just type. The search forgives typos and understands what apps do: *office* find
 | `today`, `yesterday`, `this week`, `last week`, `this month`, `this year` | Files changed then |
 | `>10mb`, `<500kb`, `big` | Files of that size |
 
-Words work in Spanish too (*fotos*, *música*, *hoy*…). **Show all in Files** at the end of the list opens the search in Standard Files.
+Words work in Spanish too (*fotos*, *música*, *hoy*…). **Show all in Files** at the end of the list opens the search in Files.
 
 ### Doing more with what you found
 
@@ -51,7 +51,7 @@ Words work in Spanish too (*fotos*, *música*, *hoy*…). **Show all in Files** 
 - **<kbd>Shift</kbd>** on a file shows what you can do with it: copy it, show it in Files, open it with another app, Quick Look, copy its path, move it to the Bin.
 - **<kbd>Shift</kbd>** on an app shows its own row: its actions (for example *Open copied image* for GIMP, or a site's pages for a web app), its recent files, **Show all windows**, **Close all windows**, and **Uninstall** (click twice).
 - After an app's name and a space, the search goes *inside* it: `amazon shoes` searches Amazon.
-- **<kbd>Space</kbd>** on a file shows it big ([Quick Look](#guide-files--quick-look)); <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in Standard Files.
+- **<kbd>Space</kbd>** on a file shows it big ([Quick Look](#guide-files--quick-look)); <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in Files.
 - **<kbd>/</kbd>** in an empty search starts a deep file search, with your recent files, new files and places.
 - **<kbd>.</kbd><kbd>/</kbd>** turns the box into a terminal — for experts.
 
