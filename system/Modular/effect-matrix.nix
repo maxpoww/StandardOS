@@ -70,6 +70,7 @@ let
         (ex "laptop: power-profiles-daemon on" c.services.power-profiles-daemon.enable)
         (ex "laptop: upower on" c.services.upower.enable)
         (ex "intel laptop: thermald on" c.services.thermald.enable)
+        (ex "intel laptop: thermald reads its numbers in C (Spanish read ' 0.5 ' as nothing, 2026-12-13)" ((c.systemd.services.thermald.environment.LC_NUMERIC or null) == "C"))
         (ex "disk policy: fstrim on" c.services.fstrim.enable)
         (ex "self-rebuild loop: flakeAttr standard-minimal" (c.standard.flakeAttr == "standard-minimal"))
         (ex "self-rebuild loop: flakeDir set" (c.standard.flakeDir != null))

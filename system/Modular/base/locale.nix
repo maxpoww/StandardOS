@@ -26,6 +26,7 @@ let
     ++ [ "C.UTF-8/UTF-8" ];
 in
 {
+  config = lib.mkMerge [ {
   i18n.defaultLocale = lib.mkDefault loc;
   # unique keeps golemLocales' order (a chosen locale already in the set is a
   # dropped dup), so generic and converged hash to the SAME archive. The
@@ -41,4 +42,19 @@ in
   environment.sessionVariables.LANGUAGE = lib.mkDefault "${base}:${lang}";
 
   time.timeZone = lib.mkDefault config.standard.locale.timeZone;
+  }
+
+  # NUMBERS IN A SYSTEM DAEMON STAY C (2026-12-13, the MacBook Air installed
+  # in Spanish). PID 1 hands every service the machine's LANG, and a daemon
+  # that reads decimals with strtod after setlocale(LC_ALL, "") finds no
+  # number in "0.5" where the decimal mark is a comma: thermald dropped every
+  # coefficient of its own platform config ("Invalid floating point format:
+  # ' 0.5 '", eight at each start; none with LC_NUMERIC=C — measured on the
+  # machine, both ways) and ran its control on what was left. The dev box and
+  # the test machines speak English, so nothing ever showed it. Its words stay
+  # the owner's; only the numbers are C.
+  (lib.mkIf config.services.thermald.enable {
+    systemd.services.thermald.environment.LC_NUMERIC = "C";
+  })
+  ];
 }
