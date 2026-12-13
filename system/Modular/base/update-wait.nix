@@ -52,7 +52,7 @@ let
     # (A machine that imports this without the diary keeps none.)
     diary = if config.standard ? diary then config.standard.diary.command else null;
   })
-    hold held busy waitBusy;
+    hold held busy waitBusy unplugged;
 in
 {
   options.standard.update = {
@@ -76,6 +76,13 @@ in
       readOnly = true;
       default = waitBusy;
       description = "golem-wait-busy: waits while a game or a film fills the owner's screen (three days at most).";
+    };
+    unpluggedCommand = lib.mkOption {
+      type = lib.types.package;
+      internal = true;
+      readOnly = true;
+      default = unplugged;
+      description = "golem-unplugged: answers 0 (and prints the charge) while this computer runs on its battery.";
     };
     holdDays = lib.mkOption {
       type = lib.types.int;

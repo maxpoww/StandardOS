@@ -739,6 +739,22 @@
             cp log $out
           '';
 
+        # The weekly store check (base/store-check.nix) on a spinning disk,
+        # against a made-up machine: it reads nothing while someone is at the
+        # computer, reads once the screen has been locked a while on the
+        # charger, stops when they come back, never on the battery; on a
+        # solid-state disk it reads at once (2026-12-13, the ASUS).
+        store-check =
+          let
+            c = (machine ./system/machine/fixtures/thinkpad).system.config;
+            script = pkgs.writeText "golem-store-check-script" c.systemd.services.golem-store-check.script;
+          in
+          pkgs.runCommand "golem-store-check-test" { } ''
+            ${pkgs.bash}/bin/bash ${./system/Modular/base/store-check-test.sh} ${script} > log 2>&1 || { cat log; exit 1; }
+            tail -n 1 log >&2
+            cp log $out
+          '';
+
         # THE OPTIONS BY THEIR OLD NAME (system/legacy-names.nix): a machine's
         # own files written before 2026-11-20 say `golem.owner`, `golem.lab.door`
         # … — on the /etc/nixos layout (a configuration.nix moved there by

@@ -806,7 +806,7 @@ let
       exit 0
     fi
     busy() {
-      for u in waverunner-apply golem-postinstall-apply golem-autoupdate seam-update golem-first-boot; do
+      for u in waverunner-apply golem-postinstall-apply golem-autoupdate seam-update golem-first-boot golem-store-check; do
         case "$(systemctl is-active "$u.service" 2>/dev/null)" in
           active | activating | reloading | deactivating)
             # The nightly update only WAITING (for the charger: base/
@@ -815,6 +815,10 @@ let
             # the battery that update is sparing (2026-12-04).
             # (GOLEM_IDLE_WAIT_MARK: home/idle-test.sh's.)
             if [ "$u" = golem-autoupdate ] && [ -e "''${GOLEM_IDLE_WAIT_MARK:-/run/golem-update-waits}" ]; then continue; fi
+            # Nor the store check on a spinning disk WAITING for nobody to be
+            # at the computer (base/store-check.nix): only while it reads.
+            # (GOLEM_IDLE_CHECK_MARK: home/idle-test.sh's.)
+            if [ "$u" = golem-store-check ] && [ -e "''${GOLEM_IDLE_CHECK_MARK:-/run/golem-store-check-waits}" ]; then continue; fi
             echo "$u"; return 0 ;;
         esac
       done

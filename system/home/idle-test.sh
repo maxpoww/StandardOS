@@ -62,7 +62,7 @@ out=$(GOLEM_IDLE_MOST=3 "$script" 2>&1)
 is "a job that never ends: suspended at the limit all the same" "$(suspends)" 1
 
 # 6. every unit it names is waited for
-for u in waverunner-apply golem-postinstall-apply golem-autoupdate seam-update golem-first-boot; do
+for u in waverunner-apply golem-postinstall-apply golem-autoupdate seam-update golem-first-boot golem-store-check; do
   reset; echo activating > "$W/state/$u"
   "$script" > /dev/null 2>&1 & p=$!; sleep 1.5
   n=$(suspends); echo inactive > "$W/state/$u"; wait "$p"
@@ -79,6 +79,16 @@ GOLEM_IDLE_WAIT_MARK="$W/waits" "$script" > /dev/null 2>&1 & p=$!; sleep 1.5
 n=$(suspends); echo inactive > "$W/state/waverunner-apply"; echo inactive > "$W/state/golem-autoupdate"; wait "$p"
 is "…but its mark does not excuse another job: an install still is waited for" "$n $(suspends)" "0 1"
 rm -f "$W/waits"
+
+# 8. the store check on a spinning disk only WAITING for nobody to be at the
+#    computer (its mark) is not waited for; reading the store, it is (2026-12-13)
+reset; echo activating > "$W/state/golem-store-check"; : > "$W/checkwaits"
+out=$(GOLEM_IDLE_CHECK_MARK="$W/checkwaits" "$script" 2>&1)
+is "the store check waiting for an empty seat: the suspend is asked for at once" "$(suspends)" 1
+reset; echo activating > "$W/state/golem-store-check"; rm -f "$W/checkwaits"
+GOLEM_IDLE_CHECK_MARK="$W/checkwaits" "$script" > /dev/null 2>&1 & p=$!; sleep 1.5
+n=$(suspends); echo inactive > "$W/state/golem-store-check"; wait "$p"
+is "…reading the store, it is waited for" "$n $(suspends)" "0 1"
 
 rm -rf "$W"
 echo "== $pass passed, $fail failed"
