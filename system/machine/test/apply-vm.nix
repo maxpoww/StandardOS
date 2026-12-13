@@ -212,6 +212,25 @@ pkgs.testers.runNixOSTest {
         assert lines(f"{M}/modules.list") == ["development.docker", "gaming:chosen", "kids:chosen"], lines(f"{M}/modules.list")
         assert lines(f"{M}/apps.list") == ["htop"]
 
+    with subtest("a run waiting for another rebuild (the first boot's) says it is building, so the dock waits for it"):
+        # (2026-12-13, the ASUS: silent behind the first boot, it looked dead
+        # to the dock, which called the install failed after two minutes.)
+        machine.succeed("systemd-run --unit=holder ${pkgs.util-linux}/bin/flock /run/golem-rebuild.lock ${pkgs.coreutils}/bin/sleep 600")
+        machine.wait_until_succeeds("systemctl is-active --quiet holder", timeout=30)
+        calls = machine.succeed("wc -l < /var/lib/golem-test/calls").strip()
+        put("packages.list", "# waverunner declarative packages — one nixpkgs attr per line.\nhtop\nvlc\n")
+        machine.succeed("systemctl start --no-block waverunner-apply.service")
+        machine.wait_until_succeeds(f"jq -e '.phase == \"building\"' {L}/apply-status.json", timeout=30)
+        machine.succeed("sleep 3")
+        assert machine.succeed("systemctl show -p ActiveState --value waverunner-apply.service").strip() == "activating"
+        assert status()["phase"] == "building", status()
+        assert machine.succeed("wc -l < /var/lib/golem-test/calls").strip() == calls, "nothing built while the other rebuild holds the lock"
+        assert lines(f"{M}/apps.list") == ["htop"]
+        machine.succeed("systemctl stop holder")
+        machine.wait_until_succeeds(f"jq -e '.phase == \"done\"' {L}/apply-status.json", timeout=60)
+        assert status()["ok"] is True, status()
+        assert lines(f"{M}/apps.list") == ["htop", "vlc"]
+
     with subtest("the watch: either list changing starts the helper"):
         machine.succeed("systemctl start waverunner-apply.path")
         before = int(status()["finished"])

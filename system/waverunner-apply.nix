@@ -92,6 +92,18 @@ let
       # What the owner is told, in their language (root: their settings, named).
       say() { GOLEM_SETTINGS=${lib.escapeShellArg "${userHome}/.config/golem/settings.json"} golem-say "$@"; }
 
+      write_status() {
+        # $1 phase ("building"|"done")   $2 ok (true|false|null)   $3 error (json string or null)
+        printf '{"phase":"%s","ok":%s,"started":%s,"finished":%s,"error":%s}\n' \
+          "$1" "$2" "$started" "$(date +%s.%N)" "$3" > "$work/status"
+        put "$work/status" "$status" 2>/dev/null || true
+      }
+      # Said before it waits for the lock, as machine/apps.nix (2026-12-13):
+      # a run waiting silently behind another rebuild looked to the dock like
+      # nothing had picked the install up, and after two minutes it was
+      # called failed and taken off the list.
+      write_status "building" null null
+
       # The whole install under the rebuild lock: never read or write the
       # source while a nightly update has it in flux (golem-seal.nix,
       # base/autoupdate.nix; MacBook 2026-10-03).
@@ -100,13 +112,6 @@ let
       export GOLEM_REBUILD_LOCK_HELD=1
       ${config.standard.gitHeal or pkgs.coreutils}/bin/golem-git-heal "$flakedir" 2>/dev/null || true
 
-
-      write_status() {
-        # $1 phase ("building"|"done")   $2 ok (true|false|null)   $3 error (json string or null)
-        printf '{"phase":"%s","ok":%s,"started":%s,"finished":%s,"error":%s}\n' \
-          "$1" "$2" "$started" "$(date +%s.%N)" "$3" > "$work/status"
-        put "$work/status" "$status" 2>/dev/null || true
-      }
 
       # A CUT-OFF list is not "uninstall everything". The dock writes the list
       # in place (the path unit watches that inode), so a full disk truncated

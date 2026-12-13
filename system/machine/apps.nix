@@ -105,6 +105,17 @@ let
         put "$work/status" "$status" 2>/dev/null || true
       }
 
+      # SAID BEFORE IT WAITS (2026-12-13). The dock counts a run as alive only
+      # once it says "building"; one waiting silently for the lock behind the
+      # first boot's build (over an hour on a slow disk) looked like nothing
+      # had picked the install up, so after two minutes the dock called it
+      # failed and took the app off the list — and this run, let in when the
+      # first boot ended, built the list without it (the ASUS's Audacity, its
+      # first evening). Its start time stays from before the wait: the list
+      # is read after it, so the dock's "a run that started after my edit
+      # read my edit" still holds.
+      write_status "building" null null
+
       # One rebuild at a time, held from the read of the list to the file put
       # in place (the nightly update takes the same lock).
       exec 8>>/run/golem-rebuild.lock
