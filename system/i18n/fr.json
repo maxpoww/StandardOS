@@ -83,5 +83,6 @@
  "Finished setting up this computer": "Configuration de cet ordinateur terminée",
  "It starts at the next restart": "Au prochain redémarrage",
  "Downloaded the AI model {0}": "Modèle d'IA {0} téléchargé",
- "The AI model {0} did not match its fingerprint and was thrown away": "Le modèle d'IA {0} ne correspondait pas à son empreinte et a été supprimé"
+ "The AI model {0} did not match its fingerprint and was thrown away": "Le modèle d'IA {0} ne correspondait pas à son empreinte et a été supprimé",
+ "Screenshots": "Captures d’écran"
 }

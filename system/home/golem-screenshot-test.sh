@@ -83,6 +83,8 @@ run() {
   shift
   home=$scratch/home.$RANDOM$RANDOM
   mkdir -p "$home" "$scratch/rt"
+  # (A folder the machine already has, for the case that needs one.)
+  [ -z "${premade:-}" ] || mkdir -p "$home/$premade"
   : > "$log"
   rm -f "$scratch/clip"
   env -i PATH="$bin:$PATH" HOME="$home" XDG_RUNTIME_DIR="$scratch/rt" LANG=C \
@@ -152,11 +154,21 @@ run screen PICTURES="$scratch/es/Imágenes"
 [ -s "$scratch/es/Imágenes/Screenshots/$shot" ] || bad "localized: no file"
 rm -rf "$scratch/es"
 
-# 9. Spanish: the words, and the folder inside them.
+# 9. Spanish: the words, and the folder inside them — named in Spanish (Max,
+#    2026-12-13: the subfolders in each person's language).
 run screen LANG=es_BO.UTF-8
 said "  Captura guardada" || bad "spanish: $(cat "$log")"
-said "~/Pictures/Screenshots" || bad "spanish: the folder is not in the line"
+said "~/Pictures/Capturas de pantalla" || bad "spanish: the folder is not in the line, in Spanish"
+[ -s "$home/Pictures/Capturas de pantalla/$shot" ] || bad "spanish: no file in Capturas de pantalla"
 said "  default=Abrir" || bad "spanish: the click answer"
+
+# 9b. Spanish on a machine that already has the English folder: the pictures go
+#     on there (nothing is moved), and no second folder is made.
+premade=Pictures/Screenshots
+run screen LANG=es_BO.UTF-8
+premade=
+[ -s "$home/Pictures/Screenshots/$shot" ] || bad "spanish, old folder: not kept"
+[ ! -e "$home/Pictures/Capturas de pantalla" ] || bad "spanish, old folder: a second folder was made"
 
 # 10. Two shots in one second: both kept.
 run screen

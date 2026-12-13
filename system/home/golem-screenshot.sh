@@ -95,7 +95,17 @@ pictures=$(xdg-user-dir PICTURES 2>/dev/null) || pictures=
 if [ -z "$pictures" ] || [ "${pictures%/}" = "${HOME%/}" ]; then
   pictures=$HOME/Pictures
 fi
-dir=$pictures/Screenshots
+# The folder in the owner's language (Imágenes → Capturas de pantalla; Max,
+# 2026-12-13): that one when it is there; else the English one this machine
+# made before (its pictures stay where they are: nothing is moved); else a new
+# one in the owner's language. The dock's capture tool keeps the same rule
+# (waverunner record.rs `captures_dir`), so the two never split the pictures.
+own=$(say "Screenshots")
+if [ -d "$pictures/$own" ] || [ ! -d "$pictures/Screenshots" ]; then
+  dir=$pictures/$own
+else
+  dir=$pictures/Screenshots
+fi
 stamp=$(date ${GOLEM_SHOT_NOW:+-d "$GOLEM_SHOT_NOW"} '+%Y-%m-%d %H-%M-%S')
 file=
 if mkdir -p "$dir" 2>/dev/null; then
