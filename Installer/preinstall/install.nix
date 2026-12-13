@@ -1210,10 +1210,14 @@ pkgs.writeShellApplication {
         printf '  "keyboard": { "layout": "%s", "variant": "%s", "options": "%s" },\n' \
           "$(jq_str "$kb_layout")" "$(jq_str "$kb_variant")" "$(jq_str "$kb_options")"
         printf '  "language": "%s",\n' "$(jq_str "$locale")"
-        printf '  "time_zone": "%s"\n' "$(jq_str "$timezone")"
+        printf '  "time_zone": "%s",\n' "$(jq_str "$timezone")"
+        # The lock screen stands on Standard's picture until the owner picks
+        # another (Max, 2026-12-13; desktop/lock-picture.nix ships it).
+        printf '  "lock_background": "picture",\n'
+        printf '  "lock_picture": "/etc/golem/lock.jpg"\n'
         printf '}\n'
       } > "$live/settings.json" 2>/dev/null; then
-        check_ok "owner: language '$locale', time zone '$timezone' and keyboard '$kb_layout' seeded as live settings (in effect at first boot, no rebuild)"
+        check_ok "owner: language '$locale', time zone '$timezone', keyboard '$kb_layout' and the lock screen's picture seeded as live settings (in effect at first boot, no rebuild)"
       else
         check_warn "owner: could not seed the live settings — the first session is in English until the first rebuild"
       fi

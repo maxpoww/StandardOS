@@ -34,6 +34,7 @@
     ./whats-new.nix         # what each update changed, written by hand (Controls → Updates reads it)
     ./update-notice.nix     # "Golem has an update ready" after 2 days waiting for a restart
     ./crash-recovery.nix    # a crash loop → back to the previous version; never Hyprland's safe mode
+    ./lock-picture.nix      # the lock screen's picture of a new install (/etc/golem/lock.jpg)
     ../../modules           # THE MODULES (Gaming, Development, Music Production…): the dock's
                             #   Modules as options, and the system each installed program needs
                             #   (Steam's 32-bit graphics, rootless Docker, LocalSend's port…);
