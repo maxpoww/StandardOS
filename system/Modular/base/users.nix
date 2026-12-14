@@ -195,6 +195,21 @@
                 ln -sfn "$t" "$l" && chown -h "$o" "$l"
               done
         fi
+        # …and the desktop's own files that name the old home by full path:
+        # the lock screen's picture (the first restart's lock of every new
+        # install stood on a plain ground: its file still said /home/<old>/…,
+        # and that lock comes up before the dock writes it again — 2026-12-14),
+        # a wallpaper chosen before the restart. Text files only, in the
+        # desktop's two folders; links are the step above's.
+        if [ "$newhome" != "$home" ] && [ -d "$newhome" ]; then
+          for d in "$newhome/.config/golem" "$newhome/.local/state/golem"; do
+            [ -d "$d" ] || continue
+            grep -rlIZ -F -- "$home/" "$d" 2>/dev/null \
+              | while IFS= read -r -d "" f; do
+                  [ -L "$f" ] || edit "$f" -e "s|$home/|$newhome/|g"
+                done
+          done
+        fi
         record
         echo "golem-owner: the account '$old' is now '$new' (home $newhome)" >&2
       ) || true

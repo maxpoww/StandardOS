@@ -684,6 +684,14 @@
           pkgs = nixpkgs.legacyPackages.${system};
         };
 
+        # The owner's account taking its name at the first rebuilt system
+        # (base/users.nix): same uid, its home moved, and the desktop's files
+        # that named the old home following it (the first restart's lock
+        # screen stood without its picture, 2026-12-14).
+        owner-rename-vm = import ./system/Modular/base/owner-rename-vm-test.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+        };
+
         # Ask Golem's model, sealed (base/ai.nix), on a real computer: the
         # verified download, the owner's start and stop, the socket only the
         # owner opens, and what the running model can reach (a stand-in for
