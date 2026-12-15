@@ -366,5 +366,38 @@ is "S16: and the update works from there" "$rc $(cat /etc/nixos/standard/.golem-
 out=$(status 2>&1)
 is "S16: a second command finds nothing to move" "$(grep -c 'is /etc/nixos/standard now' <<< "$out")" 0
 
+# ── S17: status as the owner — the version needs no password ──────────────
+# (2026-12-15: the website says "the status command shows that code", and
+# status asked for the administrator's password first.) This test runs as
+# root: GOLEM_STATUS_OWNER=1 takes the owner's way. sudo is a stand-in that
+# writes down what it was asked and runs it, and needs no password only
+# while /run/stub-nopasswd is there. The running system is c1's; the folder
+# holds c10 (an update that starts at the next restart).
+mkdir -p /work/stub /run/current-system/sw/bin
+cat > /work/stub/sudo <<EOS
+#!$CMDS/bin/bash
+echo "sudo \$*" >> /work/stub/log
+if [ "\$1" = -n ]; then shift; [ -e /run/stub-nopasswd ] || exit 1; fi
+exec env -u GOLEM_STATUS_OWNER "\$@"
+EOS
+printf '#!%s\necho %s\n' "$CMDS/bin/bash" "$c1" > /run/current-system/sw/bin/nixos-version
+chmod +x /work/stub/sudo /run/current-system/sw/bin/nixos-version
+own() { : > /work/stub/log; PATH="/work/stub:$PATH" GOLEM_STATUS_OWNER=1 status < /dev/null 2>&1; }
+out=$(own); rc=$?
+has "S17: the version, with no password" "$out" "Standard ${c10:0:12} (branch stable), in /etc/nixos/standard"
+has "S17: what runs now, when the folder is ahead of it" "$out" "Running now: Standard ${c1:0:12}; ${c10:0:12} from the next start."
+has "S17: where the changes are, when sudo wants a password" "$out" "sudo status shows it"
+hasnt "S17: …and no changes without it" "$out" "edited-before-the-move.txt"
+is "S17: exit 0, sudo only asked whether it needs a password" "$rc $(cat /work/stub/log)" "0 sudo -n true"
+touch /run/stub-nopasswd
+out=$(own)
+has "S17: a sudo that needs no password: the changes too" "$out" "edited-before-the-move.txt"
+is "S17: …the version said once, the hold not at all" "$(grep -c "Standard ${c10:0:12}" <<< "$out") $(grep -c 'held until' <<< "$out")" "1 0"
+has "S17: …through status --changes" "$(cat /work/stub/log)" "status --changes"
+out=$(status 2>&1)
+has "S17: root: everything at once, the running system too" "$out" "Running now: Standard ${c1:0:12}"
+hasnt "S17: root: no word of a password" "$out" "root's to read"
+rm -rf /run/stub-nopasswd /run/current-system /work/stub
+
 echo "== $pass passed, $fail failed"
 [ "$fail" = 0 ]

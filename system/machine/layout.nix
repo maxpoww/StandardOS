@@ -135,21 +135,89 @@ let
     '';
   };
 
-  # `status`: what this machine changed in Standard's files.
+  # `status`: this machine's Standard — its version, and what was changed in
+  # its files.
+  #
+  # THE VERSION NEEDS NO PASSWORD (2026-12-15). The website's History page
+  # tells a person "on a computer, the status command shows that code", and
+  # status asked for the administrator's password before it said anything:
+  # the whole command ran as root. One part of it needs root, and only one:
+  # what was changed in Standard's files is a comparison with git's data,
+  # which is in /var/lib/golem — root's alone, for the secrets are there too.
+  # The version is written beside the files (.golem-rev, readable by
+  # everyone), the running system says its own, the branch is the system's
+  # setting and a hold is in /var/lib/golem-notices. So anyone gets those at
+  # once, and the password is asked only for the files, saying so first
+  # (`status --changes` is that part alone, run through sudo). Run as root,
+  # status says everything in one go, as it always did.
   status = pkgs.writeShellApplication {
     name = "status";
     runtimeInputs = [ config.standard.update.heldCommand pkgs.git pkgs.coreutils pkgs.gnused ];
     text = ''
-      if [ "$(id -u)" != 0 ]; then exec sudo "$0" "$@"; fi
       ${gitFn}
-      need_checkout status
-      if until=$(golem-update-held); then
-        echo "Updates are held until $(date -d "@$until" '+%A %-d %B, %H:%M') ('update hold off' ends it)."
+      only_changes=0
+      [ "''${1:-}" = --changes ] && only_changes=1
+      # What the running system was built from (system.configurationRevision).
+      running_rev() {
+        local r
+        r=$(/run/current-system/sw/bin/nixos-version --configuration-revision 2>/dev/null || true)
+        r=''${r%-dirty}
+        [[ "$r" =~ ^[0-9a-f]{40}$ ]] && printf '%s\n' "$r"
+        return 0
+      }
+      # After an update (it takes effect at the next start), the folder is
+      # ahead of what runs: both are said, in the update's own words.
+      say_running() {
+        local running; running=$(running_rev)
+        if [ -n "$1" ] && [ -n "$running" ] && [ "$running" != "$1" ]; then
+          echo "Running now: Standard ''${running:0:12}; ''${1:0:12} from the next start."
+        fi
+        return 0
+      }
+      say_held() {
+        if until=$(golem-update-held); then
+          echo "Updates are held until $(date -d "@$until" '+%A %-d %B, %H:%M') ('update hold off' ends it)."
+        fi
+        return 0
+      }
+
+      owner=0
+      [ "$(id -u)" = 0 ] || owner=1
+      # (GOLEM_STATUS_OWNER=1: the owner's way, for test/update.sh, which runs
+      # everything as root. Never for the part sudo runs, nor without a
+      # folder: then no sudo is asked for everything.)
+      if [ "''${GOLEM_STATUS_OWNER:-}" = 1 ] && [ "$only_changes" = 0 ] && [ -f "$co/flake.nix" ]; then owner=1; fi
+
+      if [ "$owner" = 1 ]; then
+        # (A folder still under its old name is root's to move first: the
+        # whole of status runs as root then, as before.)
+        if [ "$only_changes" = 1 ] || [ ! -f "$co/flake.nix" ]; then exec sudo "$0" "$@"; fi
+        said=$(said_rev)
+        shown=''${said:-$(running_rev)}
+        echo "Standard ''${shown:0:12}''${shown:+ }(branch $branch), in $co"
+        say_running "$shown"
+        say_held
+        # (A sudo that needs no password now — just typed, or the machine's
+        # own rule — asks nothing.)
+        if sudo -n true 2>/dev/null; then exec sudo -n "$0" --changes; fi
+        if [ -t 0 ] && [ -t 2 ]; then
+          echo "What was changed here in Standard's files is root's to read: the administrator's password shows it."
+          exec sudo "$0" --changes
+        fi
+        # No one to type a password (a script, a pipe).
+        echo "What was changed here in Standard's files is root's to read: sudo status shows it."
+        exit 0
       fi
+
+      need_checkout status
       base=$(base_rev)
       if [ -z "$base" ] || ! g rev-parse -q --verify HEAD >/dev/null 2>&1; then
         said=$(said_rev)
-        echo "Standard ''${said:0:12}''${said:+ }(branch $branch), in $co"
+        if [ "$only_changes" = 0 ]; then
+          echo "Standard ''${said:0:12}''${said:+ }(branch $branch), in $co"
+          say_running "$said"
+          say_held
+        fi
         if g rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null 2>&1; then
           echo "$branch does not know this version (a medium cut from work that was not published): nothing to compare the files with. An update takes the branch's version and sets aside what differs."
         else
@@ -157,7 +225,11 @@ let
         fi
         exit 0
       fi
-      echo "Standard ''${base:0:12} (branch $branch), in $co"
+      if [ "$only_changes" = 0 ]; then
+        echo "Standard ''${base:0:12} (branch $branch), in $co"
+        say_running "$base"
+        say_held
+      fi
       changed=$(g diff --name-status "$base" -- . ':!.golem-rev' || true)
       new=$(g ls-files --others --exclude-standard || true)
       if [ -z "$changed" ] && [ -z "$new" ]; then
