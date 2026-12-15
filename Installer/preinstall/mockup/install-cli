@@ -529,6 +529,15 @@ S[en:dv_kdef]='kernel default'
 S[en:dl_lid]='lid'
 S[en:dl_sched]='scheduler'
 S[en:dl_scale]='scale'
+# The hardware rows' labels (hardware_reveal). They were English words in
+# every language until 2026-12-15 ("Fingerprint", "Touchpad", "Touchscreen"
+# on a Spanish screen). GPU, Ethernet and Bluetooth are the same word in all
+# six; Wi-Fi too, but in German (WLAN, the shell's word).
+S[en:hw_wifi]='Wi-Fi'
+S[en:hw_audio]='audio'
+S[en:hw_fp]='fingerprint'
+S[en:hw_touchpad]='touchpad'
+S[en:hw_touchscreen]='touchscreen'
 
 S[es:l_name]='nombre'
 S[es:l_host]='dispositivo'
@@ -607,6 +616,10 @@ S[es:dv_kdef]='predeterminado del núcleo'
 S[es:dl_lid]='tapa'
 S[es:dl_sched]='planificador'
 S[es:dl_scale]='escala'
+S[es:hw_audio]='audio'
+S[es:hw_fp]='huella digital'
+S[es:hw_touchpad]='panel táctil'
+S[es:hw_touchscreen]='pantalla táctil'
 
 # Latin America's own words (es-419 → es for everything else; see the
 # table's head). "..." and not "…": the console's font draws "…" as one dot.
@@ -691,6 +704,10 @@ S[fr:dv_kdef]='défaut du noyau'
 S[fr:dl_lid]='capot'
 S[fr:dl_sched]='ordonnanceur'
 S[fr:dl_scale]='échelle'
+S[fr:hw_audio]='audio'
+S[fr:hw_fp]='empreinte digitale'
+S[fr:hw_touchpad]='pavé tactile'
+S[fr:hw_touchscreen]='écran tactile'
 
 S[de:l_name]='Name'
 S[de:l_host]='Gerät'
@@ -769,6 +786,11 @@ S[de:dv_kdef]='Kernel-Standard'
 S[de:dl_lid]='Deckel'
 S[de:dl_sched]='Scheduler'
 S[de:dl_scale]='Skalierung'
+S[de:hw_wifi]='WLAN'
+S[de:hw_audio]='Audio'
+S[de:hw_fp]='Fingerabdruck'
+S[de:hw_touchpad]='Touchpad'
+S[de:hw_touchscreen]='Touchscreen'
 
 S[it:l_name]='nome'
 S[it:l_host]='dispositivo'
@@ -847,6 +869,10 @@ S[it:dv_kdef]='predefinito del kernel'
 S[it:dl_lid]='coperchio'
 S[it:dl_sched]='scheduler'
 S[it:dl_scale]='scala'
+S[it:hw_audio]='audio'
+S[it:hw_fp]='impronta digitale'
+S[it:hw_touchpad]='touchpad'
+S[it:hw_touchscreen]='schermo tattile'
 
 S[pt:l_name]='nome'
 S[pt:l_host]='dispositivo'
@@ -925,6 +951,13 @@ S[pt:dv_kdef]='padrão do kernel'
 S[pt:dl_lid]='tampa'
 S[pt:dl_sched]='escalonador'
 S[pt:dl_scale]='escala'
+S[pt:hw_audio]='áudio'
+S[pt:hw_fp]='impressão digital'
+S[pt:hw_touchpad]='touchpad'
+S[pt:hw_touchscreen]='ecrã tátil'
+
+# Brazil's own words (pt-BR → pt for everything else; see the table's head).
+S[pt-BR:hw_touchscreen]='tela tátil'
 
 t() {
   local k=$1 v
@@ -1071,7 +1104,33 @@ screen() {
   printf '\n'
 }
 
+# THE LABEL COLUMN IS AS WIDE AS THE LANGUAGE NEEDS (2026-12-15). It was a
+# fixed 13: English's widest label ("fingerprint", "touchscreen") and two
+# spaces. A longer label ran straight into its value with no space at all —
+# German's encryption row read "VerschlüsselungGESPERRT" — and the hardware
+# rows, once in the person's language, are longer still ("Pantalla táctil",
+# "Empreinte digitale"). So: the widest label the stack and the summary can
+# show in the chosen language, every one of them whether this machine shows
+# it or not, and the same two spaces; never narrower than English's 13, so
+# English looks as it always did. It is settled with the language (set_ui),
+# so every screen after step 1 lines its values up on the same column. (GPU,
+# Ethernet, Bluetooth and the census's own zram/swap/thermald are shorter
+# than English's widest, in every language.)
 LABELW=13
+LABEL_KEYS=(l_language l_timezone l_keyboard l_disk l_luks l_host l_name
+            dl_lid dl_sched dl_scale
+            hw_wifi hw_audio hw_fp hw_touchpad hw_touchscreen)
+label_width() {
+  local k w widest=11
+  for k in "${LABEL_KEYS[@]}"; do
+    w=$(dwidth "$(t "$k")")
+    (( w > widest )) && widest=$w
+  done
+  LABELW=$(( widest + 2 ))
+}
+# Everything after step 1 speaks the language chosen there; this is where it
+# is chosen.
+set_ui() { UI=$1; label_width; }
 
 # Labels are Capitalised HERE, once, rather than in sixty strings across six
 # languages — ${1^} lifts the first letter, so "language"→"Language",
@@ -1429,7 +1488,7 @@ step_language() {
     while ! pick; do QUERY=''; lang_view "$LANG_ROW"; done
     LANG_ROW=${LANG_VIEW[$PICKED]}
     show_cursor
-    UI=${CODE[$LANG_ROW]}
+    set_ui "${CODE[$LANG_ROW]}"
     settle "$(t l_language)" "${DISPLAY[$LANG_ROW]}" "${LOCALE[$LANG_ROW]}"
     return 0
   fi
@@ -1478,7 +1537,7 @@ step_language() {
   PICK_TITLE_HOT=no
   show_cursor
   LANG_DONE=yes
-  UI=${CODE[$LANG_ROW]}          # everything after this line speaks it
+  set_ui "${CODE[$LANG_ROW]}"    # everything after this line speaks it
   settle "$(t l_language)" "${DISPLAY[$LANG_ROW]}" "${LOCALE[$LANG_ROW]}"
 }
 
@@ -3161,12 +3220,14 @@ hardware_reveal() {
   if [ "$FAKE_CENSUS" = yes ]; then
     hw_row GPU         "Intel Iris Xe Graphics · i915 — $(t gpu_scr)"
     hw_row "GPU 2"     "NVIDIA GeForce RTX 4050 Max-Q · nvidia — $(t gpu_use)"
-    hw_row Wi-Fi       "Intel AX211 · iwlwifi"
-    hw_row Ethernet    "Realtek RTL8111 · r8169"
-    hw_row audio       "Realtek ALC287 · snd_hda_intel"
-    hw_row Bluetooth   "Intel AX211 · btintel"
-    hw_row fingerprint "Goodix Fingerprint Reader"
-    hw_row touchpad    "ELAN · i2c-hid"
+    hw_row "$(t hw_wifi)"     "Intel AX211 · iwlwifi"
+    hw_row Ethernet           "Realtek RTL8111 · r8169"
+    hw_row "$(t hw_audio)"    "Realtek ALC287 · snd_hda_intel"
+    hw_row Bluetooth          "Intel AX211 · btintel"
+    hw_row "$(t hw_fp)"       "Goodix Fingerprint Reader"
+    hw_row "$(t hw_touchpad)" "ELAN · i2c-hid"
+    # (A touchscreen too, so the demo shows every label the column must fit.)
+    hw_row "$(t hw_touchscreen)" "ELAN Touchscreen · hid-multitouch"
     return 0
   fi
 
@@ -3178,15 +3239,15 @@ hardware_reveal() {
   # both its Intel iGPU and its AMD/nvidia dGPU, matching what is on the
   # case — primary first, each with its tested verdict (#17).
   reveal_gpus "$pci"
-  hw_row Wi-Fi     "$(hw_wifi "$pci")"
+  hw_row "$(t hw_wifi)" "$(hw_wifi "$pci")"
   # Ethernet too, or a wired-only machine shows NO networking at all — the
   # Comodore has only a Marvell NIC and its whole network row was blank
   # (2026-09-06). "Network controller" is the PCI class for wireless; wired
   # is "Ethernet controller", a separate class.
   hw_row Ethernet  "$(hw_pci "$pci" 'Ethernet controller')"
-  hw_row audio     "$(audio_row "$pci")"
+  hw_row "$(t hw_audio)" "$(audio_row "$pci")"
   hw_row Bluetooth "$(hw_bt)"
-  hw_row fingerprint "$(hw_input_fp)"
+  hw_row "$(t hw_fp)" "$(hw_input_fp)"
   # Touchpads are named by vendor, not by the word "touchpad": ALPS ships
   # "GlidePoint", so the old 'ouchpad|rackpad' pattern missed the Comodore's
   # pad entirely (2026-09-06). Match the common vendor names too. (A
@@ -3198,8 +3259,8 @@ hardware_reveal() {
   local tp
   tp=$(hw_input '[Tt]ouch[Pp]ad|[Tt]rackpad|GlidePoint')
   [ -n "$tp" ] || tp=$(hw_input 'Synaptics|ALPS|Elan|Cypress')
-  hw_row touchpad    "$tp"
-  hw_row touchscreen "$(hw_input 'ouchscreen|ouch *[Ss]creen')"
+  hw_row "$(t hw_touchpad)"    "$tp"
+  hw_row "$(t hw_touchscreen)" "$(hw_input 'ouchscreen|ouch *[Ss]creen')"
 }
 
 # One device's "name · driver" from an lspci -k dump, FIRST match of $2.
@@ -4074,7 +4135,7 @@ for (( i = 0; i < NROWS; i++ )); do DISPLAY+=("$(name_of "$i")"); done
 
 LANG_ROW=$(index_of_code "${PRESET:-en}")
 take_language() {                # --lang: settle step 1 without asking
-  UI=${CODE[$LANG_ROW]}
+  set_ui "${CODE[$LANG_ROW]}"
   settle "$(t l_language)" "${DISPLAY[$LANG_ROW]}" "${LOCALE[$LANG_ROW]}"
 }
 
