@@ -25,8 +25,8 @@ Most daily switches do not need Controls at all. The gear's box has:
 
 | Setting | What you choose |
 |---|---|
-| **Colours** | The palette the whole desktop wears (*Dynamic* takes colours from your wallpaper; more than a hundred palettes; or make your own with **+**). Separately for the shell, the apps, the icons and the web: the lighting from dark to light, following the sun or not, saturation and transparency. Some apps need to be reopened to change colour. |
-| **Wallpaper** | A picture from your **Pictures → Wallpapers** folder (videos work too), or **Follows your colours**: a wallpaper made from your palette. Until you choose one, the desktop wears a picture of its own colours. |
+| **Colours** | The palette your apps, websites and wallpaper wear (*Dynamic* takes colours from your wallpaper; more than a hundred palettes; or make your own with **+**). The shell — the top bar and its pills, the bell, the boxes, the lock screen — keeps its own colours, whatever the palette. Separately for the shell, the apps, the icons and the web: the lighting from dark to light, following the sun or not, saturation and transparency. Some apps need to be reopened to change colour. |
+| **Wallpaper** | A picture from your **Pictures → Wallpapers** folder (videos work too), or **Follows your colours**: a wallpaper made from your palette. Until you choose one, the background is a picture of your palette's colours. |
 | **Rounded corners** | Round or square corners, for everything or part by part: windows, menus, the dock, icons, the bar, Files. |
 | **Tiles** | The space between windows; which windows get a title bar; buttons left or right; coloured or grey buttons; **Dim windows out of focus** (off as it comes). |
 | **Launcher** | Where the dock goes (left, bottom, right), whether it stays away until called, animated icons, how apps are arranged, recent files. |
