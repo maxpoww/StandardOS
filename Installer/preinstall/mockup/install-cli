@@ -300,6 +300,14 @@ name_of() {
 #
 # A regional code falls back to its base before it falls back to English,
 # so pt-BR gets the Portuguese line and es-419 the Spanish one.
+#
+# THE BASES ARE THE LIST'S OWN ROWS: `es` is Español, Spain's (es_ES), and
+# `pt` is Português, Portugal's (pt_PT); es-419 (Latin America, es_MX) and
+# pt-BR carry only the lines their side says differently, below each base's
+# table. So a word of one side alone never goes in a base: Spain says "este
+# computador" and Latin America "esta computadora" (Max, 2026-11-11 — the
+# shell and golem-say's es_ES.json say the same), and until 2026-12-15 the
+# base said "computadora" to Spain too.
 UI=en
 declare -A S
 S[en:l_language]='language'
@@ -535,8 +543,8 @@ S[es:p_host]='Otros dispositivos de tu red verán este nombre.'
 S[es:key_back]='ESC volver'
 S[es:key_cancel]='F1 cancelar'
 S[es:t_go]='¿Instalar?'
-S[es:t_going]='Instalando en esta computadora...'
-S[es:t_done]='Instalado en esta computadora'
+S[es:t_going]='Instalando en este computador...'
+S[es:t_done]='Instalado en este computador'
 S[es:drv_line]='%h de %t (%p%) controladores se instalarán.'
 S[es:drv_ing]='Identificando controladores...'
 S[es:drv_none]='Controladores listos'
@@ -562,7 +570,7 @@ S[es:adv_luks]='Cifrado del disco completo'
 S[es:adv_back]='Volver'
 S[es:adv_luks_bios]='necesita una máquina UEFI; esta arranca con BIOS'
 S[es:adv_luks_rec]='recomendado'
-S[es:luks_why]='recomendado: si pierdes o te roban esta computadora, nadie puede leer tus archivos'
+S[es:luks_why]='recomendado: si pierdes o te roban este computador, nadie puede leer tus archivos'
 S[es:t_luks]='Cifrar este disco'
 S[es:luks_yes]='Sí — se pedirá una contraseña en cada arranque'
 S[es:luks_no]='No'
@@ -599,6 +607,12 @@ S[es:dv_kdef]='predeterminado del núcleo'
 S[es:dl_lid]='tapa'
 S[es:dl_sched]='planificador'
 S[es:dl_scale]='escala'
+
+# Latin America's own words (es-419 → es for everything else; see the
+# table's head). "..." and not "…": the console's font draws "…" as one dot.
+S[es-419:t_going]='Instalando en esta computadora...'
+S[es-419:t_done]='Instalado en esta computadora'
+S[es-419:luks_why]='recomendado: si pierdes o te roban esta computadora, nadie puede leer tus archivos'
 
 S[fr:l_name]='nom'
 S[fr:l_host]='appareil'
