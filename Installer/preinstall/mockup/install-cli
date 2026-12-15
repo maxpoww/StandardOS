@@ -49,7 +49,8 @@
 #                                        whole flow, nothing written, a
 #                                        bundle left for the dev box (wins
 #                                        over GOLEM_LAB — see step_go)
-#   ./install-cli --ascii            Latin names only (see THE SHAPING NOTE)
+#   ./install-cli --ascii            the bare console's names: Latin where its
+#                                    font lacks a letter (THE SHAPING NOTE)
 #
 #   dump modes, for looking at one state without a TTY:
 #   ./install-cli --dump invite   --rot 4
@@ -280,8 +281,33 @@ f_locale()  { printf '%s' "${LOCALE[$1]}"; }
 # terminal. Left as is deliberately: the bare console, which is the only
 # place a stranger meets this, shows those rows in Latin anyway, so a full
 # Unicode width table would be code carried for a case that cannot occur.
+#
+# PER ROW, NOT PER SCREEN (2026-12-15). The medium sets no console font, so
+# fbcon draws with the kernel's own (VGA 8x16, or Terminus 16x32 on a big
+# screen): the 256 glyphs of code page 437 — ASCII and the Latin letters
+# below. An endonym made only of those is drawn exactly as its speakers write
+# it, so it is shown as written: Español (Latinoamérica), Français, Português,
+# Català, Türkçe, Norsk bokmål. The Latin column leads only where a letter is
+# missing (Íslenska, Čeština, Română, every non-Latin script). Until then the
+# whole console got Latin names: the summary's language row said "Espanol"
+# over a keyboard row that said "Español (Latinoamérica)".
+CP437_LETTERS='ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜáíóúñÑß'
+console_draws() {                # $1 text: every character in the console's font
+  local s=$1 i c cp
+  for (( i = 0; i < ${#s}; i++ )); do
+    c=${s:i:1}
+    printf -v cp '%d' "'$c" 2>/dev/null || return 1
+    (( cp < 128 )) && continue
+    [[ $CP437_LETTERS == *"$c"* ]] || return 1
+  done
+  return 0
+}
 name_of() {
-  if [ "$ASCII" = yes ]; then f_latin "$1"; else f_endonym "$1"; fi
+  if [ "$ASCII" = yes ] && ! console_draws "$(f_endonym "$1")"; then
+    f_latin "$1"
+  else
+    f_endonym "$1"
+  fi
 }
 
 # ══ WHAT THE INSTALLER SAYS ══════════════════════════════════════════════
