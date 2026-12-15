@@ -84,5 +84,6 @@
  "It starts at the next restart": "Começa no próximo reinício",
  "Downloaded the AI model {0}": "Modelo de IA {0} transferido",
  "The AI model {0} did not match its fingerprint and was thrown away": "O modelo de IA {0} não correspondia à sua impressão digital e foi descartado",
- "Screenshots": "Capturas de ecrã"
+ "Screenshots": "Capturas de ecrã",
+ "Screenshot": "Captura de ecrã"
 }

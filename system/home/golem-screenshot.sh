@@ -5,8 +5,10 @@
 #   screenshot window    the window the keyboard is in
 #
 # Every shot does the same three things: a PNG in the Pictures folder's
-# Screenshots ("Screenshot 2026-11-16 14-03-21.png"), the same picture on the
-# clipboard, and a notification that shows it (a click on it opens the file).
+# Screenshots ("Screenshot 2026-11-16 14-03-21.png"; both words in the
+# owner's language: "Capturas de pantalla/Captura de pantalla 2026-11-16
+# 14-03-21.png"), the same picture on the clipboard, and a notification that
+# shows it (a click on it opens the file).
 # The clipboard never waits for the file: a full disk or a read-only home
 # still gives a shot that pastes, and the notification says the file is not
 # there.
@@ -107,6 +109,13 @@ else
   dir=$pictures/Screenshots
 fi
 stamp=$(date ${GOLEM_SHOT_NOW:+-d "$GOLEM_SHOT_NOW"} '+%Y-%m-%d %H-%M-%S')
+# The file's name in the owner's language too (2026-12-13: the folder was
+# "Capturas de pantalla" and the file in it still "Screenshot 2026-12-13
+# 17-56-26.png"), whichever folder it goes in; the dock's capture tool
+# names its pictures with the same words. (A word that could not be a
+# file's name is never used: then the English.)
+name=$(say "Screenshot")
+case $name in '' | */* | .*) name=Screenshot ;; esac
 file=
 if mkdir -p "$dir" 2>/dev/null; then
   # Two shots inside one second: the second is "… (2).png". The file arrives
@@ -114,9 +123,9 @@ if mkdir -p "$dir" 2>/dev/null; then
   n=1
   while [ "$n" -le 50 ]; do
     if [ "$n" -eq 1 ]; then
-      try="$dir/Screenshot $stamp.png"
+      try="$dir/$name $stamp.png"
     else
-      try="$dir/Screenshot $stamp ($n).png"
+      try="$dir/$name $stamp ($n).png"
     fi
     if [ ! -e "$try" ] && cp -- "$tmp" "$try.part" 2>/dev/null \
       && mv -n -- "$try.part" "$try" 2>/dev/null && [ ! -e "$try.part" ]; then

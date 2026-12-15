@@ -155,20 +155,41 @@ run screen PICTURES="$scratch/es/Imágenes"
 rm -rf "$scratch/es"
 
 # 9. Spanish: the words, and the folder inside them — named in Spanish (Max,
-#    2026-12-13: the subfolders in each person's language).
+#    2026-12-13: the subfolders in each person's language), and the file too.
+shot_es=$'Captura de pantalla 2026-11-16 14-03-21.png'
 run screen LANG=es_BO.UTF-8
 said "  Captura guardada" || bad "spanish: $(cat "$log")"
 said "~/Pictures/Capturas de pantalla" || bad "spanish: the folder is not in the line, in Spanish"
-[ -s "$home/Pictures/Capturas de pantalla/$shot" ] || bad "spanish: no file in Capturas de pantalla"
+[ -s "$home/Pictures/Capturas de pantalla/$shot_es" ] || bad "spanish: no '$shot_es' in Capturas de pantalla: $(ls "$home/Pictures"/* 2>&1)"
+said "  string:image-path:$home/Pictures/Capturas de pantalla/$shot_es" || bad "spanish: the notification shows another file"
 said "  default=Abrir" || bad "spanish: the click answer"
 
 # 9b. Spanish on a machine that already has the English folder: the pictures go
-#     on there (nothing is moved), and no second folder is made.
+#     on there (nothing is moved), and no second folder is made. The file is
+#     named in Spanish all the same.
 premade=Pictures/Screenshots
 run screen LANG=es_BO.UTF-8
 premade=
-[ -s "$home/Pictures/Screenshots/$shot" ] || bad "spanish, old folder: not kept"
+[ -s "$home/Pictures/Screenshots/$shot_es" ] || bad "spanish, old folder: not kept: $(ls "$home/Pictures"/* 2>&1)"
 [ ! -e "$home/Pictures/Capturas de pantalla" ] || bad "spanish, old folder: a second folder was made"
+
+# 9c. Each language's own words for the folder and the file (the dock's capture
+#     tool names its pictures with the same ones).
+while IFS='|' read -r lang folder name; do
+  run screen LANG="$lang"
+  f="$home/Pictures/$folder/$name 2026-11-16 14-03-21.png"
+  [ -s "$f" ] || bad "$lang: no '$folder/$name …': $(cd "$home/Pictures" 2>/dev/null && find . -type f)"
+done <<'EOF'
+es_ES.UTF-8|Capturas de pantalla|Captura de pantalla
+es_MX.UTF-8|Capturas de pantalla|Captura de pantalla
+fr_FR.UTF-8|Captures d’écran|Capture d’écran
+de_DE.UTF-8|Bildschirmfotos|Bildschirmfoto
+it_IT.UTF-8|Schermate|Schermata
+pt_BR.UTF-8|Capturas de tela|Captura de tela
+pt_PT.UTF-8|Capturas de ecrã|Captura de ecrã
+en_US.UTF-8|Screenshots|Screenshot
+ja_JP.UTF-8|Screenshots|Screenshot
+EOF
 
 # 10. Two shots in one second: both kept.
 run screen
@@ -177,6 +198,14 @@ env -i PATH="$bin:$PATH" HOME="$home" XDG_RUNTIME_DIR="$scratch/rt" LANG=C LOG="
 sleep 0.3
 [ -s "$home/Pictures/Screenshots/Screenshot 2026-11-16 14-03-21 (2).png" ] || bad "same second: the second shot is missing"
 [ "$(ls "$home/Pictures/Screenshots" | wc -l)" -eq 2 ] || bad "same second: $(ls "$home/Pictures/Screenshots")"
+
+# 10b. …and in Spanish, the second one by its Spanish name.
+run screen LANG=es_BO.UTF-8
+env -i PATH="$bin:$PATH" HOME="$home" XDG_RUNTIME_DIR="$scratch/rt" LANG=es_BO.UTF-8 LOG="$log" CLIP="$scratch/clip" \
+  GOLEM_SHOT_NOW="2026-11-16 14:03:21" bash -euo pipefail "$here/golem-screenshot.sh" screen
+sleep 0.3
+[ -s "$home/Pictures/Capturas de pantalla/Captura de pantalla 2026-11-16 14-03-21 (2).png" ] \
+  || bad "same second, spanish: $(ls "$home/Pictures/Capturas de pantalla")"
 
 # 11. The folder cannot be written: the clipboard still has it, and it says so.
 if [ "$(id -u)" -ne 0 ]; then
