@@ -10,6 +10,7 @@
     ./base/options.nix
     ./base/core.nix
     ./base/network.nix
+    ./base/clock.nix        # calendar jobs wait for the network's time (a dead clock battery), never forever
     ./base/ssh.nix
     ./base/nix.nix
     # The security floor (brute-force defence, sane sudo, kernel/net sysctl
