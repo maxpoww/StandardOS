@@ -22,7 +22,22 @@
 # hosts/target is the machine's own layer in ANY state: the installer
 # rewrites apps.nix.last-good after each install without re-staging it, so
 # after an adopt it reads "AM" (ASUS, 2026-10-02) — not an owner edit.
+#
+# THE OLD LAYOUT ONLY. Every install from the 26.12 USB keeps Standard in
+# /etc/nixos/standard (root's checkout, its git data in
+# /var/lib/golem/golem.git) and has no /home/*/Golem, no seal and no
+# golem-bless: this script has nothing to pull there (2026-12-13, the ASUS and
+# the MacBook Air). tools/deploy/lab-deploy.sh, run from the dev box, is the
+# deploy of that layout.
 set -eu
+if [ -d /etc/nixos/standard ]; then
+  echo "lab-pull: this machine keeps Standard in /etc/nixos/standard, not in /home/<owner>/Golem: lab-pull is for the old layout only. From the dev box: tools/deploy/lab-deploy.sh root@<this machine>" >&2
+  exit 1
+fi
+if ! ls -d /home/*/Golem >/dev/null 2>&1; then
+  echo "lab-pull: no /home/<owner>/Golem here — not a machine of the old layout; nothing was changed" >&2
+  exit 1
+fi
 attr="${GOLEM_ATTR:-golem-desktop}"
 owner=$(stat -c %U /home/*/Golem 2>/dev/null | head -1)
 dir=$(ls -d /home/*/Golem | head -1)
