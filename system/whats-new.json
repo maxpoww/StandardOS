@@ -1,5 +1,62 @@
 [
   {
+    "id": "2026-12-16-boot",
+    "en": "Starting up shows the menu once, then the bar, then the lock screen",
+    "es": "Al encender, el menú aparece una sola vez, luego la barra y el bloqueo",
+    "pt": "Ao ligar, o menu aparece uma só vez, depois a barra e o bloqueio",
+    "fr": "Au démarrage, le menu n'apparaît qu'une fois, puis la barre et le verrou",
+    "de": "Beim Start erscheint das Menü nur einmal, dann Balken und Sperre",
+    "it": "All'avvio il menu appare una volta sola, poi la barra e il blocco"
+  },
+  {
+    "id": "2026-12-16-install-names",
+    "en": "Installing apps: search them by their own name in your language",
+    "es": "Instalar apps: búscalas por su propio nombre en tu idioma",
+    "pt": "Instalar apps: procure-as pelo próprio nome no seu idioma",
+    "fr": "Installer des applis : cherchez-les par leur nom dans votre langue",
+    "de": "Apps installieren: finde sie mit ihrem Namen in deiner Sprache",
+    "it": "Installare app: cercale con il loro nome nella tua lingua"
+  },
+  {
+    "id": "2026-12-16-open-with",
+    "en": "Open with: the default app comes first, in every language",
+    "es": "Abrir con: primero la app predeterminada, en cualquier idioma",
+    "pt": "Abrir com: primeiro o app padrão, em qualquer idioma",
+    "pt_PT": "Abrir com: primeiro a app predefinida, em qualquer idioma",
+    "fr": "Ouvrir avec : l'appli par défaut d'abord, dans toutes les langues",
+    "de": "Öffnen mit: zuerst die Standard-App, in jeder Sprache",
+    "it": "Apri con: prima l'app predefinita, in ogni lingua"
+  },
+  {
+    "id": "2026-12-16-sleep-timer",
+    "en": "The sleep timer never turns the computer off unannounced after a sleep",
+    "es": "El temporizador nunca apaga sin aviso después de una suspensión",
+    "pt": "O temporizador nunca desliga sem aviso depois de uma suspensão",
+    "fr": "La minuterie n'éteint jamais sans prévenir après une mise en veille",
+    "de": "Der Timer schaltet nach dem Ruhezustand nie unangekündigt aus",
+    "it": "Il timer non spegne mai senza avviso dopo una sospensione"
+  },
+  {
+    "id": "2026-12-16-updates-wait",
+    "en": "With an update waiting, new apps arrive with it at the next restart",
+    "es": "Con una actualización en espera, las apps nuevas llegan al reiniciar",
+    "pt": "Com uma atualização à espera, os apps novos chegam ao reiniciar",
+    "pt_PT": "Com uma atualização à espera, as apps novas chegam ao reiniciar",
+    "fr": "Mise à jour en attente : les nouvelles applis viennent au redémarrage",
+    "de": "Wartet ein Update, kommen neue Apps damit beim nächsten Neustart",
+    "it": "Con un aggiornamento in attesa, le app nuove arrivano al riavvio"
+  },
+  {
+    "id": "2026-12-16-wifi-symbol",
+    "en": "The Wi-Fi symbol keeps its size after unlocking the screen",
+    "es": "El símbolo del Wi-Fi mantiene su tamaño al desbloquear la pantalla",
+    "pt": "O símbolo do Wi-Fi mantém o tamanho ao desbloquear a tela",
+    "pt_PT": "O símbolo do Wi-Fi mantém o tamanho ao desbloquear o ecrã",
+    "fr": "Le symbole Wi-Fi garde sa taille après le déverrouillage",
+    "de": "Das WLAN-Symbol behält nach dem Entsperren seine Größe",
+    "it": "Il simbolo del Wi-Fi mantiene la sua dimensione dopo lo sblocco"
+  },
+  {
     "id": "2026-12-09-filters",
     "en": "New Filters page: a screen like paper, or in black and white",
     "es": "Nueva página Filtros: una pantalla como papel, o en blanco y negro",
