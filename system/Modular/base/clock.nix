@@ -33,6 +33,27 @@
 # no timesyncd: they never wait. A Standard installed in a VM has timesyncd,
 # and waits like any computer.)
 #
+# THE COMPUTER'S OWN CLOCK IS READ EARLY, ONCE (rtc_cmos in the initrd).
+#
+# WHY (measured on the ASUS, 2026-12-16, its clock battery dead and its clock
+# set to the year 2000 for the test): the kernel takes the date from the
+# computer's clock as it starts; systemd then raises it to the last date
+# timesyncd saved (12 s into the start: 2026-12-16, right to the minute). But
+# NixOS's kernel has the clock's driver as a module (RTC_DRV_CMOS=m) with
+# "set the system's date from it when it appears" on (RTC_HCTOSYS=y), and
+# with a systemd initrd nothing loads it early: udev loaded it 15-17 s into
+# the start, in the real system, and the kernel then put the date BACK to the
+# computer's clock — the year 2000, after timesyncd had repaired it. With a
+# network the right date arrived ten seconds later; without one the computer
+# stayed in 2000 until it had one (the ASUS's first install, 2026-12-15: three
+# and a half hours in August 2000), its saved date never used, every file it
+# wrote dated 2000, and no certificate valid yet when a network did come.
+#
+# Loaded in the initrd, the driver sets the date before timesyncd starts, and
+# timesyncd's repair is the last word until the network's time: the date is
+# never older than the last one saved. (A computer without such a clock:
+# systemd-modules-load takes "no such device" as a note, not a failure.)
+#
 # NOT THE OWNER'S TIMERS. The home's daily clean-up (desktop/disk-care.nix)
 # runs in the owner's own systemd, which cannot wait for a system target; and
 # there a timer ordered after anything slow would hold the whole session (its
@@ -43,6 +64,8 @@ let
   wait = "${config.systemd.package}/lib/systemd/systemd-time-wait-sync";
 in
 lib.mkIf config.services.timesyncd.enable {
+  boot.initrd.kernelModules = lib.optional pkgs.stdenv.hostPlatform.isx86 "rtc_cmos";
+
   systemd.additionalUpstreamSystemUnits = [ "systemd-time-wait-sync.service" ];
   systemd.services.systemd-time-wait-sync = {
     wantedBy = [ "sysinit.target" ];
