@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-16-no-bluetooth", "en": "Without Bluetooth, the dock keeps working however many hours go by", "es": "Sin Bluetooth, el dock sigue funcionando por más horas que pasen", "pt": "Sem Bluetooth, o dock continua funcionando por mais horas que passem", "fr": "Sans Bluetooth, le dock continue de fonctionner, même après des heures", "de": "Ohne Bluetooth läuft das Dock weiter, auch nach vielen Stunden", "it": "Senza Bluetooth, il dock continua a funzionare anche dopo molte ore"},
   {
     "id": "2026-12-16-boot",
     "en": "Starting up shows the menu once, then the bar, then the lock screen",
