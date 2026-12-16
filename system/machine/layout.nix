@@ -147,9 +147,17 @@ let
   # The version is written beside the files (.golem-rev, readable by
   # everyone), the running system says its own, the branch is the system's
   # setting and a hold is in /var/lib/golem-notices. So anyone gets those at
-  # once, and the password is asked only for the files, saying so first
-  # (`status --changes` is that part alone, run through sudo). Run as root,
-  # status says everything in one go, as it always did.
+  # once.
+  #
+  # …AND STATUS NEVER ASKS FOR ONE BY ITSELF (Max, 2026-12-16: "que nunca la
+  # pida"). For a day it went on to ask for the administrator's password
+  # right after the version, at a terminal; a person who wanted the version
+  # met a prompt they had not asked for. Now it says where the changes are —
+  # `sudo status` — and ends. Only a sudo that needs no password at that
+  # moment (just typed, or the machine's own rule) shows them at once, since
+  # that asks nothing. `status --changes` is that part alone, asked for by
+  # name: it goes through sudo. Run as root, status says everything in one
+  # go, as it always did.
   status = pkgs.writeShellApplication {
     name = "status";
     runtimeInputs = [ config.standard.update.heldCommand pkgs.git pkgs.coreutils pkgs.gnused ];
@@ -189,22 +197,23 @@ let
       if [ "''${GOLEM_STATUS_OWNER:-}" = 1 ] && [ "$only_changes" = 0 ] && [ -f "$co/flake.nix" ]; then owner=1; fi
 
       if [ "$owner" = 1 ]; then
-        # (A folder still under its old name is root's to move first: the
-        # whole of status runs as root then, as before.)
-        if [ "$only_changes" = 1 ] || [ ! -f "$co/flake.nix" ]; then exec sudo "$0" "$@"; fi
-        said=$(said_rev)
-        shown=''${said:-$(running_rev)}
-        echo "Standard ''${shown:0:12}''${shown:+ }(branch $branch), in $co"
-        say_running "$shown"
+        # (The changes alone, asked for by name: that part is root's.)
+        if [ "$only_changes" = 1 ]; then exec sudo "$0" "$@"; fi
+        if [ -f "$co/flake.nix" ]; then
+          said=$(said_rev)
+          shown=''${said:-$(running_rev)}
+          echo "Standard ''${shown:0:12}''${shown:+ }(branch $branch), in $co"
+          say_running "$shown"
+        else
+          # (A folder still under its old name is root's to move: `sudo
+          # status` does it. The running system still says its version.)
+          shown=$(running_rev)
+          echo "Standard ''${shown:0:12}''${shown:+ }(branch $branch)"
+        fi
         say_held
         # (A sudo that needs no password now — just typed, or the machine's
-        # own rule — asks nothing.)
+        # own rule — asks nothing: the changes at once.)
         if sudo -n true 2>/dev/null; then exec sudo -n "$0" --changes; fi
-        if [ -t 0 ] && [ -t 2 ]; then
-          echo "What was changed here in Standard's files is root's to read: the administrator's password shows it."
-          exec sudo "$0" --changes
-        fi
-        # No one to type a password (a script, a pipe).
         echo "What was changed here in Standard's files is root's to read: sudo status shows it."
         exit 0
       fi

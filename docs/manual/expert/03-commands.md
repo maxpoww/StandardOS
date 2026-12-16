@@ -5,7 +5,7 @@ StandardOS's commands are plain words: the command you would guess, with no bran
 | Command | What it does | Runs as |
 |---|---|---|
 | [`update`](#expert-commands--update) | Takes the newest version of Standard, keeps your edits, builds it | asks for your password |
-| [`status`](#expert-commands--status) | Says which version of Standard this computer has, and lists what it changed in Standard's files | you; the list asks for your password |
+| [`status`](#expert-commands--status) | Says which version of Standard this computer has; with `sudo`, also what it changed in Standard's files | you (`sudo status` for the changed files) |
 | [`rebuild`](#expert-commands--rebuild) | Applies what you changed in `/etc/nixos` | asks for your password |
 | [`recover`](#expert-commands--recover) | Puts Standard's files back to what built a working system | root (`sudo recover`) |
 | [`manual`](#expert-commands--manual) | Opens this documentation, offline | you |
@@ -65,14 +65,17 @@ Two more things it decides by itself: if your computer has a newer browser than 
 status
 ```
 
-Says which version of Standard this computer has: the short code the website's History page gives each version. It needs no password. After an update that starts with the next restart, it says both: *"Running now: Standard … ; … from the next start."* A hold on the updates is said too.
-
-Then it compares `/etc/nixos/standard` with the version it came from and lists what this computer changed. That comparison reads git's data in `/var/lib/golem`, which only root may read, so this part asks for your password (with `sudo status`, everything at once):
+Says which version of Standard this computer has: the short code the website's History page gives each version. It asks for no password. After an update that starts with the next restart, it says both: *"Running now: Standard … ; … from the next start."* A hold on the updates is said too.
 
 ```text
 Standard 0dffaf79990b (branch stable), in /etc/nixos/standard
-What was changed here in Standard's files is root's to read: the administrator's password shows it.
-[sudo] password for ana:
+What was changed here in Standard's files is root's to read: sudo status shows it.
+```
+
+`sudo status` also compares `/etc/nixos/standard` with the version it came from and lists what this computer changed. That comparison reads git's data in `/var/lib/golem`, which only root may read:
+
+```text
+Standard 0dffaf79990b (branch stable), in /etc/nixos/standard
 Changed on this machine (kept by an update where it can be):
   M	seam/sources.json
 (seam/sources.json is the browser updating itself between Standard's versions: the newer one always stays.)
