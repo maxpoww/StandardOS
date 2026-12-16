@@ -657,6 +657,15 @@
           inherit pkgs machine;
         };
 
+        # The first boot's tries (machine/first-boot.nix), on its own script
+        # with its programs stood in for: a download dropped half-way is tried
+        # again in the same run, no network or tries that keep failing mean
+        # again in an hour — never a dead end.
+        first-boot-retry = import ./system/machine/test/first-boot-retry.nix {
+          lib = nixpkgs.lib;
+          inherit pkgs machine;
+        };
+
         # The dock's Modules → machine/modules.list: the owner's file, good
         # lines and hostile ones, through the helper's own checker.
         machine-modules-lines = import ./system/machine/test/modules-lines.nix {
