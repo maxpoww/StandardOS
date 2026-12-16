@@ -45,6 +45,30 @@ let
         echo "ScriptFile=$d/standard.script"
       } > "$d/standard.plymouth"
     '';
+
+  # THE MENU THAT CAME BACK (Max, 2026-12-16, both lab laptops: "menu → barra →
+  # menu → lockscreen"). The kernel's console framebuffer (/dev/fb0, i915drmfb on
+  # Intel) is made over the firmware's screen as it was when the kernel took it —
+  # GRUB's menu, "Start Standard / Previous Versions" (read back from /dev/fb0 on
+  # the ASUS) — and with the console's takeover deferred nothing ever draws over
+  # it. Plymouth's bar covers it while Plymouth is the screen's master; when it
+  # quits, the kernel puts its console back on the screen until the desktop takes
+  # it: on the ASUS 7 s of the menu again (24.9 → 32 s), then the desktop.
+  # So the console's picture is made black just before Plymouth quits: between
+  # the bar and the desktop the screen is black, as it was always meant to be.
+  # (Writing to the framebuffer while Plymouth holds the screen changes nothing
+  # on it; every framebuffer the machine has is blanked, whatever its driver.)
+  blankConsoles = pkgs.writeShellScript "standard-blank-console" ''
+    for d in /sys/class/graphics/fb[0-9]*; do
+      [ -e "$d" ] || continue
+      n=''${d##*/}
+      [ -c "/dev/$n" ] || continue
+      stride=$(< "$d/stride") || continue
+      size=$(< "$d/virtual_size") || continue
+      ${pkgs.coreutils}/bin/head -c "$(( stride * ''${size#*,} ))" /dev/zero > "/dev/$n" 2>/dev/null || true
+      echo "the console's picture made black: /dev/$n"
+    done
+  '';
 in
 {
   boot.plymouth = {
@@ -89,6 +113,11 @@ in
   # the systemd initrd) waits for the DRM device before it paints. So the disk
   # appears immediately and the bar still comes up, on whatever GPU the box has.
   boot.initrd.availableKernelModules = [ "bochs" "i915" "amdgpu" "virtio_gpu" ];
+
+  # The menu that came back (see blankConsoles above): the console made black
+  # right before Plymouth leaves the screen to it. ("-": a machine with no
+  # framebuffer, or a write refused, never keeps Plymouth on the screen.)
+  systemd.services.plymouth-quit.serviceConfig.ExecStartPre = [ "-${blankConsoles}" ];
 
   # #124 — the SYSTEMD INITRD, or #117 above SLOWS the boot badly. The classic
   # (script) initrd modprobes those GPU drivers SYNCHRONOUSLY, IN ORDER, BEFORE
