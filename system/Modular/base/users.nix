@@ -201,9 +201,19 @@
         # and that lock comes up before the dock writes it again — 2026-12-14),
         # a wallpaper chosen before the restart. Text files only, in the
         # desktop's two folders; links are the step above's.
+        # AND what the first session kept by full path (2026-12-16, a hunt by
+        # the bugs before): the dock's own data (a screenshot copied before
+        # the restart: the clipboard's picture; the card's pictures and voice
+        # notes; where the desktop's icons stand), the bin (a .trashinfo's
+        # Path=: "Put back" had nowhere to go), the folders kept in the file
+        # dialogs, the recent files. A first boot is up to two hours of a
+        # usable desktop on a slow machine: all of these get used in it.
         if [ "$newhome" != "$home" ] && [ -d "$newhome" ]; then
-          for d in "$newhome/.config/golem" "$newhome/.local/state/golem"; do
-            [ -d "$d" ] || continue
+          for d in "$newhome/.config/golem" "$newhome/.local/state/golem" \
+                   "$newhome/.config/waverunner" "$newhome/.local/share/waverunner" "$newhome/.local/state/waverunner" \
+                   "$newhome/.local/share/Trash/info" "$newhome/.config/gtk-3.0/bookmarks" \
+                   "$newhome/.local/share/recently-used.xbel"; do
+            [ -e "$d" ] || continue
             grep -rlIZ -F -- "$home/" "$d" 2>/dev/null \
               | while IFS= read -r -d "" f; do
                   [ -L "$f" ] || edit "$f" -e "s|$home/|$newhome/|g"

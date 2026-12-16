@@ -70,7 +70,13 @@ let
       }
 
       exec 8>>/run/golem-rebuild.lock
-      flock -w 7200 8 || true
+      # (Two hours and still held: no second rebuild beside the first — the
+      # lock is never claimed without being had; see machine/apps.nix.)
+      if ! flock -w 7200 8; then
+        write_status "done" false "\"another rebuild held the system for two hours: try again\""
+        echo "golem-postinstall-apply: another rebuild held the lock for two hours — not building beside it" >&2
+        exit 1
+      fi
       export GOLEM_REBUILD_LOCK_HELD=1
 
       write_status "building" null null

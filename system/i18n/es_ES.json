@@ -23,6 +23,7 @@
  "Golem kept your edits aside": "Golem guardó aparte tus cambios",
  "Your apps arrive at the next restart": "Tus apps llegan en el próximo reinicio",
  "This computer is still finishing its setup. Restart it and they will be there.": "Este computador todavía está terminando de configurarse. Reinícialo y estarán ahí.",
+ "An update of Standard waits for the next restart, and your apps come with it.": "Una actualización de Standard espera al próximo reinicio, y tus apps llegan con ella.",
  "A file you changed in ~/Golem was copied to {0} so Golem could update.": "Un archivo que cambiaste en ~/Golem se copió en {0} para que Golem pudiera actualizarse.",
  "{0} files you changed in ~/Golem were copied to {1} so Golem could update.": "{0} archivos que cambiaste en ~/Golem se copiaron en {1} para que Golem pudiera actualizarse.",
  "Files of Standard's that were changed on this computer were copied to {0} so Golem could update.": "Los archivos de Standard que se cambiaron en este computador se copiaron en {0} para que Golem pudiera actualizarse.",

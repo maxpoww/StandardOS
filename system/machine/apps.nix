@@ -119,7 +119,15 @@ let
       # One rebuild at a time, held from the read of the list to the file put
       # in place (the nightly update takes the same lock).
       exec 8>>/run/golem-rebuild.lock
-      flock -w 7200 8 || true
+      # (Two hours and still held: never a second rebuild beside the first.
+      # "|| true" went on claiming the lock it did not have, and
+      # golem-rebuild then skipped its own: two full rebuilds at once on a
+      # 4 GB machine, the last to end deciding the boot entry — 2026-12-16.)
+      if ! flock -w 7200 8; then
+        write_status "done" false "\"another rebuild held the system for two hours: try again\""
+        echo "waverunner-apply: another rebuild held the lock for two hours — not building beside it" >&2
+        exit 1
+      fi
       export GOLEM_REBUILD_LOCK_HELD=1
 
       if [ ! -f "$dir/flake.nix" ]; then
@@ -300,11 +308,18 @@ let
         again_if_list_changed
         write_status "done" true null
         # Built, but for the next start (golem-rebuild: the first session
-        # after an install, before the owner's account has its name).
+        # after an install, before the owner's account has its name; or an
+        # update that waits for the next start — the second line says so).
         if [ -e /run/golem-rebuild-staged ]; then
+          why=$(sed -n 2p /run/golem-rebuild-staged 2>/dev/null || true)
           rm -f /run/golem-rebuild-staged
-          notify "$(say "Your apps arrive at the next restart")" \
-            "$(say "This computer is still finishing its setup. Restart it and they will be there.")"
+          if [ "$why" = update ]; then
+            notify "$(say "Your apps arrive at the next restart")" \
+              "$(say "An update of Standard waits for the next restart, and your apps come with it.")"
+          else
+            notify "$(say "Your apps arrive at the next restart")" \
+              "$(say "This computer is still finishing its setup. Restart it and they will be there.")"
+          fi
         fi
       else
         errjson=$(printf '%s' "$err" | tail -c 4000 | jq -Rs .)

@@ -209,8 +209,33 @@ let
         fi
       ''}
       rm -f /run/golem-owner-waits /run/golem-rebuild-staged
+      # AN UPDATE WAITS FOR THE NEXT START (2026-12-16, a hunt by the bugs
+      # before). The nightly update builds for the next start, but its sources
+      # are already in the folder (/etc/nixos/standard, .golem-rev); a switch
+      # from that folder now — a dock install, a post-install answer, the
+      # browser's update — brought the whole new version live in the middle of
+      # the session, and "an update takes effect at the next start" was broken.
+      # While the folder is ahead of what runs, a switch is built for the next
+      # start instead, as the first session's is (below), and the callers say
+      # so: /run/golem-rebuild-staged, its second line "update".
+      args=("$@")
+      waits=""
+      if [ "''${1:-}" = switch ] && [ -r /etc/nixos/standard/.golem-rev ]; then
+        want=$(head -c 40 /etc/nixos/standard/.golem-rev)
+        running=$(/run/current-system/sw/bin/nixos-version --configuration-revision 2>/dev/null || true)
+        running=''${running%-dirty}
+        if [[ "$want" =~ ^[0-9a-f]{40}$ && "$running" =~ ^[0-9a-f]{40}$ && "$want" != "$running" ]]; then
+          waits=$want
+          args[0]=boot
+          echo "golem-rebuild: Standard ''${want:0:12} waits for the next start (this session runs ''${running:0:12}): built for the next start too, not switched now" >&2
+        fi
+      fi
       rc=0
-      nixos-rebuild "$@" "''${extra[@]}" || rc=$?
+      nixos-rebuild "''${args[@]}" "''${extra[@]}" || rc=$?
+      if [ "$rc" = 0 ] && [ -n "$waits" ]; then
+        printf '%s\nupdate\n' "$(readlink -f /nix/var/nix/profiles/system)" > /run/golem-rebuild-staged
+        exit 0
+      fi
       # A SWITCH THE OWNER'S RENAME REFUSED (base/users.nix: the new system's
       # owner has another name and the old account is logged in — the first
       # session after an install). It was built, and nixos-rebuild had made

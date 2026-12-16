@@ -50,7 +50,9 @@ let
       tmp=/run/golem/printers.tmp
       : > "$tmp"
       for q in $queues; do
-        what=$(lpstat -l -p "$q" 2>/dev/null | awk -F'Description: ' '/Description: /{print $2; exit}')
+        # (In C: CUPS says "Descripción:" in Spanish, and the printer's own
+        # name fell back to its queue's — 2026-12-16.)
+        what=$(LC_ALL=C lpstat -l -p "$q" 2>/dev/null | awk -F'Description: ' '/Description: /{print $2; exit}')
         printf '%s\t%s\n' "$q" "''${what:-$q}" >> "$tmp"
       done
       chmod 0644 "$tmp"

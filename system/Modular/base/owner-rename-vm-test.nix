@@ -38,12 +38,21 @@ pkgs.testers.runNixOSTest {
         " /home/max/.local/state/golem/blob.bin"
         " && chmod 600 /home/max/.config/golem/settings.json"
         " && ln -s /home/max/Pictures/Wallpapers/a.jpg /home/max/.config/golem/wall-link"
-        " && echo /home/max/notes > /home/max/notes.txt'"
+        " && echo /home/max/notes > /home/max/notes.txt"
+        # (What else the first session keeps by full path: the dock's data,
+        # the bin, the file dialogs' folders, the recent files.)
+        " && mkdir -p /home/max/.local/share/waverunner /home/max/.local/share/Trash/info /home/max/.config/gtk-3.0"
+        " && touch /home/max/.local/share/waverunner/clipboard-history.json /home/max/.local/share/Trash/info/a.txt.trashinfo"
+        " /home/max/.config/gtk-3.0/bookmarks /home/max/.local/share/recently-used.xbel'"
     )
     # (Written into the owner's files: `cat >` keeps their owner and mode.)
     machine.succeed("cat > /home/max/.local/state/golem/theme/hyprlock.conf << 'EOF'\n$golem_wallpaper = /home/max/.cache/waverunner/lock-posters/p.jpg\nEOF")
     machine.succeed("cat > /home/max/.config/golem/settings.json << 'EOF'\n{\"wallpaper\": \"/home/max/Pictures/Wallpapers/a.jpg\"}\nEOF")
     machine.succeed("printf '\\000/home/max/\\000' > /home/max/.local/state/golem/blob.bin")
+    machine.succeed("cat > /home/max/.local/share/waverunner/clipboard-history.json << 'EOF'\n{\"image_path\": \"/home/max/.local/share/waverunner/clipboard-images/1.png\"}\nEOF")
+    machine.succeed("cat > /home/max/.local/share/Trash/info/a.txt.trashinfo << 'EOF'\n[Trash Info]\nPath=/home/max/Desktop/a.txt\nEOF")
+    machine.succeed("cat > /home/max/.config/gtk-3.0/bookmarks << 'EOF'\nfile:///home/max/Work Work\nEOF")
+    machine.succeed("cat > /home/max/.local/share/recently-used.xbel << 'EOF'\n<bookmark href=\"file:///home/max/Desktop/a.txt\"/>\nEOF")
     blob = machine.succeed("sha256sum /home/max/.local/state/golem/blob.bin").split()[0]
 
     # Nobody of that account is running: the rename happens (at a restart,
@@ -69,6 +78,17 @@ pkgs.testers.runNixOSTest {
     # The link follows (the step before), and nothing is left half-written.
     machine.succeed("test \"$(readlink /home/ana/.config/golem/wall-link)\" = /home/ana/Pictures/Wallpapers/a.jpg")
     machine.fail("find /home/ana -name '*.golem-tmp' | grep -q .")
+
+    # The first session's other files follow the home too.
+    for f, want in [
+        ("/home/ana/.local/share/waverunner/clipboard-history.json", "/home/ana/.local/share/waverunner/clipboard-images/1.png"),
+        ("/home/ana/.local/share/Trash/info/a.txt.trashinfo", "Path=/home/ana/Desktop/a.txt"),
+        ("/home/ana/.config/gtk-3.0/bookmarks", "file:///home/ana/Work Work"),
+        ("/home/ana/.local/share/recently-used.xbel", "file:///home/ana/Desktop/a.txt"),
+    ]:
+        text = machine.succeed(f"cat {f}")
+        assert want in text and "/home/max" not in text, (f, text)
+        machine.succeed(f"test \"$(stat -c %U {f})\" = ana")
 
     # A binary file is not rewritten, nor anything outside the desktop's folders.
     assert machine.succeed("sha256sum /home/ana/.local/state/golem/blob.bin").split()[0] == blob
