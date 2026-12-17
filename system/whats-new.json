@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-17-dock-memory", "en": "The dock no longer grows in memory as settings pages open and close", "es": "El dock ya no crece en memoria al abrir y cerrar páginas de ajustes", "pt": "O dock já não cresce na memória ao abrir e fechar páginas de ajustes", "fr": "Le dock ne grossit plus en mémoire en ouvrant des pages de réglages", "de": "Das Dock wächst nicht mehr im Speicher beim Öffnen von Einstellungen", "it": "Il dock non cresce più in memoria aprendo le pagine delle impostazioni"},
   {"id": "2026-12-16-no-bluetooth", "en": "Without Bluetooth, the dock keeps working however many hours go by", "es": "Sin Bluetooth, el dock sigue funcionando por más horas que pasen", "pt": "Sem Bluetooth, o dock continua funcionando por mais horas que passem", "fr": "Sans Bluetooth, le dock continue de fonctionner, même après des heures", "de": "Ohne Bluetooth läuft das Dock weiter, auch nach vielen Stunden", "it": "Senza Bluetooth, il dock continua a funzionare anche dopo molte ore"},
   {
     "id": "2026-12-16-boot",
