@@ -403,6 +403,15 @@ let
     ${pkgs.coreutils}/bin/mkdir -p "$run"
     sig=''${HYPRLAND_INSTANCE_SIGNATURE:-}
 
+    # THE POINTER AS ALWAYS once the owner is in (Max, 2026-12-17): until then
+    # it waited for a hand (standard/misc.lua hides it the moment it stops
+    # while $run/pointer-free is not there). Once a session.
+    pointer_free() {
+      [ -e "$run/pointer-free" ] && return 0
+      : > "$run/pointer-free"
+      hyprctl eval 'hl.config({ cursor = { inactive_timeout = 0 } })' >/dev/null 2>&1 || true
+    }
+
     # THE OWNER'S TIME ZONE, on the lock screen's clock and date (the
     # rehearsal install of 2026-12-09: the first lock screen of a new
     # computer said 14:50, UTC, and the bar an unlock later 11:50). The
@@ -460,7 +469,7 @@ let
         if [[ $settings =~ $re ]]; then
           [ "''${BASH_REMATCH[1]}" = true ] && asks=1 || asks=
         fi
-        [ -n "$asks" ] || exit 0
+        [ -n "$asks" ] || { pointer_free; exit 0; }
       fi
     fi
 
@@ -747,6 +756,7 @@ let
     # Opened with the password (not the signal): from now on a phone may
     # open it too (--phone above).
     ${pkgs.gnugrep}/bin/grep -qF 'auth: authenticated' "$hlog" 2>/dev/null && : > "$run/password-since-start"
+    pointer_free
     [ "$(type -t keys_back)" = function ] && keys_back
     exec 9>&-
     if command -v gnome-keyring-daemon >/dev/null; then

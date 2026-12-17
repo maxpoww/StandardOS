@@ -39,8 +39,10 @@ fill_source = Image("accent.png");
 fill_sprite = Sprite();
 fill_sprite.SetPosition(bar_x, bar_y, 2);
 last_w = -1;
+full = 0;
 
 fun draw_fill(fraction) {
+  if (full) fraction = 1.0;
   w = Math.Int(bar_width * fraction);
   if (w < 2) w = 2;
   if (w > bar_width) w = bar_width;
@@ -54,6 +56,20 @@ draw_fill(0.0);
 Plymouth.SetBootProgressFunction(
   fun (duration, progress) {
     draw_fill(progress);
+  });
+
+# THE BAR AT ITS END WHEN THE DESKTOP TAKES THE SCREEN (Max, 2026-12-17: the bar
+# "went to the middle and stayed there"). The session's start asks Plymouth to
+# let the screen go (boot/plymouth.nix, golem-plymouth-let-go): it says
+# "golem:full" first, and its last picture — what stays until the desktop's
+# first frame — is the bar full, not wherever the boot's estimate had it. From
+# then on the estimate never takes it back.
+Plymouth.SetUpdateStatusFunction(
+  fun (status) {
+    if (status == "golem:full") {
+      full = 1;
+      draw_fill(1.0);
+    }
   });
 
 # ── an encrypted disk's password, asked under the bar (2026-10-28) ────────

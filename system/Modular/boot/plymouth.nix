@@ -69,7 +69,34 @@ let
       echo "the console's picture made black: /dev/$n"
     done
   '';
+
+  ply = "${config.boot.plymouth.package}/bin/plymouth";
+  # (See THE BAR UNTIL THE DESKTOP below.) The bar to its end, a frame or two
+  # drawn, then Plymouth lets the screen go without leaving.
+  letGo = pkgs.writeShellScript "golem-plymouth-let-go" ''
+    ${ply} --ping 2>/dev/null || exit 0        # no Plymouth: nothing to hand over
+    ${ply} update --status=golem:full || true
+    ${pkgs.coreutils}/bin/sleep 0.25
+    ${ply} deactivate || true
+    echo "the screen let go: the desktop takes it"
+  '';
+  # Plymouth leaves once the desktop has drawn its own first screen: the lock
+  # (a machine that asks for the password at start), else the dock — 90 s at
+  # most. The console made black first, in case the kernel puts it back.
+  handoff = pkgs.writeShellScript "golem-plymouth-handoff" ''
+    ${ply} --ping 2>/dev/null || exit 0
+    for _ in $(${pkgs.coreutils}/bin/seq 1 360); do
+      ${pkgs.procps}/bin/pgrep -x 'hyprlock|\.hyprlock-wrapp|\.waverunner-wra|waverunner' >/dev/null && break
+      ${pkgs.coreutils}/bin/sleep 0.25
+    done
+    ${pkgs.coreutils}/bin/sleep 1
+    ${blankConsoles}
+    ${ply} quit --retain-splash || true
+    echo "plymouth gone: the desktop is on the screen"
+  '';
+  owner = config.standard.owner;
 in
+lib.mkMerge [
 {
   boot.plymouth = {
     enable = true;
@@ -145,3 +172,52 @@ in
     "plymouth-kexec.service"
   ];
 }
+
+# THE BAR UNTIL THE DESKTOP (Max, 2026-12-17, on the ASUS: the menu once, then
+# "the bar went to the middle and stayed there, then a black screen for 4, 5 s
+# and the lock screen … fix it"). Plymouth used to quit as soon as the
+# machine's services were up (plymouth-quit, ~23 s on the ASUS) and greetd waited
+# for that; the desktop took the screen 13 s later, black in between. Now
+# Plymouth goes on drawing while the session starts and lets go of the screen
+# only when the compositor is about to take it: the compositor's own unit
+# (uwsm's wayland-wm@) first starts golem-plymouth-let-go, which fills the bar
+# and DEACTIVATES Plymouth — it stops drawing and lets the screen go without
+# leaving, so its last picture (the full bar) stays until the compositor's
+# first frame, and the kernel does not put its console back (Plymouth still
+# holds the device). Once the desktop has drawn, golem-plymouth-handoff lets it
+# leave without clearing. The way GDM hands Plymouth's screen to a display
+# server; the session starts ~5 s sooner too (greetd no longer waits). Only
+# where there is a desktop to hand the screen to (greetd): the installer's
+# console and a machine with no desktop keep Plymouth's own quit.
+(lib.mkIf (config.services.greetd.enable or false) {
+  systemd.services.plymouth-quit.serviceConfig.ExecStart = lib.mkForce [ "" "${pkgs.coreutils}/bin/true" ];
+  systemd.services.plymouth-quit-wait.serviceConfig.ExecStart = lib.mkForce [ "" "${pkgs.coreutils}/bin/true" ];
+
+  systemd.services.golem-plymouth-let-go = {
+    description = "Plymouth lets the screen go, the bar full, for the desktop to take it";
+    serviceConfig = { Type = "oneshot"; ExecStart = letGo; };
+  };
+  # The owner's session starts it (the compositor's unit, below): only the
+  # owner, and only this unit.
+  security.polkit.extraConfig = ''
+    polkit.addRule(function(action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" &&
+          action.lookup("unit") == "golem-plymouth-let-go.service" &&
+          action.lookup("verb") == "start" &&
+          subject.user == "${owner}") {
+        return polkit.Result.YES;
+      }
+    });
+  '';
+  # ("-": nothing it can say keeps the desktop from starting.)
+  systemd.user.services."wayland-wm@".serviceConfig.ExecStartPre =
+    [ "-${config.systemd.package}/bin/systemctl start golem-plymouth-let-go.service" ];
+
+  systemd.services.golem-plymouth-handoff = {
+    description = "Plymouth leaves once the desktop has drawn its first screen";
+    after = [ "greetd.service" ];
+    wantedBy = [ "graphical.target" ];
+    serviceConfig = { Type = "oneshot"; ExecStart = handoff; };
+  };
+})
+]

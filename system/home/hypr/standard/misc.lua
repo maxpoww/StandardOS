@@ -64,9 +64,22 @@ hl.config({
 -- pointer then redrew the screen. Moving it on an empty workspace (dev box, 165 Hz):
 -- the GPU 24 % busy -> 1 %, the compositor 6.7 % of a CPU -> 1.8 %. The panel still
 -- follows each move: 130 refreshes a second at 125 moves a second, VRR on.
+-- THE POINTER WAITS FOR A HAND (Max, 2026-12-17: "quiero que el puntero esté escondido hasta que el usuario lo
+-- mueva, ahora el puntero aparece antes que la pantalla de bloqueo"). From the desktop's first frame until the
+-- owner is in, the pointer hides the moment it stops (inactive_timeout); once the session is open the lock
+-- (home/idle.nix) turns that off live and leaves $XDG_RUNTIME_DIR/golem/pointer-free, so a reload of this file
+-- keeps the pointer as always.
+local function pointer_free()
+    local run = os.getenv("XDG_RUNTIME_DIR")
+    if not run then return true end
+    local ok, f = pcall(function() return io.open(run .. "/golem/pointer-free", "r") end)
+    if ok and f then f:close() return true end
+    return not ok   -- (no way to look: the pointer as always)
+end
 hl.config({
     cursor = {
         no_hardware_cursors = 2,
+        inactive_timeout = pointer_free() and 0 or 0.1,
     },
 })
 
