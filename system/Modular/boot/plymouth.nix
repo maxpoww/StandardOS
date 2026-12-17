@@ -71,12 +71,12 @@ let
   '';
 
   ply = "${config.boot.plymouth.package}/bin/plymouth";
-  # (See THE BAR UNTIL THE DESKTOP below.) The bar to its end, a frame or two
-  # drawn, then Plymouth lets the screen go without leaving.
+  # (See THE BAR UNTIL THE DESKTOP below.) The bar runs to its end (~0.3 s, the
+  # theme's refresh), then Plymouth lets the screen go without leaving.
   letGo = pkgs.writeShellScript "golem-plymouth-let-go" ''
     ${ply} --ping 2>/dev/null || exit 0        # no Plymouth: nothing to hand over
     ${ply} update --status=golem:full || true
-    ${pkgs.coreutils}/bin/sleep 0.25
+    ${pkgs.coreutils}/bin/sleep 0.45
     ${ply} deactivate || true
     echo "the screen let go: the desktop takes it"
   '';
@@ -184,8 +184,10 @@ lib.mkMerge [
 # and DEACTIVATES Plymouth — it stops drawing and lets the screen go without
 # leaving, so its last picture (the full bar) stays until the compositor's
 # first frame, and the kernel does not put its console back (Plymouth still
-# holds the device). Once the desktop has drawn, golem-plymouth-handoff lets it
-# leave without clearing. The way GDM hands Plymouth's screen to a display
+# holds the device). The compositor then draws that same picture until the lock
+# screen is drawn (misc:golem_boot_bar, Golem's hyprland-boot-bar.patch, on in
+# standard/misc.lua): bar, bar, lock — no dark screen in between. Once the
+# desktop has drawn, golem-plymouth-handoff lets Plymouth leave without clearing. The way GDM hands Plymouth's screen to a display
 # server; the session starts ~5 s sooner too (greetd no longer waits). Only
 # where there is a desktop to hand the screen to (greetd): the installer's
 # console and a machine with no desktop keep Plymouth's own quit.

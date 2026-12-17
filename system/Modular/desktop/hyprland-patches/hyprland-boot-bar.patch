@@ -1,0 +1,127 @@
+Golem: the boot bar stays on the screen until the lock screen is drawn.
+
+Max, 2026-12-17, on the ASUS: the bar stopped at the middle, "then a black screen for 4, 5 s and the lock
+screen … fix it". Plymouth now lets the screen go just before Hyprland starts (Golem's boot/plymouth.nix,
+golem-plymouth-let-go), its last picture the bar full; on a spinning disk Hyprland then needs seconds to its
+first frame and the lock screen seconds more (the ASUS: 41 s → 50 s), and stock draws its own background
+until then, then the lock's black primer.
+
+misc:golem_boot_bar (off by default; Golem's config turns it on): until the first lock screen with a picture
+is drawn, Hyprland draws that same picture — black, the bar full, 42 % of the width, 4 % of the height (at
+least 18 px), centred, as Golem's boot theme does — instead of the desktop, and over the lock's black primer
+while the lock screen has not drawn yet. Over for good once a lock screen with a picture is drawn, or once the
+option is turned off (a machine that does not ask for the password at start; config reloads after that do not
+bring it back). The two fields go last in the renderer, so every member before keeps its place.
+
+diff --git a/src/config/values/ConfigValues.cpp b/src/config/values/ConfigValues.cpp
+index c33f4da..5115759 100644
+--- a/src/config/values/ConfigValues.cpp
++++ b/src/config/values/ConfigValues.cpp
+@@ -476,6 +476,7 @@ std::vector<SP<IValue>> Values::getConfigValues() {
+         MS<Bool>("misc:mouse_move_focuses_monitor", "Whether mouse moving into a different monitor should focus it", true),
+         MS<Bool>("misc:allow_session_lock_restore", "if true, will allow you to restart a lockscreen app in case it crashes.", false),
+         MS<Bool>("misc:session_lock_xray", "keep rendering workspaces below your lockscreen", false),
++        MS<Bool>("misc:golem_boot_bar", "until the first lock screen is drawn, draw only the boot bar (black, the bar full), as the boot splash left the screen", false),
+         MS<Color>("misc:background_color", "change the background color.", 0xff111111),
+         MS<Bool>("misc:close_special_on_empty", "close the special workspace if the last window is removed", true),
+         MS<Int>("misc:on_focus_under_fullscreen", "if there is a fullscreen or maximized window, decide whether a tiled window requested to focus should replace it.", 2,
+diff --git a/src/render/Renderer.cpp b/src/render/Renderer.cpp
+index b77798e..cae414e 100644
+--- a/src/render/Renderer.cpp
++++ b/src/render/Renderer.cpp
+@@ -1656,6 +1656,10 @@ void IHyprRenderer::renderLockscreen(PHLMONITOR pMonitor, const Time::steady_tp&
+         renderSessionLockSurface(PSLS, pMonitor, now);
+         g_pSessionLockManager->onLockscreenRenderedOnMonitor(pMonitor->m_id);
+ 
++        // Golem: a lock screen with a picture is on the screen: the boot bar is done for good.
++        if (!m_bootBarDone && PSLS->surface && PSLS->surface->surface() && PSLS->surface->surface()->m_current.texture)
++            m_bootBarDone = true;
++
+         // render layers and then their popups for abovelock rule
+         for (auto const& lsl : pMonitor->m_layerSurfaceLayers) {
+             for (auto const& ls : lsl) {
+@@ -1680,6 +1684,47 @@ void IHyprRenderer::renderSessionLockPrimer(PHLMONITOR pMonitor) {
+     data.box   = CBox{{}, pMonitor->m_pixelSize};
+ 
+     m_renderPass.add(makeUnique<CRectPassElement>(data));
++
++    // Golem: locked, the lock screen not drawn yet: the boot bar still.
++    if (bootBarActive())
++        renderBootBar(pMonitor);
++}
++
++// Golem: THE BOOT BAR. Plymouth lets the screen go just before Hyprland takes it, its last picture the bar full
++// (Golem's boot theme: 42 % of the width, 4 % of the height and at least 18 px, centred, white on black). Until the
++// first lock screen is drawn, Hyprland draws that same picture instead of the desktop: no dark screen between the
++// bar and the lock. Over for good once a lock screen with a picture is drawn, or once the option is turned off.
++bool IHyprRenderer::bootBarActive() {
++    static auto PBOOTBAR = CConfigValue<Config::INTEGER>("misc:golem_boot_bar");
++
++    if (m_bootBarDone)
++        return false;
++
++    if (*PBOOTBAR) {
++        m_bootBarSeenOn = true;
++        return true;
++    }
++
++    if (m_bootBarSeenOn)
++        m_bootBarDone = true;
++
++    return false;
++}
++
++void IHyprRenderer::renderBootBar(PHLMONITOR pMonitor) {
++    CRectPassElement::SRectData ground;
++    ground.color = CHyprColor(0, 0, 0, 1.f);
++    ground.box   = CBox{{}, pMonitor->m_pixelSize};
++    m_renderPass.add(makeUnique<CRectPassElement>(ground));
++
++    const auto   SIZE = pMonitor->m_transformedSize;
++    const double W    = std::floor(SIZE.x * 0.42);
++    const double H    = std::max(18.0, std::floor(SIZE.y * 0.04));
++
++    CRectPassElement::SRectData bar;
++    bar.color = CHyprColor(1, 1, 1, 1.f);
++    bar.box   = CBox{std::floor((SIZE.x - W) / 2.0), std::floor((SIZE.y - H) / 2.0), W, H};
++    m_renderPass.add(makeUnique<CRectPassElement>(bar));
+ }
+ 
+ void IHyprRenderer::renderSessionLockMissing(PHLMONITOR pMonitor) {
+@@ -2135,7 +2180,11 @@ void IHyprRenderer::renderMonitor(PHLMONITOR pMonitor, bool commit) {
+             renderCursor = false;
+         } else {
+             CBox renderBox = {0, 0, sc<int>(pMonitor->m_pixelSize.x), sc<int>(pMonitor->m_pixelSize.y)};
+-            renderWorkspace(pMonitor, pMonitor->m_activeWorkspace, NOW, renderBox);
++            // Golem: the boot bar stands for the desktop until the first lock screen is drawn.
++            if (bootBarActive())
++                renderBootBar(pMonitor);
++            else
++                renderWorkspace(pMonitor, pMonitor->m_activeWorkspace, NOW, renderBox);
+ 
+             renderLockscreen(pMonitor, NOW, renderBox);
+ 
+diff --git a/src/render/Renderer.hpp b/src/render/Renderer.hpp
+index b43e7bf..be891cd 100644
+--- a/src/render/Renderer.hpp
++++ b/src/render/Renderer.hpp
+@@ -257,6 +257,8 @@ namespace Render {
+         void renderDragIcon(PHLMONITOR, const Time::steady_tp&);
+         void renderIMEPopup(CInputPopup*, PHLMONITOR, const Time::steady_tp&);
+         void renderSessionLockPrimer(PHLMONITOR pMonitor);
++        bool bootBarActive();
++        void renderBootBar(PHLMONITOR pMonitor);
+         void renderSessionLockMissing(PHLMONITOR pMonitor);
+         void renderBackground(PHLMONITOR pMonitor);
+         void requestBackgroundResource();
+@@ -304,6 +306,10 @@ namespace Render {
+       private:
+         void bindOffMain();
+         void bindBackOnMain();
++
++        // Golem (misc:golem_boot_bar). Last, so every member before keeps its place.
++        bool m_bootBarSeenOn = false;
++        bool m_bootBarDone   = false;
+     };
+ 
+ }

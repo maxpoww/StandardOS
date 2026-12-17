@@ -4,9 +4,10 @@ The desktop is four programs working together: **Hyprland**, the compositor that
 
 ## Hyprland, Standard's build
 
-StandardOS runs Hyprland 0.55.4 configured in **Lua**, with 28 patches of its own. They fix crashes upstream has not fixed yet and add behaviour the desktop needs, for example:
+StandardOS runs Hyprland 0.55.4 configured in **Lua**, with 30 patches of its own. They fix crashes upstream has not fixed yet and add behaviour the desktop needs, for example:
 
 - a crash restarts the normal desktop (never Hyprland's "safe mode"); two quick crashes start the rollback;
+- the boot bar stays on the screen until the lock screen is drawn, and the pointer is hidden until you move it;
 - a drag held over a window for 650 ms raises it; drags never raise the windows they pass over;
 - a new tile splits beside the window under the pointer, on that window's own screen;
 - each screen keeps its own focused look; a workspace swipe stays on its own screen's desks;

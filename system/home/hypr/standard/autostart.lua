@@ -12,6 +12,8 @@ hl.timer(function()
     if hl.get_current_submap() == "login" then
         hl.dispatch(hl.dsp.submap("reset"))
     end
+    -- (And the boot bar, misc.lua, if no lock screen ever came.)
+    hl.config({ misc = { golem_boot_bar = false } })
 end, { timeout = 60000, type = "oneshot" })
 -- The overview plugin: an install loads the one this system was built with,
 -- the dev box its live build (machine.plugin).

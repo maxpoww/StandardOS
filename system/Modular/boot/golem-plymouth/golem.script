@@ -39,10 +39,11 @@ fill_source = Image("accent.png");
 fill_sprite = Sprite();
 fill_sprite.SetPosition(bar_x, bar_y, 2);
 last_w = -1;
-full = 0;
+shown = 0;      # the fraction the bar shows
+full = 0;       # 1 once the desktop is about to take the screen
 
 fun draw_fill(fraction) {
-  if (full) fraction = 1.0;
+  shown = fraction;
   w = Math.Int(bar_width * fraction);
   if (w < 2) w = 2;
   if (w > bar_width) w = bar_width;
@@ -55,20 +56,27 @@ draw_fill(0.0);
 
 Plymouth.SetBootProgressFunction(
   fun (duration, progress) {
-    draw_fill(progress);
+    if (full == 0) draw_fill(progress);
   });
 
-# THE BAR AT ITS END WHEN THE DESKTOP TAKES THE SCREEN (Max, 2026-12-17: the bar
-# "went to the middle and stayed there"). The session's start asks Plymouth to
-# let the screen go (boot/plymouth.nix, golem-plymouth-let-go): it says
-# "golem:full" first, and its last picture — what stays until the desktop's
-# first frame — is the bar full, not wherever the boot's estimate had it. From
-# then on the estimate never takes it back.
+# THE BAR RUNS TO ITS END WHEN THE DESKTOP TAKES THE SCREEN (Max, 2026-12-17:
+# the bar "went to the middle and stayed there"). The session's start asks
+# Plymouth to let the screen go (boot/plymouth.nix, golem-plymouth-let-go): it
+# says "golem:full" first, and the bar runs from where the boot's estimate had
+# it to its end in about 0.3 s (the refresh comes 50 times a second); the full
+# bar is the last picture, and the compositor draws the same one until the
+# lock screen is up (Golem's hyprland-boot-bar.patch).
 Plymouth.SetUpdateStatusFunction(
   fun (status) {
-    if (status == "golem:full") {
-      full = 1;
-      draw_fill(1.0);
+    if (status == "golem:full") full = 1;
+  });
+
+Plymouth.SetRefreshFunction(
+  fun () {
+    if (full == 1 && shown < 1) {
+      next = shown + (1 - shown) * 0.25 + 0.01;
+      if (next > 1) next = 1;
+      draw_fill(next);
     }
   });
 

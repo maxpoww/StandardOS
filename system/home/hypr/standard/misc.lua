@@ -47,6 +47,14 @@ hl.config({
         -- default, said here so it stays so: "x-ray" draws the workspaces
         -- under a lock).
         session_lock_xray = false,
+        -- THE BAR UNTIL THE LOCK (Max, 2026-12-17: "a black screen for 4, 5 s
+        -- and the lock screen"): from the compositor's first frame until the
+        -- first lock screen is drawn, the boot bar as Plymouth left it (Golem's
+        -- hyprland-boot-bar.patch; boot/plymouth.nix has the whole handoff).
+        -- A start that does not ask for the password turns it off (home/idle.nix,
+        -- lock), and so does the login's minute (autostart.lua); once over, a
+        -- reload of this file does not bring it back.
+        golem_boot_bar = true,
     },
 })
 hl.config({
@@ -65,21 +73,12 @@ hl.config({
 -- the GPU 24 % busy -> 1 %, the compositor 6.7 % of a CPU -> 1.8 %. The panel still
 -- follows each move: 130 refreshes a second at 125 moves a second, VRR on.
 -- THE POINTER WAITS FOR A HAND (Max, 2026-12-17: "quiero que el puntero esté escondido hasta que el usuario lo
--- mueva, ahora el puntero aparece antes que la pantalla de bloqueo"). From the desktop's first frame until the
--- owner is in, the pointer hides the moment it stops (inactive_timeout); once the session is open the lock
--- (home/idle.nix) turns that off live and leaves $XDG_RUNTIME_DIR/golem/pointer-free, so a reload of this file
--- keeps the pointer as always.
-local function pointer_free()
-    local run = os.getenv("XDG_RUNTIME_DIR")
-    if not run then return true end
-    local ok, f = pcall(function() return io.open(run .. "/golem/pointer-free", "r") end)
-    if ok and f then f:close() return true end
-    return not ok   -- (no way to look: the pointer as always)
-end
+-- mueva, ahora el puntero aparece antes que la pantalla de bloqueo"): none from the start until a hand moves it or
+-- presses a button (Golem's hyprland-hide-until-moved.patch; a warp does not count); then as always.
 hl.config({
     cursor = {
         no_hardware_cursors = 2,
-        inactive_timeout = pointer_free() and 0 or 0.1,
+        hide_until_moved = true,
     },
 })
 
