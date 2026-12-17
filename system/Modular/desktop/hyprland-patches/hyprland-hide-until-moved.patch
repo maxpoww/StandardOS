@@ -3,9 +3,25 @@ Golem: no pointer until a hand moves it.
 Max, 2026-12-17: "I want the pointer hidden until the user moves it: now it shows before the lock screen".
 cursor:hide_until_moved (off by default; Golem's config turns it on): no pointer from Hyprland's start until a
 hand first moves the pointer (relative or absolute motion) or presses a button; a warp or a simulated move does
-not count. Once per Hyprland process: config reloads change nothing after it. The field goes last in the input
-manager, so every member before keeps its place.
+not count. Once per Hyprland process: config reloads change nothing after it. Asked once more at the end of the
+late init, so the first frame already has no pointer (the cursor ticker's first beat comes half a second after
+the renderer). The field goes last in the input manager, so every member before keeps its place.
 
+diff --git a/src/Compositor.cpp b/src/Compositor.cpp
+index 314a6da..da0a065 100644
+--- a/src/Compositor.cpp
++++ b/src/Compositor.cpp
+@@ -721,6 +721,10 @@ void CCompositor::initManagers(eManagersInitStage stage) {
+             Log::logger->log(Log::DEBUG, "Creating the ANRManager!");
+             g_pANRManager = makeUnique<CANRManager>();
+ 
++            // Golem (cursor:hide_until_moved): the pointer's rule from the first frame on, not from the cursor
++            // ticker's first beat half a second after the renderer (a fast machine draws before it).
++            g_pHyprRenderer->ensureCursorRenderingMode();
++
+             Log::logger->log(Log::DEBUG, "Starting XWayland");
+             g_pXWayland = makeUnique<CXWayland>(g_pCompositor->m_wantsXwayland);
+         } break;
 diff --git a/src/config/values/ConfigValues.cpp b/src/config/values/ConfigValues.cpp
 index 5115759..87f107d 100644
 --- a/src/config/values/ConfigValues.cpp
