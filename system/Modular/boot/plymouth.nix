@@ -65,8 +65,11 @@ let
       [ -c "/dev/$n" ] || continue
       stride=$(< "$d/stride") || continue
       size=$(< "$d/virtual_size") || continue
-      ${pkgs.coreutils}/bin/head -c "$(( stride * ''${size#*,} ))" /dev/zero > "/dev/$n" 2>/dev/null || true
-      echo "the console's picture made black: /dev/$n"
+      if ${pkgs.coreutils}/bin/head -c "$(( stride * ''${size#*,} ))" /dev/zero > "/dev/$n" 2>/dev/null; then
+        echo "the console's picture made black: /dev/$n"
+      else
+        echo "could not make /dev/$n black: its old picture may show" >&2
+      fi
     done
   '';
 
@@ -75,9 +78,12 @@ let
   # theme's refresh), then Plymouth lets the screen go without leaving.
   letGo = pkgs.writeShellScript "golem-plymouth-let-go" ''
     ${ply} --ping 2>/dev/null || exit 0        # no Plymouth: nothing to hand over
-    ${ply} update --status=golem:full || true
+    ${ply} update --status=golem:full || echo "let-go: Plymouth took no status: the bar stays where it stood" >&2
     ${pkgs.coreutils}/bin/sleep 0.45
-    ${ply} deactivate || true
+    if ! ${ply} deactivate; then
+      echo "let-go: Plymouth would not let the screen go" >&2
+      exit 1
+    fi
     echo "the screen let go: the desktop takes it"
   '';
   # Plymouth leaves once the desktop has drawn its own first screen: the lock
@@ -91,7 +97,10 @@ let
     done
     ${pkgs.coreutils}/bin/sleep 1
     ${blankConsoles}
-    ${ply} quit --retain-splash || true
+    if ! ${ply} quit --retain-splash; then
+      echo "handoff: Plymouth would not quit" >&2
+      exit 1
+    fi
     echo "plymouth gone: the desktop is on the screen"
   '';
   owner = config.standard.owner;

@@ -462,7 +462,11 @@ let
         fi
         # (No lock at this start: the boot bar, standard/misc.lua, gives the
         # screen to the desktop now.)
-        [ -n "$asks" ] || { hyprctl eval 'hl.config({ misc = { golem_boot_bar = false } })' >/dev/null 2>&1; exit 0; }
+        [ -n "$asks" ] || {
+          hyprctl eval 'hl.config({ misc = { golem_boot_bar = false } })' >/dev/null ||
+            echo "lock: the boot bar could not be ended now (the login's minute ends it)" >&2
+          exit 0
+        }
       fi
     fi
 
