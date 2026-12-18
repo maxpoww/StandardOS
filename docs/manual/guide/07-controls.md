@@ -56,7 +56,39 @@ Most daily switches do not need Controls at all. The gear's box has:
 | **VPN** | Add a VPN from the file your provider gives you (WireGuard or OpenVPN), connect, disconnect, forget. |
 | **Printers** | Printers and scanners: options, prints waiting, test page, adding one by its address. See [Printers and scanners](#guide-printing). |
 
-**Bluetooth headphones and speakers:** put them in pairing mode and open **Controls → Bluetooth**: while the page is open the computer looks for devices and other devices can see it (it stops looking after 30 seconds — *Search again* —; other devices can find it, under the computer's own name (the page shows it), for 3 minutes from the page's opening, even once the box has folded, or at any time with *Always visible* on; while headphones or a speaker are connected it does not look by itself, so their sound is not interrupted, and *Search again* looks). Click them in the *Nearby* list. A device that starts pairing from its own side (a phone, a keyboard) is asked about first, even with this page closed: the page comes up with "wants to pair with this computer", and it pairs only once you click Pair. Nothing pairs or connects behind your back. Bluetooth turned off stays off, even after a restart. Headphones and speakers take the sound the moment they connect; nothing pops up, the sound moving is the sign, and the gear box's output list — or the list under the music in the playing box (scroll down on the song's name) — sends it anywhere else. AirPods whose case you open beside the computer, while nothing Bluetooth is connected, turn the Bluetooth symbol on the bar blue ("AirPods Pro nearby"); on this page they come first, with their batteries, and a click connects them. When they leave — back in their case, switched off, out of range — the music keeps playing where it was playing before (a speaker still connected, else the computer's own); nothing pauses unless you pause it. When StandardOS itself moves the sound — an output you pick in the gear box or the playing box, or AirPods put in their case — what is playing pauses for a moment and goes on once the new output plays, so no words are lost in the change; turn *Pause while switching* off in **Controls → Bluetooth** if you would rather it never paused (it also pauses videos). After a sleep, at login, or when Bluetooth is turned back on, Standard reconnects the headphones and speakers that were connected when you left (never a phone or a computer; turn *Connect automatically* off on a device to stop it). During a call (an app that talks and listens, as Meet or Discord does) the headphones' microphone is used, and the computer's own comes back when the call ends; the rest of the time the computer's microphone stays the one in use, so the music keeps its quality. A microphone you plugged in (a USB microphone) is never replaced: on a call, or while a recording program records over a track, it stays the microphone and the headphones keep their music quality. A headset at 10 % is said by the gear for a moment ("AirPods Pro · 10%"), with no notification.
+### Connect Bluetooth headphones or a speaker
+
+1. Put them in pairing mode. For AirPods, open the case beside the computer and hold the button on the case.
+2. Open **Controls → Bluetooth**. While the page is open, the computer looks for devices for 30 seconds; **Search again**, at the bottom of the page, looks once more.
+3. Click them under **Nearby**.
+
+The sound moves to them as soon as they connect. No notification comes: the sound moving is the sign, and the gear shows their name for a moment. To send the sound somewhere else, use the output list in the gear box. The playing box has the same list under the music (scroll down on the song's name).
+
+While headphones or a speaker are connected, the page does not look for devices by itself, so their sound is not interrupted: click **Search again**.
+
+AirPods you have paired need no search. Open their case beside the computer while no Bluetooth headphones or speaker is connected: the Bluetooth reading beside the gear turns blue (*AirPods Pro nearby*), and on this page they come first, with their batteries. A click connects them.
+
+### Pair a phone, a computer or a keyboard
+
+1. Open **Controls → Bluetooth**. For the next 3 minutes, other devices can find this computer, even once the page has closed. They see it under the name the page shows (*Visible to others as "…"*). With **Always visible** on, on the same page, they can find it at any time.
+2. Start the pairing on the other device.
+3. The computer asks you first, even with the page closed: the page comes up with the device's name and *Wants to pair with this computer*. Click **Pair**. If both screens show a number, check that it is the same, and click **It matches: pair**.
+
+Nothing pairs without your click, and a question left unanswered for 45 seconds is a no. When you pair a keyboard from this page, the page may show a number: type it on the keyboard, then press <kbd>Enter</kbd>.
+
+### Bluetooth: what happens by itself
+
+| When | What happens | To change it |
+|---|---|---|
+| Headphones or a speaker connect | The sound moves to them, and the apps already playing move with it. A phone or a computer never takes the sound. | Choose another output in the gear box. |
+| Headphones or a speaker leave: switched off, out of range, disconnected | The music goes on through the output you used before them. Nothing pauses. | — |
+| AirPods go back in their case | The sound moves at once to the output you used before them (a speaker still connected, else the computer's own), even with the lid open. One AirPod back in your ear brings it back, unless you chose another output meanwhile. | — |
+| StandardOS moves the sound: an output you pick in the gear box or the playing box, AirPods put in their case or back in an ear | What is playing pauses for a moment and goes on once the new output plays, so no words are lost in the change. Videos pause too. | Turn off **Pause while switching** in **Controls → Bluetooth**. |
+| After a sleep, at login, or when Bluetooth is turned back on | The headphones and speakers that were connected when you left connect again. Never a phone or a computer, and never ones you disconnected, switched off or put back in their case. | Turn off **Connect automatically** on the device's page (click **›** beside it). |
+| A call starts (an app that talks and listens, as Meet or Discord does) while Bluetooth headphones play | The headphones' microphone is used until the call ends; then the computer's own comes back. The rest of the time the computer's microphone stays in use, so the music keeps its quality. | — |
+| A USB microphone is in use | It stays the microphone, on a call too, and while a recording program records over a track. The headphones keep their music quality. | — |
+| A headset's battery reaches 10 % | The gear says it for a moment (*AirPods Pro · 10%*), with no notification. | — |
+| You turn Bluetooth off | It stays off, even after a restart. | Turn it on again in **Controls → Bluetooth**. |
 
 ### Two outputs at once
 

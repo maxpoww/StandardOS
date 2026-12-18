@@ -10,14 +10,16 @@ A computer has to reach the internet for some things. This is what StandardOS it
 |---|---|
 | StandardOS's updates | Golem downloads each new version from GitHub, and asks whether its prebuilt pieces exist |
 | NixOS's packages | The pieces of the system and of the apps you install, from cache.nixos.org (also asked, before an update, to check that the internet works) |
+| Icons of apps the box finds | When a search in the box finds an app to install whose picture is not on your computer, the box fetches its icon from Flathub's icon catalogue, or out of the app's package on cache.nixos.org, and keeps it. Those servers see which apps' icons are asked for, not what you typed |
 | The time | The clock is set from the internet's time servers (pool.ntp.org) |
 | The browser's updates | Seam asks Mozilla for new Firefox releases, every four hours |
 | Firmware updates | Device firmware, from the Linux firmware service, once a day |
 | The AI model (only if you ask for it) | Downloaded once from Hugging Face when you press Download in **Controls → AI**; the model itself has no network (see [Ask Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on)) |
 | Ask Golem with Claude (only if you choose it) | Your question, what you hand it with the question (a selection, a session on the card), and what Golem's tools read to answer it go to Anthropic through your own Claude Code, while **Where it thinks** in **Controls → AI** says Claude |
 | The browser's safety checks | Seam keeps Firefox's Safe Browsing (dangerous sites), certificate checks and the hotel Wi-Fi check, and uBlock Origin updates its block lists |
+| The browser's video component (Widevine) | Seam downloads Google's Widevine module by itself, and keeps it up to date, the way Firefox does, so protected films and music (Netflix, Spotify, Disney+) can play. It can be turned off in Seam's settings |
 
-None of these carries anything about you, except Ask Golem with Claude, which carries what you ask it and only while you choose it. The waves that spread updates over a week are worked out on your computer, not asked from anyone. Apps you install, and the websites you visit, are their own business; Seam blocks ads and trackers, and has Firefox's telemetry turned off.
+None of these carries anything about you, except two: the icons, which tell the servers that hold them which apps a search found, and Ask Golem with Claude, which carries what you ask it and only while you choose it. The waves that spread updates over a week are worked out on your computer, not asked from anyone. Apps you install, and the websites you visit, are their own business; Seam blocks ads and trackers, and has Firefox's telemetry turned off.
 
 ## The lock screen and your password
 
