@@ -153,4 +153,4 @@ A change is made in the AirPods themselves. Everything here stays between the co
 | **Storage** | How full the disk is, **Free up space** (empty the Bin, caches, old system versions), your drives: check, format, rename, eject. |
 | **Processor** | What uses the processor; force an app to quit. |
 | **Memory** | What uses the memory; close an app to free it. |
-| **Graphics** | Your graphics cards; which apps run on the faster one; full effects or *No blur* for weak graphics. |
+| **Graphics** | Your graphics cards; which apps run on the faster one; **Effects**, **Full** or **Light** (no blur, for weak graphics). |
