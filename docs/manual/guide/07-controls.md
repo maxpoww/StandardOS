@@ -59,20 +59,22 @@ Most daily switches do not need Controls at all. The gear's box has:
 ### Connect Bluetooth headphones or a speaker
 
 1. Put them in pairing mode. For AirPods, open the case beside the computer and hold the button on the case.
-2. Open **Controls → Bluetooth**. While the page is open, the computer looks for devices for 30 seconds; **Search again**, at the bottom of the page, looks once more.
+2. Open **Controls → Bluetooth**. While the page is open, the computer looks for devices for 30 seconds; the round arrows at the bottom of the page (**Search again**) look once more.
 3. Click them under **Nearby**.
 
 The sound moves to them as soon as they connect. No notification comes: the sound moving is the sign, and the gear shows their name for a moment. To send the sound somewhere else, use the output list in the gear box. The playing box has the same list under the music (scroll down on the song's name).
 
-While headphones or a speaker are connected, the page does not look for devices by itself, so their sound is not interrupted: click **Search again**.
+While headphones or a speaker are connected, the page does not look for devices by itself, so their sound is not interrupted: click the round arrows (**Search again**).
 
-AirPods you have paired need no search. Open their case beside the computer while no Bluetooth headphones or speaker is connected: the Bluetooth reading beside the gear turns blue (*AirPods Pro nearby*), and on this page they come first, with their batteries. A click connects them.
+AirPods you have paired need no search. Open their case beside the computer while no Bluetooth headphones or speaker is connected: the Bluetooth reading turns blue, and on this page they come first, with their batteries. A click connects them. The readings wait hidden behind the gear: rest the pointer on the gear to bring them out, then on the blue one to read *AirPods Pro nearby*.
 
 ### Pair a phone, a computer or a keyboard
 
-1. Open **Controls → Bluetooth**. For the next 3 minutes, other devices can find this computer, even once the page has closed. They see it under the name the page shows (*Visible to others as "…"*). With **Always visible** on, on the same page, they can find it at any time.
+1. Open **Controls → Bluetooth**. For the next 3 minutes, other devices can find this computer, even once the page has closed. They see it under the name the page shows (*Visible to others as “…”*). With **Always visible** on, on the same page, they can find it at any time.
 2. Start the pairing on the other device.
-3. The computer asks you first, even with the page closed: the page comes up with the device's name and *Wants to pair with this computer*. Click **Pair**. If both screens show a number, check that it is the same, and click **It matches: pair**.
+3. The computer asks you first, even with the page closed: the page comes up with the device's name and one of two questions.
+    - A number and *Does it show the same number?*: phones and computers usually pair this way, and show a number too. If the two numbers are the same, click the tick (**It matches: pair**).
+    - *Wants to pair with this computer*, with no number: click the tick (**Pair**).
 
 Nothing pairs without your click, and a question left unanswered for 45 seconds is a no. When you pair a keyboard from this page, the page may show a number: type it on the keyboard, then press <kbd>Enter</kbd>.
 
@@ -80,7 +82,7 @@ Nothing pairs without your click, and a question left unanswered for 45 seconds 
 
 | When | What happens | To change it |
 |---|---|---|
-| Headphones or a speaker connect | The sound moves to them, and the apps already playing move with it. A phone or a computer never takes the sound. | Choose another output in the gear box. |
+| Headphones or a speaker connect | The sound moves to them, and the apps already playing move with it. During a call (while something records from a microphone) only headphones take the sound; a speaker waits until you choose it. A phone or a computer never takes the sound. | Choose another output in the gear box. |
 | Headphones or a speaker leave: switched off, out of range, disconnected | The music goes on through the output you used before them. Nothing pauses. | — |
 | AirPods go back in their case | The sound moves at once to the output you used before them (a speaker still connected, else the computer's own), even with the lid open. One AirPod back in your ear brings it back, unless you chose another output meanwhile. | — |
 | StandardOS moves the sound: an output you pick in the gear box or the playing box, AirPods put in their case or back in an ear | What is playing pauses for a moment and goes on once the new output plays, so no words are lost in the change. Videos pause too. | Turn off **Pause while switching** in **Controls → Bluetooth**. |
@@ -129,7 +131,7 @@ A change is made in the AirPods themselves. Everything here stays between the co
 | **Lock screen** | When the screen locks when left alone; whether the password is asked when the computer starts; its background (your wallpaper, a picture of its own, or a plain colour); whether it shows the music and the notifications; **Lock now**; with KDE Connect, which of your phones may unlock it. |
 | **Your account** | Your name, your picture, your password, your fingerprints (on computers with a reader). |
 | **Privacy** | What is using the microphone or the camera right now; mute the microphone. |
-| **Updates** | Whether you are up to date, **Update now**, **Hold updates** for two weeks, **Go back** to the version before, the versions kept and what each one changed. See [Updates](#guide-updates). |
+| **Updates** | Whether you are up to date, **Update now**, **Hold updates** for two weeks, **Go back to it** for the version before, the versions kept and what each one changed. See [Updates](#guide-updates). |
 | **Golem** | What Golem needs from you, what it is doing, its diary (what it did, when and why, with an undo), its jobs and its laws. See [Golem](#guide-golem). |
 | **AI** | **Ask Golem**: questions about this computer and about StandardOS, answered by a model that runs on this computer (or by Claude, if you choose it). Off until you turn it on. See [Ask Golem](#guide-golem--ask-golem-ai-off-unless-you-turn-it-on). |
 

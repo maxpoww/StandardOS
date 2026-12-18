@@ -17,7 +17,7 @@ Press an arrow key during that second to hold the menu.
 | In the boot menu (BIOS) | the newest 15 |
 | On disk | 15 system generations; only 3 when less than 15 GiB are free |
 
-Starting an older generation is safe, changes nothing on disk, and lasts for that one start. To stay on the version before, start the newest one normally and use **Controls → Updates → Go back** (below). Go back holds the version that is *running* and starts the one before it, so pressing it while an older generation runs would hold that one instead.
+Starting an older generation is safe, changes none of your files, and lasts for that one start. To stay on the version before, start the newest one normally and use **Controls → Updates → Go back** (below). Go back holds the version that is *running* and starts the one before it, so pressing it while an older generation runs would hold that one instead.
 
 !!! note "The boot menu's password"
     Starting any entry never asks for a password. The menu asks for one only to **edit** an entry (<kbd>e</kbd>) or open GRUB's command line (<kbd>c</kbd>) — the classic way to get a root shell without a password. User `golem`; `sudo boot-password` shows the password.

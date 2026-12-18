@@ -30,7 +30,7 @@ Desktop
 :   The files of your **Desktop** folder, shown behind the windows. A click on the bare background hides or shows them. See [The desktop](#guide-files--the-desktop).
 
 Diary
-:   Golem's record of what it did on your computer, when and why, newest first, with an undo where one is possible. Read it in **Controls → Golem**, or type `diary` in a terminal. See [Golem's page](#guide-golem--golems-page).
+:   Golem's record of what it did on your computer, when and why, with an undo where one is possible; what you and the AI did is in it too. **Controls → Golem** shows it newest first; `diary` in a terminal shows the last twenty, oldest first. See [Golem's page](#guide-golem--golems-page).
 
 Dock
 :   The row of app icons at the bottom of the screen. It starts with three tiles — **Apps**, **Recycle Bin** and **Control panel** — and holds the apps you pin. It steps aside when a window needs its place, and comes back when you touch the bottom edge with the pointer. Also called the taskbar. See [Apps and the dock](#guide-dock).
@@ -81,7 +81,7 @@ OPTIONS
 :   StandardOS's name for the top bar's pills, their boxes and the card. They come when they have something to offer, and stay out of the way when they do not. **Controls → Rounded corners** uses the name for them.
 
 Overview
-:   All your desks as a grid of three by three, with their windows. Open it with <kbd>Super</kbd>+<kbd>R</kbd> or a three-finger swipe up. Also called Mission Control (Mac) or Task View (Windows). See [The overview](#guide-windows--the-overview).
+:   Your desks as a grid of three by three, with their windows: nine at a time, and the wheel shows the next nine. Open it with <kbd>Super</kbd>+<kbd>R</kbd> or a three-finger swipe up; on a desk where windows overlap, the first swipe opens the spread and the second the overview. Also called Mission Control (Mac) or Task View (Windows). See [The overview](#guide-windows--the-overview).
 
 Palette
 :   A set of colours for your apps (the terminal and the browser's frame among them), the websites and the wallpaper. The shell — the top bar and its pills, the bell, the boxes, the lock screen — keeps its own colours, whatever the palette. StandardOS ships many palettes; a new install wears Morandi. See [Controls](#guide-controls).

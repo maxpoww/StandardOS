@@ -1,6 +1,6 @@
 # The top bar
 
-The bar along the top of the screen shows what you need to know now, and nothing else. Its round buttons — *pills* — appear only when they have something to say: the phone pill only while a phone is plugged in, the task pill only while something long is running.
+The bar along the top of the screen shows what you need to know now, and nothing else. Its round buttons are called *pills*. The gear, the card's pill, the bell and the clock are always there, and the window pill while you work in a window; the others appear only when they have something to say: the phone pill only while a phone is plugged in, the task pill only while something long is running.
 
 Two habits work on every pill: **hover** it to see more, and **scroll down** on it to open its box (scroll up, or move away, to fold it). <kbd>Ctrl</kbd>+<kbd>+</kbd> and <kbd>Ctrl</kbd>+<kbd>−</kbd> with the pointer on the bar make the whole bar bigger or smaller; <kbd>Ctrl</kbd>+<kbd>0</kbd> puts it back.
 

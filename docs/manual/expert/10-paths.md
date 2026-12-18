@@ -67,7 +67,7 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 | To see | Run |
 |---|---|
 | Last night's update | `journalctl -u golem-autoupdate --since yesterday` |
-| An "Update now" | `journalctl -u golem-autoupdate` (Update now starts that unit) |
+| An "Update now" | `journalctl -u golem-update-now -u golem-autoupdate` (Update now starts `golem-update-now.service`, which marks `/run/golem-update-now` and starts `golem-autoupdate`) |
 | The first-boot build | `journalctl -u golem-first-boot` |
 | A dock install | `journalctl -u waverunner-apply` |
 | A rollback | `journalctl -u golem-rollback -u golem-go-back` |

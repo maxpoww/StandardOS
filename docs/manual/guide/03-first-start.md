@@ -31,7 +31,7 @@ About a minute after the first start, Golem:
 2. builds your computer's own system — the newest version of StandardOS, with its exact drivers, its name and the account name you typed,
 3. sets it to start at the next restart.
 
-On a slower computer (one with less than 6 GB of memory, for example), Golem first leaves the computer to you for a quarter of an hour. Then it waits for a minute when the computer is not busy.
+On a slower computer (one with less than 6 GB of memory, for example), Golem first leaves the computer to you for a quarter of an hour. Then it starts at the first moment the computer is calm (over the last minute, less than half of its processors at work on average), and it never waits more than an hour in all.
 
 You can use the computer normally meanwhile; Golem works at the lowest priority. If there is no internet, it waits a quarter of an hour for it, then tries again an hour later or at the next start. When it has finished, Golem's diary (**Controls → Golem**) says *Finished setting up this computer*. When you next restart, your computer starts with its own system, and your account carries the name you typed. Apps you installed in the meantime arrive with that restart.
 

@@ -7,7 +7,7 @@ Most problems in StandardOS fix themselves, and most of the rest take one click.
 **The desktop broke after an update.**
 
 1. If it crashes twice in a row, do nothing: StandardOS goes back to the version before by itself, restarts and tells you.
-2. If it starts but something no longer works, use **Controls → Updates → Go back**. Golem will not take that version again; it waits for a fixed one.
+2. If it starts but something no longer works, open **Controls → Updates** and choose **Go back to it**, then **Go back and restart**. Golem will not take that version again; it waits for a fixed one.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
@@ -123,9 +123,9 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 
 **An app does not open.**
 
-1. Open **Controls → Processor**. If the app is in the list under *Using the processor*, it is running without a window: click it, click **Force quit**, then click again to confirm. Open the app again.
-2. If you asked for the app before the computer's first restart, it arrives with that restart (see *"Your apps arrive at the next restart"* above).
-3. Restart the computer.
+1. If you asked for the app before the computer's first restart, it arrives with that restart (see *"Your apps arrive at the next restart"* above).
+2. It may have started without a window and still be running, which keeps it from opening again. **Controls → Processor** cannot close it: there an app without a window counts as the system's own (listed only with **Show system tasks** on, as *Part of the system*), with no **Force quit**. If you are at ease typing commands, open a terminal (<kbd>Super</kbd>+<kbd>E</kbd>), type `pkill` and the app's name, for example `pkill gimp`, and open the app again.
+3. Otherwise, restart the computer.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
@@ -133,7 +133,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 
 1. Wait a moment: a busy app often comes back by itself.
 2. Close its window: the **×** at the left of the window pill, or <kbd>Super</kbd>+<kbd>Q</kbd>.
-3. If it does not close, open **Controls → Processor**, click the app, click **Force quit**, then click again to confirm. What you had not saved in that app is lost.
+3. If it does not close, open **Controls → Processor**, click the app, click the lightning bolt at the top (**Force quit**), then click it again to confirm. What you had not saved in that app is lost.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
@@ -189,7 +189,7 @@ If you cannot, StandardOS steps in by itself as the battery runs down, so that a
 | Asleep for two hours, at any charge | It hibernates, on the charger too. | Nothing: your work is kept. |
 | Plugged in, and still going down | A charger too weak for what the computer is doing (a USB-C hub, a phone charger) counts as no charger: the same steps happen, and the first warning says *the charger is not keeping up*. | Use the computer's own charger. |
 
-A computer that cannot hibernate goes to sleep instead.
+A computer that cannot hibernate goes to sleep at 5 % instead, and once asleep it stays asleep: the three rows about a computer asleep do not happen on it.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
@@ -199,7 +199,7 @@ It is hibernating: writing what you had open to the disk, then turning off.
 
 1. Plug in.
 2. Wait for it to turn off. Do not hold the power button meanwhile.
-3. Press the power button once: everything comes back.
+3. Press the power button once. On an encrypted drive, type the drive's password when it is asked for; then everything comes back.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
@@ -207,11 +207,11 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 
 **My Wi-Fi network is not in the list.**
 
-1. Open **Controls → Wi-Fi**. If it shows **Airplane mode**, turn airplane mode off. (The airplane-mode key turns Wi-Fi and Bluetooth off without a word on the screen.)
-2. If it says *Wi-Fi is off*, turn Wi-Fi on there.
+1. Open **Controls → Wi-Fi**. If it shows **Airplane mode**, turn airplane mode off.
+2. If it says *Wi-Fi is off*, turn Wi-Fi on there. Wi-Fi turned off some other way, such as a key on the laptop, shows this way too.
 3. If it says *The hotspot is using the Wi-Fi radio*, turn the hotspot off: while the computer shares its connection, its Wi-Fi is busy with that.
-4. Click **Search again**, at the bottom of the page.
-5. A network that hides its name is never in the list. Click **Join a hidden network…** and type its name.
+4. Click the round arrows at the bottom of the page (**Search again**).
+5. A network that hides its name is never in the list. Click the **+** at the bottom of the page (**Join a hidden network…**) and type its name.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
@@ -242,7 +242,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 1. Click the gear at the top left. If the volume says *Muted*, click its symbol.
 2. Click the output's name under the volume, and choose the speakers or headphones you want. Headphones take the sound the moment they connect, so it may be going to a pair you forgot was on.
 3. Open **Controls → Volume**: each app that is playing has its own volume there.
-4. If the list of outputs says *Nothing to play sound through*, restart the computer.
+4. If the gear shows no volume and no output at all, open **Controls → Sound output**. If it says *Nothing to play sound through.*, restart the computer.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
@@ -251,8 +251,8 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 1. Open **Controls → Bluetooth**. If it shows **Airplane mode**, turn airplane mode off. If it says *Bluetooth is off*, turn Bluetooth on there.
 2. If the headphones are connected to a phone or another computer, disconnect them there first.
 3. If they say *Could not connect. Try again*, click them again.
-4. Put them in pairing mode and click **Search again**. While other headphones or a speaker are connected, the page does not search by itself.
-5. Still refused: click **›** beside them, click **Forget**, then click again to confirm. Pair them again as new: see [Connect Bluetooth headphones or a speaker](#guide-controls--connect-bluetooth-headphones-or-a-speaker).
+4. Put them in pairing mode and click the round arrows at the bottom of the page (**Search again**). While other headphones or a speaker are connected, the page does not search by itself.
+5. Still refused: click **›** beside them, click the bin at the top (**Forget**), then click it again to confirm. Pair them again as new: see [Connect Bluetooth headphones or a speaker](#guide-controls--connect-bluetooth-headphones-or-a-speaker).
 6. If the page says *The Bluetooth service is not running*, restart the computer.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
@@ -262,7 +262,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 1. Check that the screen is switched on and set to the input its cable is in. Then unplug the cable and plug it in again.
 2. Open **Controls → Monitors**. If the screen is not among the screens shown there, the computer does not see it: try another cable or another port.
 3. Under **Screens**, if **Only …** is chosen, choose **Extend** (or **Mirror**).
-4. On a laptop with a display key (a screen drawn on it, often <kbd>F7</kbd> or <kbd>F8</kbd>): each press goes to the next way of using the screens — only the laptop, mirror, extend, only the other screen.
+4. On a laptop with a display key (a screen drawn on it, often <kbd>F7</kbd> or <kbd>F8</kbd>): the first press opens **Controls → Monitors**; each press after that, while it is open, goes to the next way of using the screens — only the laptop, mirror, extend, only the other screen.
 
 With three screens, see also [Several screens](#guide-windows--several-screens).
 
@@ -321,7 +321,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 StandardOS cannot reset it for you. **Controls → Your account** changes the password only after you type the current one, and the computer has no other account to change it from.
 
 1. Try once more, slowly, with Caps Lock off. After ten wrong passwords the lock screen stops asking for ten minutes.
-2. If you are at ease typing commands, you can set a new password from the installation USB stick. Start the computer from it and choose **Start** (not Install). Then follow the Expert part's [When nothing starts](#expert-recovery--when-nothing-starts) as far as `sudo nixos-enter --root /mnt`; an encrypted drive asks for its own password on the way. There, type `passwd` and your user name, for example `passwd ana`, and choose the new password twice. Type `exit`, remove the stick and restart.
+2. If you are at ease typing commands, you can set a new password from the installation USB stick. Start the computer from it and choose **Start** (not Install). Its keyboard is set to US English: if yours is another, first type `sudo loadkeys` and your layout, for example `sudo loadkeys la-latin1` (Latin America) or `sudo loadkeys es` (Spain), so that the passwords you type come out as you mean them. Then follow the Expert part's [When nothing starts](#expert-recovery--when-nothing-starts) as far as `sudo nixos-enter --root /mnt`; an encrypted drive asks for its own password on the way. There, type `passwd` and your user name, for example `passwd ana`, and choose the new password twice. Type `exit`, then `sudo reboot`, and take the stick out while the computer restarts.
 3. Otherwise, the only way left is to install StandardOS again, which erases the drive.
 
 After a new password is set this way, the passwords that apps kept in your keyring stay locked with the old one.
@@ -344,8 +344,8 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 
 1. If nothing happens when you press the power button, plug in the charger, wait a minute, and press it once. A computer that hibernated on an empty battery comes back with everything you had open.
 2. If it asks for a password before anything else, that is your drive's encryption password: type it and press <kbd>Enter</kbd>. The screen says "Password" in English, whatever your language, and waits as long as you need.
-3. If it stops on the way, or the desktop never comes, start an older version. Restart; the boot menu shows for one second. Press an arrow key to hold it, and choose **Previous Versions**. Its first line is the newest version, the one that failed: choose one below it. Each line says its number and date. Starting an older version changes nothing on disk, and lasts for that one start.
-4. If the older version works, choose it the same way at each start until a fixed version arrives, and report the problem ([Where to ask](#guide-troubleshooting--where-to-ask)).
+3. If it stops on the way, or the desktop never comes, start an older version. Restart; the boot menu shows for one second. Press an arrow key to hold it, and choose **Previous Versions**. Its first line is the newest version, the one that failed: choose one below it. Each line says its number and date. Starting an older version changes none of your files, and lasts for that one start.
+4. If the older version works, choose it the same way at each start until a fixed version arrives, and report the problem ([Where to ask](#guide-troubleshooting--where-to-ask)). **Go back** in **Controls → Updates** cannot help here: it leaves the version that is running, so it works only from a newest version that still reaches the desktop. On computers that start with UEFI, as most do, the boot menu keeps only the three newest versions, and each new one pushes the oldest off the list.
 5. If no version starts, the last resort is the installation USB stick, with commands to type: see the Expert part's [When nothing starts](#expert-recovery--when-nothing-starts).
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
@@ -363,7 +363,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 
 ## Still stuck?
 
-If the trouble came with an update, start an older version from the boot menu (**Previous Versions**): it changes nothing on disk, and lasts for that one start. If the older version works, start normally again and use **Controls → Updates → Go back**: StandardOS returns to the version before and stays there. The Expert part's [Recovery](#expert-recovery) explains every tool, down to repairing a computer that does not start at all.
+If the trouble came with an update, start an older version from the boot menu (**Previous Versions**): it changes none of your files, and lasts for that one start. If the older version works and the newest still reaches the desktop, start normally again, open **Controls → Updates** and choose **Go back to it**, then **Go back and restart**: StandardOS returns to the version before and stays there. Go back always leaves the version that is running, so it is no help from the older one; if the newest never reaches the desktop, see [The computer does not start](#guide-troubleshooting--starting-the-computer). The Expert part's [Recovery](#expert-recovery) explains every tool, down to repairing a computer that does not start at all.
 
 If nothing here helps, ask for help.
 
@@ -372,8 +372,8 @@ If nothing here helps, ask for help.
 Whoever helps you needs a few facts. Collect them first:
 
 1. Write down what you did, what you expected, and what happened instead.
-2. Note the version. **Controls → About StandardOS** shows it under the computer's name, for example *StandardOS 26.12 test 4*. In a terminal (<kbd>Super</kbd>+<kbd>E</kbd> opens one), `status` gives its exact code: the twelve letters and digits after *Standard* on its first line.
-3. Type `diary` in a terminal and copy what it shows: the last twenty things Golem did on this computer, when, and why. The same list is in **Controls → Golem**.
+2. Note the version. **Controls → About StandardOS** shows it under the computer's name, for example *StandardOS 26.12 test 4*. In a terminal (<kbd>Super</kbd>+<kbd>E</kbd> opens one), `status` gives its exact code: the twelve letters and digits after *Standard* on its first line. When an update is waiting for a restart, that first line is the next version, and the one running is on the line that starts *Running now:*.
+3. Type `diary` in a terminal and copy what it shows: the last twenty things done on this computer, by Golem, by you or by the AI, oldest first, with when and why. **Controls → Golem** shows the same diary, newest first.
 4. Take a photo of any message on the screen.
 
 Nothing of this leaves your computer by itself: you choose what you send.
