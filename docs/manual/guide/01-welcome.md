@@ -28,6 +28,10 @@ The rule that holds it together: **Golem has no power you do not have.** Everyth
 
 **It speaks your language.** The desktop and its apps are available in English, Spanish, Portuguese, French, Italian and German.
 
+## Why it is called Standard
+
+A standard is the thing everyone can count on and anyone can build on: the plug that fits every socket, the web page that opens on every screen. StandardOS is made to be that for the personal computer. It is free for everyone and nobody can close it, it is the same on every computer it runs on, and it answers to the person using it, not to whoever sells the computer. That is also why its commands are plain words, such as `update`, `status` and `recover`, and why what it does is written down: here, and in its source.
+
 ## How the screen is organised
 
 The first time you see the desktop, there are four things to recognise:
@@ -42,6 +46,10 @@ The first time you see the desktop, there are four things to recognise:
 The **Guide** (this part) explains StandardOS for everyday use: the screen, settings, apps, files, updates, and what to do when something goes wrong. It needs no technical knowledge.
 
 The **Expert** part explains how the system is made and how to change it beyond the settings: the configuration files, the commands, the update system, recovery and building StandardOS yourself.
+
+A third book, **For agents**, is for AI agents that work on a StandardOS computer on your behalf. It is on StandardOS's website, with the other two.
+
+If something is not working, start with [When something goes wrong](#guide-troubleshooting).
 
 !!! tip "This page is on your computer"
     The same documentation is installed on every StandardOS computer and works without internet. Open it from **Controls → Documentation**, or type `manual` in a terminal.
