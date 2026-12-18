@@ -1,6 +1,21 @@
 # Keyboard shortcuts
 
-Every shortcut of StandardOS, in one place. <kbd>Super</kbd> is the key with the logo on it (Windows or command key). You can add your own: see [Configuration](#expert-configuration--your-own-desktop-configuration) in the Expert part.
+Every shortcut of StandardOS, in one place. You can add your own: see [Configuration](#expert-configuration--your-own-desktop-configuration) in the Expert part.
+
+## How the keys are written
+
+| Written | What it means |
+|---|---|
+| <kbd>Super</kbd> | The key with the Windows logo, or the command key (⌘) on a Mac keyboard |
+| <kbd>Super</kbd>+<kbd>L</kbd> | Hold down the first key (or keys), press the last one, then let go. A <kbd>+</kbd> inside a key, as in <kbd>Ctrl</kbd>+<kbd>+</kbd>, is the plus key itself |
+| (tap) | Press and let go at once, with nothing else pressed in between. <kbd>Super</kbd> counts as a tap only if you let go within about a third of a second; held longer, it opens nothing |
+| (hold), held | Keep the key down: while you talk, or for the time given (<kbd>Print</kbd> 1.5 seconds, the power key 5 seconds) |
+| <kbd>1</kbd>…<kbd>9</kbd> | Any one of the keys from 1 to 9 |
+| <kbd>Super</kbd>+<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | <kbd>Super</kbd> with any one of these keys, each for its own direction |
+| <kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> | Several shortcuts in one row: <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>X</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>. Their meanings follow in the same order. A · separates shortcuts the same way |
+| <kbd>.</kbd><kbd>/</kbd> | Type one key, then the other |
+
+<kbd>Enter</kbd> is the key some keyboards mark Return: <kbd>Super</kbd>+<kbd>Return</kbd> below is the same key. <kbd>Print</kbd> is the Print Screen key, often marked PrtSc; on a keyboard without one, such as a Mac's, the card's **Captures** page takes screenshots. On a Mac keyboard, option is <kbd>Alt</kbd>, and delete is <kbd>Backspace</kbd>.
 
 ## The essentials
 
