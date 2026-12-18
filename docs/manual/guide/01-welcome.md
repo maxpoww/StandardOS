@@ -18,13 +18,13 @@ The rule that holds it together: **Golem has no power you do not have.** Everyth
 
 ## What makes StandardOS different
 
-**It does not break.** An update is built and tested on its own before it replaces anything. If the new version does not work, your computer keeps the old one. If the desktop ever fails to start, it goes back by itself to the last version that worked.
+**Updates can be taken back.** An update is built and tested on its own before it replaces anything. If the new version does not build, your computer keeps the one it has. If the desktop fails to start after an update, it goes back by itself to the last version that worked, and any update can be taken back by hand.
 
 **It updates itself, quietly.** Golem checks for a new version at night, when you are not using the computer, and gets it ready for the next time you start. You never have to wait for an update in the middle of your work.
 
 **It is yours.** There is no account to create, no advertising and no telemetry: nothing about you or your use of the computer is ever sent anywhere. The system is free software, and every part of it can be read and changed.
 
-**It works on the computer you already have.** StandardOS runs well on machines that are ten years old, and it sets itself up for your hardware when you install it.
+**It works on the computer you already have.** StandardOS runs on most 64-bit computers made in the last fifteen years with 4 GB of memory, a 2013 MacBook Air among them, and it sets itself up for your hardware when you install it.
 
 **It speaks your language.** The desktop and its apps are available in English, Spanish, Portuguese, French, Italian and German.
 
