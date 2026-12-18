@@ -8,6 +8,9 @@ hl.on("hyprland.start", function()
 -- come back after a minute here — a locked session ignores them anyway.
 hl.dispatch(hl.dsp.submap("login"))
 hl.exec_cmd("lock --login")
+-- A last-resort screen masks the dock for its boot (desktop/crash-recovery.nix);
+-- a normal start after it without a restart takes the mask away and starts it.
+hl.exec_cmd("sh -c '[ \"$(systemctl --user is-enabled waverunner.service 2>/dev/null)\" = masked-runtime ] && systemctl --user unmask --runtime waverunner.service && systemctl --user start waverunner.service'")
 hl.timer(function()
     if hl.get_current_submap() == "login" then
         hl.dispatch(hl.dsp.submap("reset"))

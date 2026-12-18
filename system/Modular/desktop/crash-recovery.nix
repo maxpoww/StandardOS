@@ -157,6 +157,13 @@ in
         },
     })
     hl.on("hyprland.start", function()
+        -- NO DOCK HERE (the night audit, 2026-12-18): this screen has no lock,
+        -- and the dock (a user service that restarts itself) came back on it
+        -- within seconds — after a crash loop on a LOCKED, unattended
+        -- machine, apps opened without the password. Masked for this boot
+        -- only (--runtime: the Restart below clears it) and stopped if it was
+        -- already up; a normal start takes a leftover mask away (autostart.lua).
+        hl.exec_cmd("systemctl --user mask --runtime --now waverunner.service")
         hl.exec_cmd("hyprctl setcursor phinger-cursors-light 24")
         hl.exec_cmd("${lastResort}")
     end)

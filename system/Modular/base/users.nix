@@ -159,7 +159,9 @@
         edit() {
           f=$1; shift
           [ -f "$f" ] || return 0
-          sed "$@" "$f" > "$f.golem-tmp" \
+          # (umask 077: under activation's 022 a full copy of /etc/shadow was
+          # world-readable until the chmod — the night audit, 2026-12-18.)
+          ( umask 077; sed "$@" "$f" > "$f.golem-tmp" ) \
             && chmod --reference="$f" "$f.golem-tmp" && chown --reference="$f" "$f.golem-tmp" \
             && mv "$f.golem-tmp" "$f"
         }

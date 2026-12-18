@@ -27,7 +27,28 @@ let
     set -u
     exec 9>>/run/golem-rebuild.lock
     ${pkgs.util-linux}/bin/flock -w 600 9 || { echo "golem-clean-system: a rebuild is running" >&2; exit 1; }
-    ${nix}/bin/nix-env --profile /nix/var/nix/profiles/system --delete-generations +2 || true
+    # The newest two versions AND the one this machine started from (the night
+    # audit, 2026-12-18): `+2` counts from the newest, and with an update and an
+    # app both waiting for the next start, the running version — the last one
+    # known to work — was deleted, and a bad update had nothing to go back to.
+    profile=/nix/var/nix/profiles/system
+    booted=$(readlink -f /run/booted-system)
+    # (Numbers from the glob itself: `ls` on these links lists the versions'
+    # CONTENTS — tested on a made-up profile.)
+    newest=$(for l in "$profile"-*-link; do [ -e "$l" ] || continue; n=''${l%-link}; echo "''${n##*-}"; done | sort -n | tail -n 2)
+    old=""
+    for link in "$profile"-*-link; do
+      [ -e "$link" ] || continue
+      n=''${link%-link}; n=''${n##*-}
+      case " $(echo $newest) " in *" $n "*) continue ;; esac
+      [ "$(readlink -f "$link")" = "$booted" ] && continue
+      old="$old $n"
+    done
+    if [ -n "$old" ]; then
+      # (word-split on purpose: one argument a generation)
+      ${nix}/bin/nix-env --profile "$profile" --delete-generations $old \
+        || echo "golem-clean-system: old versions could not be removed" >&2
+    fi
     ${nix}/bin/nix-collect-garbage || true
     if [ -x /nix/var/nix/profiles/system/bin/switch-to-configuration ]; then
       /nix/var/nix/profiles/system/bin/switch-to-configuration boot || true

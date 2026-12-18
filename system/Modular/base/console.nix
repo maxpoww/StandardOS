@@ -20,4 +20,14 @@
   # Leave /etc/vconsole.conf to the installer's seed (see header). mkForce so it
   # wins over the console module's own `environment.etc."vconsole.conf"`.
   environment.etc."vconsole.conf".enable = lib.mkForce false;
+
+  # THE INITRD'S KEYMAP (the night audit, 2026-12-18): nothing set console.keyMap
+  # since the old configuration.nix, so every initrd read keys as `us` — an
+  # encrypted disk's passphrase, typed in the installer under the owner's keymap
+  # (`loadkeys`), did not come out the same at boot on a German, French or
+  # Spanish keyboard. NixOS writes the initrd's own vconsole.conf from this (the
+  # seed above is stage 2's) and puts every keymap in the initrd. A machine's own
+  # system (from its first boot on) carries the owner's keymap; the baked
+  # first-boot system stays `us` (its default here) — see despues-del-iso.
+  console.keyMap = lib.mkDefault config.standard.keyboard.consoleKeyMap;
 }

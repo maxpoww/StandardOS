@@ -3731,6 +3731,13 @@ step_go() {
     # The last page: ENTER installs, ESC steps back, F1 abandons the whole
     # thing (the round-4 escape hatch — Max: the installer had no way out).
     printf '%s%s%s  ·  %s%s\n' "$IND" "$C_DIM" "$(t go_keys)" "$(t key_cancel)" "$NORM"
+    # Keys typed BEFORE the question was on the screen are not its answer (the
+    # night audit, 2026-12-18): read_key never flushed, and an ENTER pressed
+    # during the device diagnosis, or a double tap on the password's
+    # confirmation, was taken at once — the disk erased before the summary was
+    # seen. What waits is dropped, and what comes in the next half second.
+    sleep 0.5
+    while IFS= read -rsn1 -t 0.05 _; do :; done
     read_key || continue
     case $KEY in
       ENTER) break ;;
