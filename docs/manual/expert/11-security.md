@@ -4,7 +4,7 @@ StandardOS is a computer for one owner. Its security model is short: **nothing a
 
 ## No telemetry
 
-There is no telemetry, no crash reporting, no usage statistics and no account. The update waves are computed from the local `machine-id`; notices are local files. The network calls StandardOS makes by itself are listed in [Privacy and security](#guide-privacy): the update (`git fetch` from GitHub, the release cache), NixOS's binary cache, the clock, firmware metadata (fwupd, daily), the browser's update check (Mozilla), and previews of links you copy.
+There is no telemetry, no crash reporting, no usage statistics and no account. The update waves are computed from the local `machine-id`; notices are local files. The network calls StandardOS makes by itself are listed in [Privacy and security](#guide-privacy): the update (`git fetch` from GitHub, the release cache), NixOS's binary cache, the clock, firmware metadata (fwupd, daily), the browser's update check (Mozilla), and, only on a machine that turns on `standard.home.linkPreviews`, previews of links you copy.
 
 StandardOS is free software under the GPL-3.0-or-later, so that nobody can take it, add telemetry or ads, and ship it closed.
 
