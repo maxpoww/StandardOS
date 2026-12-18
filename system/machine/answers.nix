@@ -57,11 +57,17 @@ let
       trap 'exit 143' TERM   # stopped (a shutdown in the middle): the EXIT trap still runs
       trap 'exit 130' INT
 
+      # …and never without end (the night audit, 2026-12-18, as machine/apps.nix
+      # since 2025-11-25): a pipe put where the file should be held this run, and
+      # the rebuild lock with it — every install, update and Clean up — for ever;
+      # a file of gigabytes filled /tmp as root. Twenty seconds and one megabyte.
       put_as_owner() { # $1 root's file   $2 a path in the owner's folders
-        runuser -u ${user} -- ${ownerPut} "$2" < "$1"
+        runuser -u ${user} -- timeout 20 ${ownerPut} "$2" < "$1"
       }
       read_as_owner() { # $1 a path in the owner's folders   $2 root's file
-        runuser -u ${user} -- cat -- "$1" > "$2" 2>/dev/null
+        if runuser -u ${user} -- timeout 20 head -c 1048577 -- "$1" > "$2" 2>/dev/null \
+           && [ "$(stat -c %s "$2" 2>/dev/null || echo 9999999)" -le 1048576 ]; then return 0; fi
+        rm -f "$2"; return 1
       }
       write_status() {
         printf '{"phase":"%s","ok":%s,"started":%s,"finished":%s,"error":%s}\n' \
@@ -204,6 +210,9 @@ in
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${applyScript}/bin/golem-postinstall-apply";
+        # The lock's two hours and a rebuild, at most: a step that hangs is
+        # ended and the lock let go (the night audit, 2026-12-18).
+        TimeoutStartSec = "4h";
       };
     };
 

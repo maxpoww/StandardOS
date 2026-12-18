@@ -179,11 +179,17 @@ let
       # write moved the file in, then chowned the name, which follows a link
       # to any file on the machine). As the owner, a link leads only to what
       # the owner could already touch.
+      # …and never without end (the night audit, 2026-12-18, as machine/apps.nix
+      # since 2025-11-25): a pipe put where the file should be held this run, and
+      # the rebuild lock with it — every install, update and Clean up — for ever;
+      # a file of gigabytes filled /tmp as root. Twenty seconds and one megabyte.
       put_as_owner() { # $1 root's file   $2 a path in the owner's folders
-        runuser -u ${user} -- ${ownerPut} "$2" < "$1"
+        runuser -u ${user} -- timeout 20 ${ownerPut} "$2" < "$1"
       }
       read_as_owner() { # $1 a path in the owner's folders   $2 root's file
-        runuser -u ${user} -- cat -- "$1" > "$2" 2>/dev/null
+        if runuser -u ${user} -- timeout 20 head -c 1048577 -- "$1" > "$2" 2>/dev/null \
+           && [ "$(stat -c %s "$2" 2>/dev/null || echo 9999999)" -le 1048576 ]; then return 0; fi
+        rm -f "$2"; return 1
       }
 
       write_status() {
@@ -197,7 +203,13 @@ let
       # checkout and root's copy are never read while a nightly update has
       # them in flux (golem-seal.nix, base/autoupdate.nix).
       exec 8>>/run/golem-rebuild.lock
-      flock -w 7200 8 || true
+      # (Two hours and still held: never a second rebuild beside the first —
+      # machine/apps.nix's fix of 2026-12-16, brought here by the night audit.)
+      if ! flock -w 7200 8; then
+        write_status "done" false "\"another rebuild held the system for two hours: try again\""
+        echo "golem-postinstall-apply: another rebuild held the lock for two hours — not building beside it" >&2
+        exit 1
+      fi
       export GOLEM_REBUILD_LOCK_HELD=1
 
       write_status "building" null null
@@ -428,6 +440,9 @@ in
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${applyScript}/bin/golem-postinstall-apply";
+        # The lock's two hours and a rebuild, at most: a step that hangs is
+        # ended and the lock let go (the night audit, 2026-12-18).
+        TimeoutStartSec = "4h";
       };
     };
 

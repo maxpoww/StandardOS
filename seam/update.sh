@@ -132,7 +132,9 @@ log "updating $pinned -> $want"
 # Standard's one rebuild lock (golem-rebuild uses it too): never two system rebuilds at once.
 # We hold it ourselves; the rebuild below says so to golem-rebuild (nr).
 exec 9>>/run/golem-rebuild.lock
-flock 9
+# (Two hours at most, as every other rebuild waits: a rebuild that hung must not
+# hold this one, and its timer, for ever — the night audit, 2026-12-18.)
+flock -w 7200 9 || { log "another rebuild held the lock for two hours: not updating now"; exit 1; }
 
 # The checkout is the OWNER's: git writes run as them too (root-written index/object
 # files are ones the owner can no longer touch) — asowner, at the top.

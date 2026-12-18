@@ -79,7 +79,9 @@ let
       # The owner's files are read and written AS THE OWNER: root following a
       # path inside a home follows whatever link a program put there.
       put() {   # put SRC DEST: root's file SRC into DEST in the owner's folders
-        runuser -u ${user} -- ${ownerPut} "$2" < "$1"
+        # (Twenty seconds at most: a folder that never answers — a FUSE mount
+        # put over it — must not hold the lock; the night audit, 2026-12-18.)
+        runuser -u ${user} -- timeout 20 ${ownerPut} "$2" < "$1"
       }
       # …and never without end (review, 2026-11-25): a pipe put where a list
       # should be would hold this run, and the rebuild lock with it, for ever;
@@ -155,7 +157,7 @@ let
       fi
       listok() { [ -s "$work/list" ] && head -n 1 "$work/list" | grep -q '^# waverunner declarative packages' && [ -z "$(tail -c 1 "$work/list")" ]; }
       if [ "$haslist" = true ] && ! listok; then
-        if runuser -u ${user} -- test -f "$listgood"; then
+        if runuser -u ${user} -- timeout 20 test -f "$listgood"; then
           echo "waverunner-apply: the app list is cut off (a full disk?) — restoring the last one applied" >&2
           runuser -u ${user} -- timeout 20 cp -- "$listgood" "$list" || true
           notify "$(say "Golem couldn't save the change to your apps")" \
@@ -371,6 +373,9 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${applyScript}/bin/waverunner-apply";
+      # The lock's two hours and a rebuild, at most: a step that hangs is
+      # ended and the lock let go (the night audit, 2026-12-18).
+      TimeoutStartSec = "4h";
     };
   };
 
