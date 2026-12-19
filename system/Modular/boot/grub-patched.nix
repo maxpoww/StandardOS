@@ -27,7 +27,7 @@ let
 in
 {
   # The boot menu asks a password only to be changed (2026-11-12).
-  imports = [ ./grub-password.nix ];
+  imports = [ ./grub-password.nix ./trial.nix ];
 
   nixpkgs.overlays = [ (import ./grub-patch-overlay.nix) ];
 

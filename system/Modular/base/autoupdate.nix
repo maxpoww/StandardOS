@@ -264,8 +264,26 @@ lib.mkIf (config.standard.flakeDir != null) {
         runuser -u "$owner" -- git -C "$dir" fetch --quiet || true
         upstream=$(runuser -u "$owner" -- git -C "$dir" rev-parse '@{u}' 2>/dev/null || true)
         if [ -n "$upstream" ] && grep -qx "$upstream" "$heldfile"; then
-          echo "golem-autoupdate: upstream is at $upstream, which crashed this machine's desktop — holding until a newer version is out."
-          exit 0
+          # For a week at most (NX-2; Max, 2026-12-18), as the /etc/nixos
+          # layout's update (system/machine/layout.nix): a hold set by hand
+          # cannot keep a version away for good.
+          held_at=/var/lib/golem/held-at/$upstream
+          at=""
+          if [ -f "$held_at" ]; then at=$(head -c 20 "$held_at"); fi
+          if [[ ! "$at" =~ ^[0-9]+$ ]]; then
+            mkdir -p /var/lib/golem/held-at
+            date +%s > "$held_at"
+            at=$(date +%s)
+          fi
+          if [ $(( $(date +%s) - at )) -lt $(( 7 * 86400 )) ]; then
+            echo "golem-autoupdate: upstream is at $upstream, which crashed this machine's desktop — holding until a newer version is out."
+            exit 0
+          fi
+          echo "golem-autoupdate: the hold on $upstream is a week old: trying it again"
+          kept=$(mktemp /var/lib/golem/held.XXXXXX)
+          grep -vx "$upstream" "$heldfile" > "$kept" || [ $? = 1 ]
+          mv "$kept" "$heldfile"
+          rm -f "$held_at"
         fi
       fi
 

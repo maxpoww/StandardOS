@@ -405,12 +405,33 @@ let
         exit 0
       fi
 
-      # A version that crash-looped this machine's desktop is HELD
-      # (desktop/crash-recovery.nix went back from it): the nightly run
-      # never builds it again, it waits for the next.
+      # A version that crash-looped this machine's desktop, or did not start,
+      # is HELD (desktop/crash-recovery.nix, boot/trial.nix went back from it):
+      # the nightly run does not build it again, it waits for the next — for a
+      # week at most (NX-2; Max, 2026-12-18: "a held version is released after
+      # a while"): a hold a program of the owner's set by hand cannot keep a
+      # version (and a security fix in it) away for good, and a version that
+      # really does not start on this machine is tried once and gone back
+      # from again.
       if [ "$nightly" = 1 ] && [ -s "$state/held-revisions" ] && grep -qx "$new" "$state/held-revisions"; then
-        echo "update: upstream is at ''${new:0:12}, which crashed this machine's desktop — holding until a newer version is out."
-        exit 0
+        held_at="$state/held-at/$new"
+        at=""
+        if [ -f "$held_at" ]; then at=$(head -c 20 "$held_at"); fi
+        if [[ ! "$at" =~ ^[0-9]+$ ]]; then
+          # (A hold from before the dates: its week starts now.)
+          mkdir -p "$state/held-at"
+          date +%s > "$held_at"
+          at=$(date +%s)
+        fi
+        if [ $(( $(date +%s) - at )) -lt $(( 7 * 86400 )) ]; then
+          echo "update: upstream is at ''${new:0:12}, which crashed this machine's desktop — holding until a newer version is out."
+          exit 0
+        fi
+        echo "update: the hold on ''${new:0:12} is a week old: trying it again"
+        kept=$(mktemp "$state/held.XXXXXX")
+        grep -vx "$new" "$state/held-revisions" > "$kept" || [ $? = 1 ]
+        mv "$kept" "$state/held-revisions"
+        rm -f "$held_at"
       fi
       if [ "$nightly" = 1 ] && [ "$new" != "$base" ]; then
         # THE WAVE (updates/client.nix): a new version waits this machine's

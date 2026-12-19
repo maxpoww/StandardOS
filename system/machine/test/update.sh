@@ -156,6 +156,13 @@ out=$(update --nightly 2>&1); rc=$?
 has "S6: a version that crashed this machine's desktop is held, even when asked now" "$out" "holding until a newer version"
 : > /var/lib/golem/held-revisions
 is "S6: …and that run used the request up" "$([ -e /run/golem-update-now ] && echo there || echo gone)" gone
+# A hold lasts a week (NX-2): an older one lets the version be tried again.
+echo "$c5" > /var/lib/golem/held-revisions
+is "S6: …the hold was dated when first met" "$([ -s /var/lib/golem/held-at/$c5 ] && echo dated)" dated
+echo $(( $(date +%s) - 8 * 86400 )) > /var/lib/golem/held-at/$c5
+out=$(update --nightly 2>&1); rc=$?
+has "S6: a hold a week old is let go" "$out" "is a week old"
+is "S6: …and is gone from the list" "$rc $(cat /var/lib/golem/held-revisions)|$([ -e /var/lib/golem/held-at/$c5 ] && echo dated)" "0 |"
 touch /run/golem-update-now
 out=$(update --nightly 2>&1); rc=$?
 is "S6: asked now: the wave is skipped and it updates" "$rc $(cat $G/.golem-rev)" "0 $c5"

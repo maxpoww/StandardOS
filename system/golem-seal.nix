@@ -230,10 +230,25 @@ let
           echo "golem-rebuild: Standard ''${want:0:12} waits for the next start (this session runs ''${running:0:12}): built for the next start too, not switched now" >&2
         fi
       fi
+      # THE NEXT START TRIES IT ONCE (boot/trial.nix; IN-3, Max 2026-12-18): a
+      # version this machine has not started yet is tried at the next start,
+      # and the one running now is started again if the new one does not come
+      # up. (A failure to arm is said, never fatal: the version starts as it
+      # always did, without a trial.)
+      arm_trial() {
+        ${if (config.standard ? trialBoot) && config.standard.trialBoot.enable && config.boot.loader.grub.enable then ''
+        if ! ${config.standard.trialBoot.command}/bin/golem-trial arm; then
+          echo "golem-rebuild: the next start's trial could not be set: it starts without one" >&2
+        fi
+        '' else ''
+        :   # no trial on this system (boot/trial.nix)
+        ''}
+      }
       rc=0
       nixos-rebuild "''${args[@]}" "''${extra[@]}" || rc=$?
       if [ "$rc" = 0 ] && [ -n "$waits" ]; then
         printf '%s\nupdate\n' "$(readlink -f /nix/var/nix/profiles/system)" > /run/golem-rebuild-staged
+        arm_trial
         exit 0
       fi
       # A SWITCH THE OWNER'S RENAME REFUSED (base/users.nix: the new system's
@@ -250,9 +265,11 @@ let
            && "$staged/bin/switch-to-configuration" boot; then
           printf '%s\n' "$staged" > /run/golem-rebuild-staged
           echo "golem-rebuild: built, and it starts at the next restart — the owner's account takes its name then, and it is logged in now" >&2
+          arm_trial
           exit 0
         fi
       fi
+      if [ "$rc" = 0 ]; then arm_trial; fi
       exit "$rc"
     '';
   };

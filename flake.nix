@@ -758,6 +758,43 @@
             cp log $out
           '';
 
+        # A NEW VERSION ON TRIAL (boot/trial.nix; IN-3): armed after a rebuild,
+        # kept once the desktop is up, gone back from when GRUB had to, and
+        # the starts chosen by hand — the command on a made-up machine, its
+        # places under /tmp/trial-world (system/machine/test/trial.sh).
+        machine-trial =
+          let
+            world = "/tmp/trial-world";
+            cmd = import ./system/Modular/boot/trial-command.nix {
+              inherit pkgs;
+              lib = nixpkgs.lib;
+              owner = "tester";
+              profiles = "${world}/profiles";
+              grubDir = "${world}/boot/grub";
+              stateDir = "${world}/state";
+              booted = "${world}/booted";
+              notesDir = "${world}/notes";
+              lockFile = "${world}/rebuild.lock";
+              desktopUp = pkgs.writeShellScript "desktop-up" "[ -e ${world}/desktop-up ]";
+              # nix-env -p <profile> --switch-generation <n>: the link moves.
+              nixEnv = toString (pkgs.writeShellScript "nix-env" ''
+                ln -sfn "system-$4-link" "$2"
+              '');
+              pause = 0;
+              tries = 3;
+            };
+            tools = pkgs.buildEnv {
+              name = "golem-trial-tools";
+              paths = with pkgs; [ bash coreutils util-linux gnugrep gnused grub2 ];
+              ignoreCollisions = true;
+            };
+          in
+          pkgs.runCommand "golem-machine-trial" { } ''
+            ${tools}/bin/bash ${./system/machine/test/trial.sh} ${cmd} ${tools} > log 2>&1 || { cat log; exit 1; }
+            tail -n 1 log >&2
+            cp log $out
+          '';
+
         # The idle suspend (home/idle.nix), against a made-up systemctl: it
         # waits for a running install or update (a one-shot unit that runs
         # is "activating", which `is-active` calls a failure: the guard that

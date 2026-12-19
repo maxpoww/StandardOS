@@ -35,7 +35,7 @@ let
 
   rollback = pkgs.writeShellApplication {
     name = "golem-rollback";
-    runtimeInputs = [ pkgs.coreutils pkgs.gnugrep pkgs.findutils pkgs.git pkgs.util-linux config.nix.package pkgs.systemd ];
+    runtimeInputs = [ pkgs.coreutils pkgs.gnugrep pkgs.gnused pkgs.findutils pkgs.git pkgs.util-linux config.nix.package pkgs.systemd pkgs.jq ];
     text = ''
       # `golem-rollback asked`: the owner pressed "Go back" in Controls →
       # Updates (golem-go-back.service). The same steps; only the words after
@@ -44,9 +44,43 @@ let
       profiles=/nix/var/nix/profiles
       rev_of() { local r; r=$("$1/sw/bin/nixos-version" --configuration-revision 2>/dev/null || true); echo "''${r%-dirty}"; }
       booted=$(readlink -f /run/booted-system)
+
+      # ROOT SEES THE CRASHES ITSELF (NX-2; Max, 2026-12-18: "the automatic one
+      # stays passwordless, but the system itself checks that it really did
+      # crash"). The owner may start this unit without a password — a desktop
+      # that crashes in a loop leaves nobody able to type one — so any program
+      # of the owner's could start it too, and hold the newest version (a
+      # security fix with it). It goes back only when root can see why: the
+      # version running is on trial (boot/trial.nix: new, not yet seen up), or
+      # the system journal has the compositor's crashes — two at least, in this
+      # start, in the last ten minutes, as systemd-coredump writes them (a unit
+      # of its own: nothing of the owner's can write in its name).
+      crashes_seen() {
+        local uid n
+        if [ -f /var/lib/golem/trial ] && [ "$(sed -n 's/^new=//p' /var/lib/golem/trial)" = "$booted" ]; then
+          return 0
+        fi
+        uid=$(id -u ${owner})
+        if ! n=$(journalctl -b --since=-10min -u 'systemd-coredump@*' -o json --output-fields=COREDUMP_EXE,COREDUMP_UID \
+            | jq -r --arg uid "$uid" 'select(.COREDUMP_UID == $uid) | .COREDUMP_EXE // empty' \
+            | grep -cE '/\.?Hyprland(-wrapped)?$'); then
+          n=0
+        fi
+        [ "$n" -ge 2 ]
+      }
+      if [ "$why" != asked ] && ! crashes_seen; then
+        echo "golem-rollback: no crash of the desktop on record in this start, and no new version on trial: not going back" >&2
+        exit 1
+      fi
+
       bad=$(rev_of "$booted")
       mkdir -p "$(dirname ${held})"; touch ${held}
       if [ -n "$bad" ] && ! grep -qx "$bad" ${held}; then echo "$bad" >> ${held}; fi
+      # (When: the update lets a hold go after a week — system/machine/layout.nix.)
+      if [[ "$bad" =~ ^[0-9a-f]{7,40}$ ]]; then
+        mkdir -p /var/lib/golem/held-at
+        date +%s > "/var/lib/golem/held-at/$bad"
+      fi
       if [ "$why" = asked ]; then
         echo "golem-rollback: the owner asked to go back from revision ''${bad:-unknown} — holding it"
       else
@@ -74,6 +108,11 @@ let
       echo "golem-rollback: going back to generation $target (''${target_rev:-unknown})"
       nix-env -p "$profiles/system" --switch-generation "$target"
       "$profiles/system/bin/switch-to-configuration" boot
+      ${lib.optionalString (config.standard.trialBoot.enable && config.boot.loader.grub.enable) ''
+        # (Whatever trial stood is over: the version gone back to is the next
+        # start's, and a known one.)
+        ${config.standard.trialBoot.command}/bin/golem-trial disarm
+      ''}
       # The source follows: code AND machine layer exactly as they built the
       # version we go back to, so the machine can rebuild again (recover,
       # base/recover.nix).
@@ -125,6 +164,9 @@ let
     if ${pkgs.gnugrep}/bin/grep -qx 'why=asked' ${note}; then
       ${pkgs.libnotify}/bin/notify-send -a Golem "$(${golemSay}/bin/golem-say "Golem went back to the previous version")" \
         "$(${golemSay}/bin/golem-say "As you asked. It will update again when a newer version is out.")"
+    elif ${pkgs.gnugrep}/bin/grep -qx 'why=trial' ${note}; then
+      ${pkgs.libnotify}/bin/notify-send -a Golem "$(${golemSay}/bin/golem-say "Golem went back to the previous version")" \
+        "$(${golemSay}/bin/golem-say "The new version did not start, so Golem started the version before it. It will update again when a newer version is out.")"
     else
       ${pkgs.libnotify}/bin/notify-send -a Golem "$(${golemSay}/bin/golem-say "Golem went back to the previous version")" \
         "$(${golemSay}/bin/golem-say "The desktop kept crashing after an update, so Golem restarted on the version before it. It will update again when a fixed version is out.")"
@@ -133,6 +175,10 @@ let
   '';
 in
 {
+  # (The trial's module, here too: a desktop without GRUB still has the
+  # option it turns on, and nothing of it acts — boot/trial.nix.)
+  imports = [ ../boot/trial.nix ];
+
   environment.systemPackages = [ crashLoop ];
 
   # The last-resort screen: a compositor and nothing else of the desktop.
@@ -179,18 +225,29 @@ in
     serviceConfig = { Type = "oneshot"; ExecStart = "${rollback}/bin/golem-rollback asked"; };
   };
 
-  # Only the owner, and only these two units.
+  # Only the owner, and only these two units. The crash loop's way back
+  # needs no password (nobody can type one into a desktop that keeps
+  # crashing) and golem-rollback checks the crashes itself; the button in
+  # Controls → Updates asks for the owner's password (NX-2; Max, 2026-12-18):
+  # any program of the owner's could press it, and hold the newest version.
   security.polkit.extraConfig = ''
     polkit.addRule(function(action, subject) {
       if (action.id == "org.freedesktop.systemd1.manage-units" &&
-          (action.lookup("unit") == "golem-rollback.service" ||
-           action.lookup("unit") == "golem-go-back.service") &&
           action.lookup("verb") == "start" &&
           subject.user == "${owner}") {
-        return polkit.Result.YES;
+        if (action.lookup("unit") == "golem-rollback.service") {
+          return polkit.Result.YES;
+        }
+        if (action.lookup("unit") == "golem-go-back.service") {
+          return polkit.Result.AUTH_SELF_KEEP;
+        }
       }
     });
   '';
+
+  # A new version starts once on trial (boot/trial.nix): the desktop coming
+  # up is what keeps it.
+  standard.trialBoot.enable = true;
 
   systemd.user.services.golem-rollback-notice = {
     description = "Golem: say so after going back to the previous version";

@@ -86,5 +86,7 @@
  "Downloaded the AI model {0}": "Modelo de IA {0} transferido",
  "The AI model {0} did not match its fingerprint and was thrown away": "O modelo de IA {0} não correspondia à sua impressão digital e foi descartado",
  "Screenshots": "Capturas de ecrã",
- "Screenshot": "Captura de ecrã"
+ "Screenshot": "Captura de ecrã",
+ "The new version did not start": "A nova versão não arrancou",
+ "The new version did not start, so Golem started the version before it. It will update again when a newer version is out.": "A nova versão não arrancou, por isso o Golem arrancou na versão anterior. Vai voltar a atualizar-se quando sair uma versão mais recente."
 }
