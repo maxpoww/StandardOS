@@ -1,4 +1,4 @@
-# Standard's Hyprland: stock 0.55.4 plus twenty-eight patches, the same build Max's dev box
+# Standard's Hyprland: stock 0.55.4 plus thirty patches, the same build Max's dev box
 # runs (/etc/nixos/configuration.nix). One overlay, used in TWO places that
 # must agree: the system's Hyprland (desktop/hyprland.nix) and the `pkgs`
 # the waveview plugin is compiled against (flake.nix). A plugin built against
@@ -288,6 +288,22 @@
 #                         it has a size. (Omarchy carries the upstream fix for
 #                         one caller, 0.57's blur refresh; this is every caller.)
 #
+#   boot-bar              misc:golem_boot_bar (Golem's config turns it on): until
+#                         the first lock screen with a picture is drawn, Hyprland
+#                         draws the boot bar as Plymouth left it (black, the bar
+#                         full) instead of the desktop and over the lock's black
+#                         primer. Max, 2026-12-17, the ASUS: "a black screen for
+#                         4, 5 s and the lock screen"; on its spinning disk the
+#                         compositor's first frame came at 41 s, the lock at 50 s.
+#                         Over for good once a lock is drawn or the option goes
+#                         off (boot/plymouth.nix has the whole handoff).
+#
+#   hide-until-moved      cursor:hide_until_moved (Golem's config turns it on): no
+#                         pointer from the start until a hand moves it or presses
+#                         a button (a warp or a simulated move does not count).
+#                         Max, 2026-12-17: "the pointer shows before the lock
+#                         screen". Once per Hyprland process.
+#
 # Alphabetical on purpose, like the dev box's list: the same patch list in the
 # same order gives the same Hyprland derivation, so the plugin and the system
 # share one compile. The two HDR patches come LAST: they were written on top
@@ -360,6 +376,9 @@ in
       ./hyprland-patches/hyprland-hdr-default.patch
       # (On top of hdr-default: the same lines of Monitor.cpp.)
       ./hyprland-patches/hyprland-modeless-monitor-buffers.patch
+      # (Written on top of all the others.)
+      ./hyprland-patches/hyprland-boot-bar.patch
+      ./hyprland-patches/hyprland-hide-until-moved.patch
     ];
     # Hyprland's own pictures — three anime wallpapers (48 MB) and the
     # "lock screen died" images — are drawn whenever Standard's config is not in

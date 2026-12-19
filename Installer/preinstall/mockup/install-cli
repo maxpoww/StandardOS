@@ -543,6 +543,10 @@ S[en:t_cpass]='Confirm Password'
 S[en:e_cpass]='The passwords didn’t match, try again.'
 S[en:p_pass]='Stored hashed, never as text.'
 S[en:p_host]='Other devices on your network will see this name.'
+# The name a new computer is given unless one is typed (the field's ghost): the word for a
+# computer in the installation's language, as the system says it — Spain "computador", Latin
+# America "computadora" (Max, 2026-12-17; it was "Standard" in every language).
+S[en:d_host]='Computer'
 S[en:key_back]='ESC back'
 S[en:key_cancel]='F1 cancel'
 S[en:t_go]='Install?'
@@ -639,6 +643,7 @@ S[es:t_cpass]='Confirma la contraseña'
 S[es:e_cpass]='Las contraseñas no coinciden, inténtalo de nuevo.'
 S[es:p_pass]='Se guarda cifrada, nunca como texto.'
 S[es:p_host]='Otros dispositivos de tu red verán este nombre.'
+S[es:d_host]='Computador'
 S[es:key_back]='ESC volver'
 S[es:key_cancel]='F1 cancelar'
 S[es:t_go]='¿Instalar?'
@@ -716,6 +721,7 @@ S[es:hw_touchscreen]='pantalla táctil'
 S[es-419:t_going]='Instalando en esta computadora...'
 S[es-419:t_done]='Instalado en esta computadora'
 S[es-419:luks_why]='recomendado: si pierdes o te roban esta computadora, nadie puede leer tus archivos'
+S[es-419:d_host]='Computadora'
 
 S[fr:l_name]='nom'
 S[fr:l_host]='appareil'
@@ -727,6 +733,7 @@ S[fr:t_cpass]='Confirmez le mot de passe'
 S[fr:e_cpass]='Les mots de passe ne correspondent pas, réessayez.'
 S[fr:p_pass]='Stocké haché, jamais en clair.'
 S[fr:p_host]='Les autres appareils de votre réseau verront ce nom.'
+S[fr:d_host]='Ordinateur'
 S[fr:key_back]='ESC retour'
 S[fr:key_cancel]='F1 annuler'
 S[fr:t_go]='Installer ?'
@@ -809,6 +816,7 @@ S[de:t_cpass]='Passwort bestätigen'
 S[de:e_cpass]='Die Passwörter stimmen nicht überein, versuch es erneut.'
 S[de:p_pass]='Gehasht gespeichert, nie im Klartext.'
 S[de:p_host]='Andere Geräte in deinem Netzwerk sehen diesen Namen.'
+S[de:d_host]='Computer'
 S[de:key_back]='ESC zurück'
 S[de:key_cancel]='F1 abbrechen'
 S[de:t_go]='Installieren?'
@@ -892,6 +900,7 @@ S[it:t_cpass]='Conferma la password'
 S[it:e_cpass]='Le password non coincidono, riprova.'
 S[it:p_pass]='Salvata con hash, mai in chiaro.'
 S[it:p_host]='Gli altri dispositivi della tua rete vedranno questo nome.'
+S[it:d_host]='Computer'
 S[it:key_back]='ESC indietro'
 S[it:key_cancel]='F1 annulla'
 S[it:t_go]='Installare?'
@@ -974,6 +983,7 @@ S[pt:t_cpass]='Confirme a palavra-passe'
 S[pt:e_cpass]='As palavras-passe não coincidem, tente novamente.'
 S[pt:p_pass]='Guardada com hash, nunca em texto.'
 S[pt:p_host]='Outros dispositivos na sua rede verão este nome.'
+S[pt:d_host]='Computador'
 S[pt:key_back]='ESC voltar'
 S[pt:key_cancel]='F1 cancelar'
 S[pt:t_go]='Instalar?'
@@ -3231,12 +3241,13 @@ step_you() {
   while :; do
     case $f in
       0) screen; stack
-         # "Standard" is the GHOST (arg 5), not the initial value (arg 3):
-         # first time in, HOSTNAME_V is empty so "Standard" shows dimmed and
+         # The language's word for a computer (d_host) is the GHOST (arg 5),
+         # not the initial value (arg 3): first time in, HOSTNAME_V is empty
+         # so it shows dimmed and
          # ENTER takes it; on re-open after ESC, HOSTNAME_V holds what the
          # user typed and is edited normally, no ghost. This is what stops
          # a typed name appending to the default ("Golemacer-lab").
-         if ask_field "$(t t_host)" "$(t p_host)" "$HOSTNAME_V" valid_host Standard
+         if ask_field "$(t t_host)" "$(t p_host)" "$HOSTNAME_V" valid_host "$(t d_host)"
            then HOSTNAME_V=$FIELD_VALUE; f=1
            else return 1                      # out of the step, to the disk
          fi ;;

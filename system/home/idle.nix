@@ -460,7 +460,13 @@ let
         if [[ $settings =~ $re ]]; then
           [ "''${BASH_REMATCH[1]}" = true ] && asks=1 || asks=
         fi
-        [ -n "$asks" ] || exit 0
+        # (No lock at this start: the boot bar, standard/misc.lua, gives the
+        # screen to the desktop now.)
+        [ -n "$asks" ] || {
+          hyprctl eval 'hl.config({ misc = { golem_boot_bar = false } })' >/dev/null ||
+            echo "lock: the boot bar could not be ended now (the login's minute ends it)" >&2
+          exit 0
+        }
       fi
     fi
 
