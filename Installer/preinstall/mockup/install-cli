@@ -162,6 +162,28 @@ pad_to() {                       # $1 text, $2 columns
   (( $2 > w )) && printf '%*s' "$(( $2 - w ))" ''
 }
 
+# $1 cut to $2 columns, three dots where it was cut (never the one-glyph
+# ellipsis: the console font draws it as a single dot — Max, 2026-12-13);
+# nothing at all when there is no room for more than the dots.
+fit_to() {                       # $1 text, $2 columns
+  local s=$1 n
+  (( $2 >= 6 )) || return 0
+  (( $(dwidth "$s") <= $2 )) && { printf '%s' "$s"; return 0; }
+  n=$(( $2 - 3 ))
+  s=${s:0:n}
+  (( $(dwidth "$s") > n )) && s=${s:0:n/2}
+  while [[ $s == *' ' || $s == *'·' ]]; do s=${s%?}; done
+  printf '%s...' "$s"
+}
+
+# The screen's width in columns; 80 when it cannot be asked (a dump, a pipe).
+term_cols() {
+  local c
+  c=$(stty size 2>/dev/null) || c=''
+  c=${c#* }
+  if [[ $c =~ ^[0-9]+$ ]] && (( c >= 40 )); then printf '%s' "$c"; else printf '80'; fi
+}
+
 # ══ THE LANGUAGES ════════════════════════════════════════════════════════
 #
 # THE ENDONYM RULE, kept from census-mock: each language is printed the way
@@ -351,6 +373,10 @@ S[en:erased]='will be erased'
 S[en:l_disk]='drive'
 S[en:disk_warn]='everything on this drive will be erased'
 S[en:disk_none]='No drive found to install on.'
+S[en:disk_empty]='empty'
+S[en:disk_part1]='partition'
+S[en:disk_parts]='partitions'
+S[en:pick_none]='type to narrow  ·  ↑↓ choose one'
 S[en:kb_keys]='ENTER if they came out right  ·  ↓ for another layout'
 S[en:reading]='Diagnosing this device'
 S[en:read_ok]='Device diagnosed'
@@ -370,6 +396,10 @@ S[es:erased]='se borrará'
 S[es:l_disk]='disco'
 S[es:disk_warn]='se borrará todo lo que hay en este disco'
 S[es:disk_none]='No se encontró ningún disco para instalar.'
+S[es:disk_empty]='vacío'
+S[es:disk_part1]='partición'
+S[es:disk_parts]='particiones'
+S[es:pick_none]='escribe para filtrar  ·  ↑↓ elige uno'
 S[es:kb_keys]='ENTER si han salido bien  ·  ↓ para otra distribución'
 S[es:reading]='Diagnosticando este dispositivo'
 S[es:read_ok]='Dispositivo diagnosticado'
@@ -389,6 +419,10 @@ S[fr:erased]='sera effacé'
 S[fr:l_disk]='disque'
 S[fr:disk_warn]='tout ce qui est sur ce disque sera effacé'
 S[fr:disk_none]='Aucun disque trouvé pour installer.'
+S[fr:disk_empty]='vide'
+S[fr:disk_part1]='partition'
+S[fr:disk_parts]='partitions'
+S[fr:pick_none]='tapez pour filtrer  ·  ↑↓ choisissez-en un'
 S[fr:kb_keys]='ENTER si elles sont sorties juste  ·  ↓ pour une autre disposition'
 S[fr:reading]='Diagnostic de cet appareil'
 S[fr:read_ok]='Appareil diagnostiqué'
@@ -408,6 +442,10 @@ S[de:erased]='wird gelöscht'
 S[de:l_disk]='Datenträger'
 S[de:disk_warn]='alles auf diesem Datenträger wird gelöscht'
 S[de:disk_none]='Kein Datenträger zum Installieren gefunden.'
+S[de:disk_empty]='leer'
+S[de:disk_part1]='Partition'
+S[de:disk_parts]='Partitionen'
+S[de:pick_none]='tippen zum Filtern  ·  ↑↓ einen wählen'
 S[de:kb_keys]='ENTER wenn sie richtig kamen  ·  ↓ für ein anderes Layout'
 S[de:reading]='Dieses Gerät wird diagnostiziert'
 S[de:read_ok]='Gerät diagnostiziert'
@@ -427,6 +465,10 @@ S[it:erased]='verrà cancellato'
 S[it:l_disk]='disco'
 S[it:disk_warn]='tutto su questo disco verrà cancellato'
 S[it:disk_none]='Nessun disco trovato per installare.'
+S[it:disk_empty]='vuoto'
+S[it:disk_part1]='partizione'
+S[it:disk_parts]='partizioni'
+S[it:pick_none]='scrivi per filtrare  ·  ↑↓ scegline uno'
 S[it:kb_keys]='ENTER se sono usciti giusti  ·  ↓ per un altro layout'
 S[it:reading]='Diagnosi di questo dispositivo'
 S[it:read_ok]='Dispositivo diagnosticato'
@@ -446,6 +488,10 @@ S[pt:erased]='será apagado'
 S[pt:l_disk]='disco'
 S[pt:disk_warn]='tudo neste disco será apagado'
 S[pt:disk_none]='Nenhum disco encontrado para instalar.'
+S[pt:disk_empty]='vazio'
+S[pt:disk_part1]='partição'
+S[pt:disk_parts]='partições'
+S[pt:pick_none]='escreva para filtrar  ·  ↑↓ escolha um'
 S[pt:kb_keys]='ENTER se saíram certas  ·  ↓ para outro esquema'
 S[pt:reading]='A diagnosticar este dispositivo'
 S[pt:read_ok]='Dispositivo diagnosticado'
@@ -1063,6 +1109,10 @@ PICK_HAY=()    # lowercased, space-led search text
 PICK_NOUN=''   # what the no-match line calls these things
 PICK_TITLE=''  # what this step is asking for
 PICK_TITLE_HOT=no
+# yes = the list opens with NOTHING highlighted and ENTER takes nothing until
+# an arrow (or a search) has put the highlight on a row: the disk step with
+# two internal disks or more (Max, 2026-12-18). Its step puts it back to no.
+PICK_NONE=no
 
 # THERE IS NO SECOND COLUMN (Max, 2026-09-05: "we don't need the dimmed side
 # of the lists… we want minimalism"). Every list carried one — the language
@@ -1270,6 +1320,7 @@ ROT=0                            # which invitation is on screen
 SEED=0                           # the row the filter opens highlighted on
 QUERY=''
 SEL=0
+NONE=no                          # nothing highlighted yet (see PICK_NONE)
 VIEW=6                           # matches shown at once
 
 paint_invite() {
@@ -1318,7 +1369,7 @@ paint_pick() {
     printf '\r%s[2K' "$esc"
     if (( idx < ${#MATCH[@]} )); then
       r=${MATCH[$idx]}
-      if (( idx == SEL )); then
+      if (( idx == SEL )) && [ "$NONE" != yes ]; then
         printf '%s  %s%s %s%s%s' "$IND" "$C_ACCENT" "$CARET" \
           "$C_ACCENT_TX" "${PICK_NAME[$r]}" "$NORM"
       else
@@ -1356,10 +1407,14 @@ paint_pick() {
   # ESC is on EVERY guide line, because a way back that is not written down
   # is a way back nobody finds. It is last because it is the rarest of the
   # three and the eye reads the line left to right.
+  # With nothing highlighted yet ENTER takes nothing, so the line says how to
+  # choose instead (the same rule as the no-match line above).
+  local keys
+  if [ "$NONE" = yes ]; then keys=$(t pick_none); else keys=$(t pick_keys); fi
   printf '\r%s[2K%s%s%s  ·  %s%s\n' "$esc" "$IND" "$C_DIM" \
     "$( (( ${#MATCH[@]} > VIEW )) \
-        && printf '%s  ·  %d %s' "$(t pick_keys)" "$(( ${#MATCH[@]} - VIEW ))" "$(t more)" \
-        || t pick_keys )" "$exitkey" "$NORM"
+        && printf '%s  ·  %d %s' "$keys" "$(( ${#MATCH[@]} - VIEW ))" "$(t more)" \
+        || printf '%s' "$keys" )" "$exitkey" "$NORM"
   printf '%s[%dA' "$esc" "$BLOCK"
 }
 
@@ -1378,10 +1433,13 @@ clamp() {
 pick_seed() {
   local i
   filter "$QUERY"
-  SEL=0
+  SEL=0; NONE=no
   for i in "${!MATCH[@]}"; do
     [ "${MATCH[$i]}" = "$SEED" ] && { SEL=$i; break; }
   done
+  # (PICK_NONE: the whole list, nothing highlighted — again after BACKSPACE
+  # has emptied a search.)
+  [ "$PICK_NONE" = yes ] && [ -z "$QUERY" ] && (( SEED < 0 )) && NONE=yes
   FIRST=0; clamp
 }
 
@@ -1407,9 +1465,11 @@ pick() {
     case $KEY in
       ENTER)
         (( ${#MATCH[@]} == 0 )) && continue
+        [ "$NONE" = yes ] && continue      # nothing chosen yet (PICK_NONE)
         PICKED=${MATCH[$SEL]}; erase_block; return 0 ;;
-      UP)    SEL=$(( SEL - 1 )); clamp ;;
-      DOWN)  SEL=$(( SEL + 1 )); clamp ;;
+      # The first arrow with nothing highlighted lights the first row.
+      UP)    if [ "$NONE" = yes ]; then NONE=no; else SEL=$(( SEL - 1 )); fi; clamp ;;
+      DOWN)  if [ "$NONE" = yes ]; then NONE=no; else SEL=$(( SEL + 1 )); fi; clamp ;;
       # BACKSPACE only ever erases a character. It used to fall out of the
       # list on an empty query, which meant the key that undoes typing and
       # the key that leaves the step were the same key — so clearing a
@@ -1422,7 +1482,7 @@ pick() {
       # has no "back" to go to; harmless elsewhere).
       F1)    erase_block; cancel_install ;;
       SIDE|OTHER) ;;
-      *)     QUERY="$QUERY$KEY"; filter "$QUERY"; SEL=0; FIRST=0; clamp ;;
+      *)     QUERY="$QUERY$KEY"; filter "$QUERY"; SEL=0; NONE=no; FIRST=0; clamp ;;
     esac
   done
 }
@@ -2520,8 +2580,54 @@ disk_fake() {
   DISK_DEV=(/dev/sda /dev/sdb /dev/nvme0n1)
   DISK_MODEL=("WDC WD10JPVX-22JC3T0" "SanDisk Ultra" "Samsung SSD 970 EVO")
   DISK_SIZE=("932G" "29G" "477G")
-  DISK_NOW=("3 partitions · Windows · Data" "1 partition, unlabelled" "empty")
+  DISK_NOW=("Windows · 3 $(t disk_parts) · Data" "1 $(t disk_part1)" "$(t disk_empty)")
   DISK_RM=(0 1 0)
+  # GOLEM_FAKE_DISKS=one: one internal disk and the stick (a test: the
+  # list then opens on the internal one, as it always did).
+  if [ "${GOLEM_FAKE_DISKS:-}" = one ]; then
+    DISK_DEV=(/dev/sdb /dev/nvme0n1); DISK_MODEL=("SanDisk Ultra" "Samsung SSD 970 EVO")
+    DISK_SIZE=("29G" "477G"); DISK_NOW=("1 $(t disk_part1)" "$(t disk_empty)"); DISK_RM=(1 0)
+  fi
+}
+
+# WHAT IS ON IT NOW, in the person's words (Max, 2026-12-18: each row says
+# dimmed what it holds — the model and the size said nothing about the
+# Windows on a disk, and one ENTER erased it). The systems first: a Windows,
+# a macOS — what somebody fears losing, and their partitions mostly carry no
+# name; then how many partitions; then the names they carry. "empty" when
+# nothing is on it. Parsed by pattern, never eval'd: lsblk's --pairs writes
+# a quote, a backslash, ` and $ inside a value as \xNN, so [^"]* is a whole
+# value; the names are decoded only to be shown (a label is whatever its
+# maker typed). (The old words joined the labels with `paste -sd' · '`,
+# which cycles through three ONE-character separators: "Data·Recovery OS".)
+disk_now() {                     # $1 /dev/<disk>
+  local line type fs label parts=0 whole='' os='' out n
+  local -a names=()
+  local re='TYPE="([^"]*)" FSTYPE="([^"]*)" LABEL="([^"]*)"'
+  while IFS= read -r line; do
+    [[ $line =~ $re ]] || continue
+    type=${BASH_REMATCH[1]} fs=${BASH_REMATCH[2]} label=${BASH_REMATCH[3]}
+    case $type in
+      disk) [ -n "$fs" ] && whole=yes ;;   # a filesystem on the whole disk
+      part) parts=$(( parts + 1 )) ;;
+      *)    continue ;;   # what is opened on a partition is said by the partition
+    esac
+    case $fs in
+      ntfs|BitLocker) [[ $os == *Windows* ]] || os="${os:+$os · }Windows" ;;
+      apfs|hfsplus)   [[ $os == *macOS* ]]   || os="${os:+$os · }macOS" ;;
+    esac
+    [ -n "$label" ] || continue
+    printf -v label '%b' "$label"
+    [ "${label,,}" = windows ] || [ "${label,,}" = macos ] && [[ ${os,,} == *"${label,,}"* ]] && continue
+    for n in "${names[@]}"; do [ "$n" = "$label" ] && continue 2; done
+    names+=("$label")
+  done < <(lsblk -nP -o TYPE,FSTYPE,LABEL "$1" 2>/dev/null)
+  if (( parts == 0 )) && [ -z "$whole" ]; then t disk_empty; return 0; fi
+  (( parts == 0 )) && parts=1     # a filesystem on the whole disk: one part
+  if (( parts == 1 )); then out="1 $(t disk_part1)"; else out="$parts $(t disk_parts)"; fi
+  [ -n "$os" ] && out="$os · $out"
+  for n in "${names[@]}"; do out="$out · $n"; done
+  printf '%s' "$out"
 }
 
 disk_load() {
@@ -2575,18 +2681,8 @@ disk_load() {
     DISK_MODEL+=("${model:-$name}"); DISK_SIZE+=("$size")
     DISK_RM+=("$rm")
 
-    # What is on it now, as a human would name it: the filesystems that
-    # carry a label, else just how many partitions there are.
-    local parts labels
-    parts=$(lsblk -no NAME "/dev/$name" 2>/dev/null | tail -n +2 | wc -l)
-    labels=$(lsblk -no LABEL "/dev/$name" 2>/dev/null | grep -v '^$' | paste -sd' · ' - || true)
-    if [ -n "$labels" ]; then
-      DISK_NOW+=("$parts partitions · $labels")
-    elif [ "$parts" -gt 0 ]; then
-      DISK_NOW+=("$parts partitions, unlabelled")
-    else
-      DISK_NOW+=("empty")
-    fi
+    # What is on it now, as a human would name it (disk_now).
+    DISK_NOW+=("$(disk_now "/dev/$name")")
   done < <(lsblk -dP -o NAME,SIZE,MODEL,TRAN,RM,TYPE 2>/dev/null)
 }
 
@@ -2603,6 +2699,52 @@ disk_order() {
   DISK_VIEW=()
   for i in "${!DISK_DEV[@]}"; do [ "${DISK_RM[$i]}" = 0 ] && DISK_VIEW+=("$i"); done
   for i in "${!DISK_DEV[@]}"; do [ "${DISK_RM[$i]}" != 0 ] && DISK_VIEW+=("$i"); done
+}
+
+# The disk list's rows (step_disk, and --dump disk).
+#
+# NO /dev PATH IN THE LIST. It is a fact about the kernel, not about the
+# disk somebody is looking at — nobody recognises their drive as sda.
+# The model and the size are what is printed on the object itself, and
+# they are what the answer file and golem-install's own plan still carry
+# the path for. Two columns, so the sizes line up and the eye can
+# compare them: model left, size right-aligned under each other — and
+# then, DIMMED, what is on it now (disk_now; Max, 2026-12-18). The one
+# dimmed column the lists keep: THERE IS NO SECOND COLUMN was about asides
+# that restated their row, and nothing else on this screen says that a
+# disk holds a Windows. Cut to the screen: a row that wraps breaks the
+# list's fixed-height block.
+disk_rows() {
+  local i w mw=0 sw=0 row room cols inside=0
+  cols=$(term_cols)
+  for i in "${DISK_VIEW[@]}"; do
+    w=$(dwidth "${DISK_MODEL[$i]}"); (( w > mw )) && mw=$w
+    w=$(dwidth "${DISK_SIZE[$i]}");  (( w > sw )) && sw=$w
+  done
+  PICK_NAME=(); PICK_HAY=(); PICK_NOUN=$(t l_disk)
+  PICK_TITLE="$(t t_disk) — $(t disk_warn)"; PICK_TITLE_HOT=yes
+  for i in "${DISK_VIEW[@]}"; do
+    row="$(pad_to "${DISK_MODEL[$i]}" "$mw")   $(printf '%*s' "$sw" "${DISK_SIZE[$i]}")"
+    room=$(( cols - ${#IND} - 4 - mw - 3 - sw - 3 - 1 ))
+    w=$(fit_to "${DISK_NOW[$i]}" "$room")
+    [ -n "$w" ] && row="$row   $C_DIM$w$NORM"
+    PICK_NAME+=("$row")
+    # The path stays searchable even though it is not shown: somebody who
+    # knows they want sdb can still type it.
+    PICK_HAY+=(" ${DISK_DEV[$i],,} ${DISK_MODEL[$i],,} ${DISK_SIZE[$i],,} ${DISK_NOW[$i],,}")
+    [ "${DISK_RM[$i]}" = 0 ] && inside=$(( inside + 1 ))
+  done
+  PICK_NAME+=("$(t adv_row)")
+  PICK_HAY+=(" advanced avanzado avance erweitert avanzate luks encrypt cifrar dual partition")
+  # Re-entering after Esc opens on the disk already chosen. The first time,
+  # with two internal disks or more, on NOTHING (Max, 2026-12-18): it opened
+  # on the first one, and one ENTER chose whichever that was.
+  SEED=0; PICK_NONE=no
+  for i in "${!DISK_VIEW[@]}"; do
+    [ "${DISK_DEV[${DISK_VIEW[$i]}]}" = "$DISK_TARGET" ] && { SEED=$i; return 0; }
+  done
+  (( inside >= 2 )) && { SEED=-1; PICK_NONE=yes; }
+  return 0
 }
 
 # ONE SHAPE, AND THIS STEP OBEYS IT TOO. It proposed and asked for a
@@ -2636,38 +2778,18 @@ step_disk() {
   while :; do
     screen; stack
     hide_cursor
-    PICK_NAME=(); PICK_HAY=(); PICK_NOUN=$(t l_disk)
-    PICK_TITLE="$(t t_disk) — $(t disk_warn)"; PICK_TITLE_HOT=yes
-    # NO /dev PATH IN THE LIST. It is a fact about the kernel, not about the
-    # disk somebody is looking at — nobody recognises their drive as sda.
-    # The model and the size are what is printed on the object itself, and
-    # they are what the answer file and golem-install's own plan still carry
-    # the path for. Two columns, so the sizes line up and the eye can
-    # compare them: model left, size right-aligned under each other.
-    local mw=0 sw=0 w
-    for i in "${DISK_VIEW[@]}"; do
-      w=$(dwidth "${DISK_MODEL[$i]}"); (( w > mw )) && mw=$w
-      w=$(dwidth "${DISK_SIZE[$i]}");  (( w > sw )) && sw=$w
-    done
-    for i in "${DISK_VIEW[@]}"; do
-      PICK_NAME+=("$(pad_to "${DISK_MODEL[$i]}" "$mw")   $(printf '%*s' "$sw" "${DISK_SIZE[$i]}")")
-      # The path stays searchable even though it is not shown: somebody who
-      # knows they want sdb can still type it.
-      PICK_HAY+=(" ${DISK_DEV[$i],,} ${DISK_MODEL[$i],,} ${DISK_SIZE[$i],,} ${DISK_NOW[$i],,}")
-    done
+    disk_rows
     n=${#DISK_VIEW[@]}
-    PICK_NAME+=("$(t adv_row)")
-    PICK_HAY+=(" advanced avanzado avance erweitert avanzate luks encrypt cifrar dual partition")
-    # Re-entering after Esc opens on the disk already chosen.
-    SEED=0
-    for i in "${!DISK_VIEW[@]}"; do
-      [ "${DISK_DEV[${DISK_VIEW[$i]}]}" = "$DISK_TARGET" ] && { SEED=$i; break; }
-    done
     QUERY=''
 
-    # ESC leaves the step; the run loop takes it back to the keyboard.
-    pick || return 1
-    PICK_TITLE_HOT=no
+    # ESC leaves the step; the run loop takes it back to the keyboard. Both
+    # flags are this list's alone and go back down EITHER way: left up by
+    # ESC, the keyboard's title came out twice, the second time in red
+    # (the night audit, 2026-12-18).
+    local got=0
+    pick || got=1
+    PICK_TITLE_HOT=no; PICK_NONE=no
+    (( got == 0 )) || return 1
     if (( PICKED == n )); then step_advanced; continue; fi
     DISK_ROW=${DISK_VIEW[$PICKED]}
     break
@@ -4199,12 +4321,18 @@ case "$DUMP" in
     KB_ROW=$(kb_index "${KB_PRESET:-${KEYMAP[$LANG_ROW]}}")
     settle "$(t l_keyboard)" "${KB_NAME[$KB_ROW]}" "$(kb_aside "$KB_ROW")"
     handoff; exit 0 ;;
+  disk)
+    # The disk list as it opens (with --fake-disks: the demo's three disks;
+    # GOLEM_FAKE_DISKS=one: one internal disk and a stick).
+    take_language; screen; stack
+    disk_load; disk_order; disk_rows; QUERY=''
+    BLOCK=$(pick_block); pick_seed; paint_pick; printf '%s[%dB\n' "$esc" "$BLOCK"; exit 0 ;;
   settings)
     KB_ROW=$(kb_index "${KB_PRESET:-${KEYMAP[$LANG_ROW]}}")
     printf '# %s\n' "${KB_NAME[$KB_ROW]}"
     kb_emit "$KB_ROW"; exit 0 ;;
   '') ;;
-  *)  echo "install-cli: --dump wants invite | filter | keyboard | layouts | done | settings" >&2
+  *)  echo "install-cli: --dump wants invite | filter | keyboard | layouts | done | disk | settings" >&2
       exit 2 ;;
 esac
 
