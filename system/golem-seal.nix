@@ -268,9 +268,17 @@ let
     stage() {
       staged=${lib.escapeShellArg snapshotDir}.new
       rm -rf "$staged"; mkdir -p "$staged"; chmod 700 "$staged"
+      # READ AS THE OWNER (the night audit, 2026-12-18, NX-3): root listed the
+      # checkout with find and a second root tar opened each name again — a
+      # directory swapped for a link in between was followed, and a root-only
+      # file (/etc/shadow) could land in this copy and from it in the store.
+      # The owner reads what is theirs (a link to a root file is refused);
+      # root only unpacks into its own folder (GNU tar keeps a member's links
+      # from leading its writes out). Five minutes at most: a pipe swapped in.
       (cd ${lib.escapeShellArg flakeDir} && \
-        find . \( -type f -o -type l \) ! -path './.git/*' ! -name '*.tmp' ! -name 'result' ! -name 'result-*' -print0 \
-        | tar --null --no-recursion -T - -cf - 2>/dev/null) | tar -xf - -C "$staged" 2>/dev/null || true
+        ${pkgs.util-linux}/bin/runuser -u ${lib.escapeShellArg config.standard.owner} -- timeout 300 ${pkgs.bash}/bin/bash -c \
+          "find . \\( -type f -o -type l \\) ! -path './.git/*' ! -name '*.tmp' ! -name 'result' ! -name 'result-*' -print0 | tar --null --no-recursion -T - -cf -" \
+          2>/dev/null) | tar -xf - -C "$staged" 2>/dev/null || true
       find "$staged" ! -type f ! -type d ! -type l -delete
     }
     commit_stage() {

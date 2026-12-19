@@ -189,7 +189,7 @@ fn hex_encode(bytes: &[u8]) -> String {
 }
 
 fn hex_decode(s: &str) -> Option<Vec<u8>> {
-    if s.len() % 2 != 0 {
+    if !s.len().is_multiple_of(2) {
         return None;
     }
     (0..s.len())
@@ -535,6 +535,12 @@ async fn run_link(
 
     let mut buf = vec![0u8; 8192];
     let mut pending = Vec::new();
+    // A line has a size, and only new bytes are searched (the night audit,
+    // 2026-12-18, CD-3): a peer that never sent a newline — no pairing
+    // needed, TLS takes any certificate — grew this without end and had the
+    // whole of it rescanned at every 8 KiB read.
+    const MAX_LINE: usize = 1 << 20;
+    let mut scanned = 0usize;
     loop {
         let n = stream.read(&mut buf).await?;
         if n == 0 {
@@ -543,8 +549,10 @@ async fn run_link(
         }
         pending.extend_from_slice(&buf[..n]);
 
-        while let Some(pos) = pending.iter().position(|b| *b == b'\n') {
+        while let Some(rel) = pending[scanned..].iter().position(|b| *b == b'\n') {
+            let pos = scanned + rel;
             let line: Vec<u8> = pending.drain(..=pos).collect();
+            scanned = 0;
             let line = &line[..line.len() - 1];
             if line.is_empty() {
                 continue;
@@ -569,9 +577,16 @@ async fn run_link(
             )
             .await?;
         }
+        scanned = pending.len();
+        if pending.len() > MAX_LINE {
+            anyhow::bail!("{peer_name}: a line longer than {MAX_LINE} bytes; closing the link");
+        }
     }
 }
 
+// (Nine: the link's whole context. A struct for it is a refactor of its own,
+// not this audit's — the night audit, 2026-12-18, kept clippy's gate clean.)
+#[allow(clippy::too_many_arguments)]
 async fn handle_packet(
     config: &Arc<Config>,
     stream: &mut Box<dyn Link>,

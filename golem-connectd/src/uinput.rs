@@ -115,7 +115,10 @@ fn ui_set_absbit() -> libc::c_ulong {
 
 fn open_uinput() -> Result<libc::c_int> {
     let path = CString::new("/dev/uinput").unwrap();
-    let fd = unsafe { libc::open(path.as_ptr(), libc::O_WRONLY | libc::O_NONBLOCK) };
+    // O_CLOEXEC (the night audit, 2026-12-18, CD-9): without it every scrcpy
+    // and adb child — and an adb server it forks — kept the live pad open, and
+    // a stopped daemon left a phantom pad with its last state.
+    let fd = unsafe { libc::open(path.as_ptr(), libc::O_WRONLY | libc::O_NONBLOCK | libc::O_CLOEXEC) };
     if fd < 0 {
         let err = std::io::Error::last_os_error();
         if err.kind() == std::io::ErrorKind::PermissionDenied {

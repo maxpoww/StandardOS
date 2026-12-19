@@ -602,7 +602,7 @@ let
   # configuration.nix, modules/ and machine/ are the machine's and stay.
   recover = pkgs.writeShellApplication {
     name = "recover";
-    runtimeInputs = [ pkgs.git pkgs.rsync pkgs.coreutils pkgs.diffutils pkgs.gnused ];
+    runtimeInputs = [ pkgs.git pkgs.rsync pkgs.coreutils pkgs.diffutils pkgs.gnused pkgs.findutils ];
     text = ''
       sys=$(readlink -f "''${1:-/run/current-system}")
       kept="$sys/etc/golem/machine/standard"
@@ -616,6 +616,22 @@ let
       if diff -rq --exclude=.git "$kept" "$co" >/dev/null 2>&1; then
         echo "recover: $co already holds the Standard that built $(basename "$sys")"
         exit 0
+      fi
+      # What the folder holds that the kept copy does not — root's edits made
+      # since that version was built — set aside FIRST, as update does: the
+      # `--delete` below removed them for good, and Go back runs this with no
+      # password (the night audit, 2026-12-18, NX-8/IN-9).
+      aside=/var/lib/golem/local-edits/$(date +%Y-%m-%d-%H%M%S)-recover
+      changed=$(cd "$co" && find . -path ./.git -prune -o -type f ! -name .golem-rev -print | while IFS= read -r f; do
+        if [ ! -f "$kept/$f" ] || ! cmp -s "$kept/$f" "$f"; then printf '%s\n' "$f"; fi
+      done)
+      if [ -n "$changed" ]; then
+        while IFS= read -r f; do
+          install -d -m 700 "$aside/$(dirname "$f")"
+          cp -p -- "$co/$f" "$aside/$f"
+        done <<< "$changed"
+        printf '%s\n' "$aside" > /var/lib/golem/local-edits/latest
+        echo "recover: files root had changed in $co were set aside in $aside"
       fi
       # (The kept copy is in the store: read-only files. Here they are root's
       # to edit again.)

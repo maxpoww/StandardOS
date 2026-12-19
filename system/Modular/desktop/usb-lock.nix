@@ -124,10 +124,17 @@ let
         while read -r line; do
           name=$(echo "$line" | cut -d' ' -f4-)
           [ -n "$name" ] || name=$(echo "$line" | cut -d' ' -f2)
+          # The words in the OWNER's language, said AS the owner (the night
+          # audit, 2026-12-18, NX-10): GOLEM_SETTINGS went to notify-send, and
+          # the words, made before it in root's shell, came out in the
+          # system's language — and root read the owner's file to make them
+          # (a pipe put there held this unlock). Five seconds at most.
+          say() { runuser -u ${owner} -- env GOLEM_SETTINGS=/home/${owner}/.config/golem/settings.json timeout 5 golem-say "$@"; }
+          title=$(say "A USB device was not connected") || title="A USB device was not connected"
+          body=$(say "{0} was plugged in while the screen was locked. To use it, unplug it and plug it in again." "$name") \
+            || body="$name was plugged in while the screen was locked. To use it, unplug it and plug it in again."
           runuser -u ${owner} -- env DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-            GOLEM_SETTINGS=/home/${owner}/.config/golem/settings.json \
-            notify-send -a Golem "$(golem-say "A USB device was not connected")" \
-            "$(golem-say "{0} was plugged in while the screen was locked. To use it, unplug it and plug it in again." "$name")" || true
+            notify-send -a Golem "$title" "$body" || echo "golem-usb-lock: the notice could not be shown" >&2
           echo "golem-usb-lock: told the owner: $name was left out"
         done < ${state}/left-out
         rm -f ${state}/left-out
