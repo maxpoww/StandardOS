@@ -88,5 +88,7 @@
  "Screenshots": "Capturas de tela",
  "Screenshot": "Captura de tela",
  "The new version did not start": "A nova versão não iniciou",
- "The new version did not start, so Golem started the version before it. It will update again when a newer version is out.": "A nova versão não iniciou, então o Golem iniciou na versão anterior. Ele vai se atualizar de novo quando sair uma versão mais nova."
+ "The new version did not start, so Golem started the version before it. It will update again when a newer version is out.": "A nova versão não iniciou, então o Golem iniciou na versão anterior. Ele vai se atualizar de novo quando sair uma versão mais nova.",
+ "Golem turned the computer off": "O Golem desligou o computador",
+ "It was asleep with the battery nearly empty, and this computer cannot hibernate, so Golem turned it off cleanly before the battery ran out. What was open could not be kept.": "Ele estava suspenso com a bateria quase vazia, e este computador não consegue hibernar, então o Golem o desligou de forma segura antes que a bateria acabasse. O que estava aberto não pôde ser mantido."
 }

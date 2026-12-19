@@ -43,15 +43,33 @@
 # slept again (a hibernate by someone else while it was asking) stops: it must
 # never hibernate a machine just woken by its owner.
 #
-# Gated on disk swap (a hibernate needs it, as power/laptop's lid does). No
-# battery — a desktop — and the arm finds nothing to do. A kernel that offers no
-# hibernate (lockdown, no resume place) gets no wake-up at all, and a 2 h
-# guard whose hibernate was refused to the end sets no more until a restart:
-# a wake-up must never just light the machine every two hours.
+# No battery — a desktop — and the arm finds nothing to do. A 2 h guard whose
+# hibernate was refused to the end sets no more until a restart: a wake-up must
+# never just light the machine every two hours.
+#
+# A MACHINE THAT CANNOT HIBERNATE (2026-12-19): no swap, too little of it for
+# what is in memory, a kernel that offers none (the kernel's word and logind's,
+# `can_hibernate`). Until then it got no wake-up at all — this file was not
+# even on without swap: the dock's hibernate at 5 % was refused and became a
+# suspend (launcher battery.rs, "asleep beats flat"), and asleep the battery
+# ran flat — the session lost anyway, the disk cut off mid-write, no word why.
+# Now it gets the same wake-ups, ON THE BATTERY only (on the charger there is
+# nothing for one to do), and its wake-up looks at the battery instead of
+# hibernating: at 5 % or less (the dock's hibernate rung, UPower's
+# critical) the machine is turned OFF, cleanly — every program asked to end,
+# the disks written out — and its next start says why (the notice below);
+# above that it goes back to sleep, and that sleep sets the next wake-up from
+# the battery it finds: 20 min at 7 % or less, an hour up to 12 %, two hours
+# above. So it is woken only while asleep on the battery, and each wake has a
+# job (unlike a guard that can only fail, above): it reads the battery and
+# ends in a sleep or a clean end, never a flat battery. The same clean end for a
+# machine that COULD hibernate but was refused to the end on a nearly empty
+# battery: put back to sleep at 5 % or less, it would run flat.
 { config, lib, pkgs, ... }:
 
 let
   low = 7;        # percent: the dock's sleep, Standard's "nearly empty"
+  critical = 5;   # percent: the dock's hibernate; where a machine that cannot hibernate is turned off
   wait = 1200;    # seconds asleep, nearly empty, before the wake that hibernates
   mid = 12;       # percent: a low battery…
   midWait = 3600; # …wakes after an hour: a bad sleep (5 %/h) leaves 12 % at 7 % and 8 % at 3 %
@@ -62,6 +80,10 @@ let
 
   state = "/run/golem-low-battery";   # "<due> <low|long>": the wake-up's time (/proc/uptime seconds) and kind
   failed = "/run/golem-sleep-guard.failed";   # a guard's hibernate never happened: no more 2 h guards until a restart
+  # Turned off on an empty battery: the owner's notice at the next start reads
+  # it (golem-notices, as crash-recovery's: the owner may read it, not write it).
+  note = "/var/lib/golem-notices/battery-off";
+  golemSay = pkgs.callPackage ../../i18n/golem-say.nix { };
 
   sleeps = [ "suspend.target" "suspend-then-hibernate.target" ];
   sleepServices = [ "systemd-suspend.service" "systemd-suspend-then-hibernate.service" ];
@@ -161,14 +183,28 @@ let
         if [ "$n" -gt 0 ]; then echo $(( sum / n )); fi
       }
 
-      # The kernel offers a hibernate at all (not under lockdown, a resume
-      # place set up): /sys/power/state lists "disk". Without one, a wake-up
-      # would only light the machine to fail and sleep again.
+      # A hibernate can happen: the kernel offers one (not under lockdown:
+      # /sys/power/state lists "disk"), and logind would do it — a swap to
+      # write to, big enough for what is in memory now. Asked as root it says
+      # "yes", or "na" when it cannot; no answer at all leaves the kernel's word.
       can_hibernate() {
-        local st
+        local st said
         read -r st < /sys/power/state || return 1
-        case " $st " in *" disk "*) return 0 ;; esac
+        case " $st " in *" disk "*) ;; *) return 1 ;; esac
+        said=$(busctl call --timeout=5 org.freedesktop.login1 /org/freedesktop/login1 \
+          org.freedesktop.login1.Manager CanHibernate 2>/dev/null) || return 0
+        case "$said" in *'"yes"'*|*'"challenge"'*) return 0 ;; esac
         return 1
+      }
+
+      # Off, cleanly — every program asked to end, the disks written out —
+      # and a word for the owner at the next start. Never comes back.
+      turn_off() {
+        echo "golem-low-battery: the battery is at $1 % and this machine cannot hibernate — turning it off"
+        install -d -m 755 ${dirOf note}
+        date -Is > ${note}.part && chmod 644 ${note}.part && mv -f ${note}.part ${note}
+        systemctl poweroff --check-inhibitors=no
+        exit 0
       }
 
       disarm() {
@@ -179,28 +215,34 @@ let
       case "''${1:-}" in
         arm)    # before a sleep: "arm suspend" or "arm sth" (the lid's suspend-then-hibernate)
           if [ -z "$(batteries)" ]; then disarm; exit 0; fi
-          if ! can_hibernate; then
-            disarm
-            echo "golem-low-battery: this machine cannot hibernate — no wake-up"
-            exit 0
-          fi
           lv=$(level)
+          hib=yes act="to hibernate"
+          if ! can_hibernate; then
+            # (A MACHINE THAT CANNOT HIBERNATE, above.) On the charger, or with
+            # no reading to judge by at the wake-up, it gets none.
+            hib=no act="to look at the battery (this machine cannot hibernate)"
+            if carried || [ -z "$lv" ]; then
+              disarm
+              echo "golem-low-battery: this machine cannot hibernate; on the charger or with no battery reading — no wake-up"
+              exit 0
+            fi
+          fi
           if ! carried && [ -n "$lv" ] && [ "$lv" -le ${toString low} ]; then
             disarm
             echo "$(( $(now) + ${toString wait} )) low" > ${state}
             systemctl restart golem-low-battery-wake.timer
-            echo "golem-low-battery: sleeping on a nearly empty battery ($lv %) — waking in ${toString wait} s to hibernate"
+            echo "golem-low-battery: sleeping on a nearly empty battery ($lv %) — waking in ${toString wait} s $act"
           elif ! carried && [ -n "$lv" ] && [ "$lv" -le ${toString mid} ]; then
             # Two hours of a bad sleep (s2idle with a graphics card awake:
             # 3 W, 5 % an hour) would empty a battery under ${toString mid} % first.
             disarm
             echo "$(( $(now) + ${toString midWait} )) low" > ${state}
             systemctl restart golem-low-battery-hour.timer
-            echo "golem-low-battery: sleeping on a low battery ($lv %) — waking in ${toString midWait} s to hibernate"
-          elif [ "''${2:-suspend}" = sth ]; then
+            echo "golem-low-battery: sleeping on a low battery ($lv %) — waking in ${toString midWait} s $act"
+          elif [ "$hib" = yes ] && [ "''${2:-suspend}" = sth ]; then
             # systemd's suspend-then-hibernate keeps its own 2 h.
             disarm
-          elif [ -e ${failed} ]; then
+          elif [ "$hib" = yes ] && [ -e ${failed} ]; then
             # A guard's hibernate was refused to the end since this start:
             # waking every 2 h only to fail would light the machine for nothing.
             disarm
@@ -209,7 +251,7 @@ let
             disarm
             echo "$(( $(now) + ${toString long} )) long" > ${state}
             systemctl restart golem-sleep-guard.timer
-            echo "golem-low-battery: sleeping — hibernating in ${toString long} s unless woken first"
+            echo "golem-low-battery: sleeping — waking in ${toString long} s $act unless woken first"
           fi
           ;;
         back)   # after a suspend
@@ -225,6 +267,22 @@ let
           [ -r ${state} ] && read -r _ kind < ${state}
           rm -f ${state}
           started=$(now)
+          if ! can_hibernate; then
+            # (A MACHINE THAT CANNOT HIBERNATE, above.) On the charger: nothing
+            # (awake, it sleeps again when left idle). Nearly empty: off,
+            # cleanly. Else asleep again; that sleep sets the next wake-up.
+            if charging || held; then
+              echo "golem-low-battery: woke on the charger — nothing to do"
+              exit 0
+            fi
+            lv=$(level)
+            if [ -n "$lv" ] && [ "$lv" -le ${toString critical} ]; then
+              turn_off "$lv"
+            fi
+            echo "golem-low-battery: this machine cannot hibernate; the battery is at ''${lv:-an unread level} % — asleep again"
+            systemctl suspend --check-inhibitors=no
+            exit 0
+          fi
           if [ "$kind" = long ]; then
             # Asleep 2 h: hibernate on the charger too (the lid's rule).
             echo "golem-low-battery: asleep ${toString long} s — hibernating"
@@ -267,6 +325,12 @@ let
               exit 0
             fi
           done
+          # Refused to the end on a nearly empty battery, off the charger: a
+          # suspend there runs flat. Off, cleanly, as on a machine that cannot.
+          lv=$(level)
+          if ! charging && ! held && [ -n "$lv" ] && [ "$lv" -le ${toString critical} ]; then
+            turn_off "$lv"
+          fi
           echo "golem-low-battery: hibernate refused ${toString tries} times — suspending instead"
           if [ "$kind" = long ]; then : > ${failed}; fi
           systemctl suspend --check-inhibitors=no
@@ -280,13 +344,26 @@ let
     Type = "oneshot";
     ExecStart = "${lib.getExe tool} ${verb}";
   };
+
+  # The next start's word, once, when the battery's end turned the machine off.
+  notice = pkgs.writeShellScript "golem-battery-off-notice" ''
+    [ -f ${note} ] || exit 0
+    seen="''${XDG_STATE_HOME:-$HOME/.local/state}/golem/battery-off-seen"
+    if [ -f "$seen" ] && [ "$seen" -nt ${note} ]; then exit 0; fi
+    ${pkgs.libnotify}/bin/notify-send -a Golem "$(${golemSay}/bin/golem-say "Golem turned the computer off")" \
+      "$(${golemSay}/bin/golem-say "It was asleep with the battery nearly empty, and this computer cannot hibernate, so Golem turned it off cleanly before the battery ran out. What was open could not be kept.")"
+    ${pkgs.coreutils}/bin/mkdir -p "''${seen%/*}"; ${pkgs.coreutils}/bin/touch "$seen"
+  '';
 in
 {
-  config = lib.mkIf (config.swapDevices != [ ]) {
+  # On every laptop, swap or not (until 2026-12-19 only with swap: a machine
+  # without one got no wake-up and ran flat asleep; see the top).
+  config = {
     environment.systemPackages = [ tool ];
 
     # UPower is the last line, for when the dock is not there to act: at 4 %
-    # it hibernates. Until 2026-12-05 it was the stock "hybrid sleep at 2 %",
+    # it hibernates (a machine that cannot: UPower turns it off, its own
+    # fallback after asking logind). Until 2026-12-05 it was the stock "hybrid sleep at 2 %",
     # and at 2 % the dev box's battery died while the image was being written
     # (`PM: Image not found` at the next start): a 32 GB machine's image is
     # ~10 GB of memory and takes its time. Low and critical follow the dock's
@@ -300,7 +377,8 @@ in
     # UPower reads its settings only as it starts, and NixOS does not restart it
     # when they change: the switch of 2026-12-05 left it on the old 2 % until a
     # reboot. Its settings file is its restart trigger.
-    systemd.services.upower.restartTriggers = [ config.environment.etc."UPower/UPower.conf".source ];
+    systemd.services.upower.restartTriggers = lib.mkIf config.services.upower.enable
+      [ config.environment.etc."UPower/UPower.conf".source ];
 
     systemd.services.golem-low-battery-arm = {
       description = "Set a wake-up that hibernates a sleep left too long or on a nearly empty battery";
@@ -361,6 +439,13 @@ in
       # refuses a hibernate while the suspend is still its action).
       after = sleepServices;
       serviceConfig = oneshot "wake";
+    };
+
+    systemd.user.services.golem-battery-off-notice = {
+      description = "Golem: say so after turning the computer off on an empty battery";
+      wantedBy = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      serviceConfig = { Type = "oneshot"; ExecStartPre = "${pkgs.coreutils}/bin/sleep 15"; ExecStart = "${notice}"; };
     };
   };
 }

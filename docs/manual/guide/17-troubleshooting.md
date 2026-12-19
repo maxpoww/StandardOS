@@ -189,7 +189,7 @@ If you cannot, StandardOS steps in by itself as the battery runs down, so that a
 | Asleep for two hours, at any charge | It hibernates, on the charger too. | Nothing: your work is kept. |
 | Plugged in, and still going down | A charger too weak for what the computer is doing (a USB-C hub, a phone charger) counts as no charger: the same steps happen, and the first warning says *the charger is not keeping up*. | Use the computer's own charger. |
 
-A computer that cannot hibernate goes to sleep at 5 % instead, and once asleep it stays asleep: the three rows about a computer asleep do not happen on it.
+A computer that cannot hibernate goes to sleep at 5 % instead. Asleep on the battery, it wakes by itself at the same times as in the rows above, but only to look at the battery: at 5 % or less it turns itself off, cleanly, before the battery runs out — what you had open is lost — and at the next start a notification says *Golem turned the computer off*; above 5 % it goes back to sleep. Asleep on the charger, it is left asleep.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 

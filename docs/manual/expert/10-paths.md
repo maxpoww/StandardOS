@@ -28,7 +28,7 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 | `/var/lib/golem/first-boot.pending` | Left by the installer until the first-boot build has run |
 | `/var/lib/golem/owner` | The last owner name activated (for renames) |
 | `/var/lib/golem/secrets/` | The owner's password hash and the boot menu's password (root only) |
-| `/var/lib/golem-notices/` | `update-ok`, `update-failed`, `rolled-back`: what the owner's notices read; `update-hold-until` (while updates are held) and `update-hold-until.window` (when the last hold's two weeks end) |
+| `/var/lib/golem-notices/` | `update-ok`, `update-failed`, `rolled-back`, `battery-off` (a computer that cannot hibernate, turned off asleep on an empty battery): what the owner's notices read; `update-hold-until` (while updates are held) and `update-hold-until.window` (when the last hold's two weeks end) |
 | `/var/lib/golem-diary/diary.jsonl` (and `diary.1.jsonl`) | Golem's diary, one JSON line a thing it did; root writes it, the owner may read it (`diary`, Controls → Golem) |
 | `/run/golem-rebuild.lock` | The one rebuild lock: updates, dock installs and `rebuild` never run at once (root's alone) |
 | `/run/golem-diary.lock` | The diary's writers take turns (root's alone) |
