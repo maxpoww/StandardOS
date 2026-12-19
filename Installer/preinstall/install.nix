@@ -1111,6 +1111,20 @@ pkgs.writeShellApplication {
     # ── 5a. The machine's folder (make_folder, above) ─────────────────────
     make_folder || { echo "golem-install: could not make this machine's /etc/nixos — nothing was installed" >&2; exit 1; }
 
+    # THE FIRST START'S KEYBOARD (IN-1; Max, 2026-12-18): the baked system's
+    # initrd reads keys as `us` and takes this file over its own vconsole.conf
+    # (flake.nix bakedFakeDisk, boot.initrd.secrets), so an encrypted disk's
+    # passphrase comes out at the first start as it was typed here. Written
+    # BEFORE nixos-install: its bootloader install appends the file to the
+    # first system's initrd, and fails when the file is not there (on every
+    # install, `us` included). The keymap alone: no font in that initrd.
+    mkdir -p "$mnt/etc/golem"
+    if printf 'KEYMAP=%s\n' "$kb_console" > "$mnt/etc/golem/initrd-vconsole.conf"; then
+      check_ok "keyboard: the first start's initrd reads keys as '$kb_console' (/etc/golem/initrd-vconsole.conf)"
+    else
+      check_fail "keyboard: could not write $mnt/etc/golem/initrd-vconsole.conf (the bootloader install needs it)"
+    fi
+
     # Stream the copy (Max, 2026-09-23, on metal: the bar froze here for 2m30s
     # and "installing" is 90% of the wall-clock). nixos-install runs in the
     # background; the bar's PERCENT tracks the real copy (store paths landing in

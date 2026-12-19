@@ -283,6 +283,24 @@
           device = "/dev/disk/by-partlabel/crypt";
           crypttabExtraOpts = [ "nofail" ];
         };
+        # …AND READS THE PASSPHRASE IN THE OWNER'S KEYBOARD (IN-1; Max,
+        # 2026-12-18: "right keyboard from start 1"). A baked system is the
+        # same for every keyboard, so its initrd reads keys as `us` — and the
+        # passphrase, typed in the installer under the owner's keymap, came out
+        # different on a Spanish or German keyboard: the first start could not
+        # open the disk (from the second on, the machine's own system carries
+        # the keymap: base/console.nix). The installer writes the owner's keymap
+        # to /etc/golem/initrd-vconsole.conf BEFORE the bootloader is installed;
+        # GRUB hands it to this initrd as a second one (boot.initrd.secrets:
+        # install-grub.pl appends it every time it installs the bootloader, for
+        # every generation that asks), and the initrd copies it over its own
+        # vconsole.conf (initrd-nixos-copy-secrets, before cryptsetup-pre) —
+        # with the keymap loaded only after that copy. Only the keymap: the
+        # initrd carries every keymap and no font. A string, never a path: the
+        # file is the INSTALLED machine's, read at install time, never the build
+        # machine's.
+        boot.initrd.secrets."/etc/vconsole.conf" = "/etc/golem/initrd-vconsole.conf";
+        boot.initrd.systemd.services.systemd-vconsole-setup.after = [ "initrd-nixos-copy-secrets.service" ];
       };
       bakedLib = nixpkgs.lib;
       bakedFirmwares = [ "bios" "uefi" ];
