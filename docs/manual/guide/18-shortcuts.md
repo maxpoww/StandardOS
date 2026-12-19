@@ -103,6 +103,7 @@ These work even on the lock screen, except the short press of the power key.
 | Volume, mute, microphone mute | Sound |
 | Brightness | The screen's brightness |
 | Keyboard light | The keys' light, where there is one |
+| Airplane mode (a plane on it) | Wi-Fi and Bluetooth off; again: back on (Bluetooth only if it was on before) |
 | Play/pause, next, previous | Music and video |
 
 ## On the lock screen

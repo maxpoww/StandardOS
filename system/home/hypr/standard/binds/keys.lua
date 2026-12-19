@@ -1,5 +1,5 @@
 -- standard/binds/keys.lua: the keyboard's own keys: power, volume, brightness,
--- the keyboard's light, the player, Print Screen.
+-- the keyboard's light, airplane mode, the player, Print Screen.
 local ctl = require("standard.lib").ctl
 
 -- The control keys below all carry `submap_universal = true`: they keep working
@@ -39,6 +39,13 @@ hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd(then_say("brightness set 5%-", "
 -- stayed off (macbook, 2026-09-29).
 hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backlight' set 10%+"), { locked = true, repeating = true, submap_universal = true })
 hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backlight' set 10%-"), { locked = true, repeating = true, submap_universal = true })
+
+-- The airplane key (XF86RFKill; until 2026-12-19 nothing bound it): Wi-Fi and
+-- Bluetooth off, and back, with the dock's own tools, so its Wi-Fi and
+-- Bluetooth pages follow. Where the kernel or the firmware already switches
+-- the radios for this key, `airplane-key` sees it and adds nothing: never a
+-- second toggle (home/airplane-key.sh). A toggle: no `repeating`.
+hl.bind("XF86RFKill", hl.dsp.exec_cmd("airplane-key"), { locked = true, submap_universal = true })
 
 -- Requires playerctl
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })

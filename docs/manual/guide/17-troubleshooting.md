@@ -208,7 +208,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 **My Wi-Fi network is not in the list.**
 
 1. Open **Controls → Wi-Fi**. If it shows **Airplane mode**, turn airplane mode off.
-2. If it says *Wi-Fi is off*, turn Wi-Fi on there. Wi-Fi turned off some other way, such as a key on the laptop, shows this way too.
+2. If it says *Wi-Fi is off*, turn Wi-Fi on there. Wi-Fi turned off some other way shows this way too — such as the laptop's airplane key (a plane drawn on it), which turns Wi-Fi and Bluetooth off together: press it again to bring them back.
 3. If it says *The hotspot is using the Wi-Fi radio*, turn the hotspot off: while the computer shares its connection, its Wi-Fi is busy with that.
 4. Click the round arrows at the bottom of the page (**Search again**).
 5. A network that hides its name is never in the list. Click the **+** at the bottom of the page (**Join a hidden network…**) and type its name.
