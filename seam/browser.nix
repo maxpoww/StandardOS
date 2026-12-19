@@ -67,10 +67,19 @@
         # everything above the dark-sites line). The first line stays a comment: autoconfig eats
         # it. (This text lands in an unquoted shell heredoc in nixpkgs' wrapper: no $, backtick
         # or backslash in language.js.)
+        # Protected video (DRM, below) goes in between: DEFAULT prefs, so the owner's
+        # choice in Seam's settings is theirs and stays (home.nix's user.js wrote
+        # them at every start until 2026-12-19, and an "off" came back on).
         extraPrefs = let
           darkSites = builtins.filter (l: l != "" && builtins.substring 0 1 l != "#")
             (final.lib.splitString "\n" (builtins.readFile ./dark-sites.txt));
         in builtins.readFile ./language.js
+          + ''
+            // Standard: protected video (Widevine) on as Seam comes, as DEFAULTS: turned off in Seam's settings, it stays off (seam/browser.nix "DRM").
+            defaultPref("media.eme.enabled", true);
+            defaultPref("media.gmp-widevinecdm.enabled", true);
+            defaultPref("media.gmp-widevinecdm.visible", true);
+          ''
           + "// Standard: Dark Reader's dark-sites list (seam/dark-sites.txt)\nvar DW_DARK_SITES = ${builtins.toJSON darkSites};\n"
           + builtins.readFile ./golem-chrome.js;
 
@@ -265,8 +274,11 @@
           # ---- DRM: complete out of the box ----------------------------
           # Netflix / Spotify / Disney+ need the Widevine CDM. Enabled=true
           # pre-consents EME so Firefox provisions the CDM on its own —
-          # no "enable DRM?" bar on a fresh Standard install. Unlocked so it
-          # can still be turned off from settings.
+          # no "enable DRM?" bar on a fresh Standard install (on Linux,
+          # Firefox's own default is off). Like the defaultPref lines in
+          # extraPrefs above, it sets the DEFAULT, unlocked: Settings →
+          # "Play DRM-controlled content" turned off stays off. Nothing may
+          # write these prefs as the user's own (user.js did until 2026-12-19).
           EncryptedMediaExtensions = {
             Enabled = true;
             Locked = false;

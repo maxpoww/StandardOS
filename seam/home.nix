@@ -149,12 +149,13 @@ in
     user_pref("media.ffmpeg.vaapi.enabled", true);
 
     // ================= MEDIA: COMPLETE OUT OF THE BOX ================
-    // DRM. The policy in golem-browser.nix pre-consents EME for fresh
-    // installs; these make THIS profile provision Widevine immediately
-    // (the CDM auto-downloads into the profile as a GMP).
-    user_pref("media.eme.enabled", true);
-    user_pref("media.gmp-widevinecdm.enabled", true);
-    user_pref("media.gmp-widevinecdm.visible", true);
+    // DRM (Widevine) is ON as Seam comes, but NOT from here: a line in this
+    // file is the owner's own value, written again at every start, so turning
+    // "Play DRM-controlled content" off in Seam's settings lasted only until
+    // the next start (until 2026-12-19). It is a DEFAULT now (browser.nix
+    // "DRM"): on until the owner says otherwise, and what they say stays.
+    // (An older profile's prefs.js still holds the `true` these lines wrote:
+    // the same as the default, and replaced by the owner's first choice.)
 
     // HEVC playback via the system ffmpeg (H.264/AAC/MP3/VP9/AV1 are
     // already covered by the nixpkgs build + bundled ffvpx). If this
