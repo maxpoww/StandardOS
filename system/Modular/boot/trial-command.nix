@@ -24,6 +24,7 @@
 , grubDir ? "/boot/grub"
 , stateDir ? "/var/lib/golem"
 , booted ? "/run/booted-system"
+, current ? "/run/current-system"
 , notesDir ? "/var/lib/golem-notices"
 , lockFile ? "/run/golem-rebuild.lock"
   # 0 when the owner's desktop has been up a while (a test hands its own).
@@ -64,6 +65,7 @@ pkgs.writeShellApplication {
     held=${lib.escapeShellArg stateDir}/held-revisions
     held_at=${lib.escapeShellArg stateDir}/held-at
     booted_link=${lib.escapeShellArg booted}
+    current_link=${lib.escapeShellArg current}
     note=${lib.escapeShellArg notesDir}/rolled-back
     env_file=$grub/grubenv
 
@@ -123,23 +125,28 @@ pkgs.writeShellApplication {
     }
 
     arm() {
-      local newest now n title
+      local newest now cand n="" title="" back=""
       newest=$(readlink -f "$profiles/system")
       now=$(readlink -f "$booted_link")
       # The next start is what runs now: nothing to try.
       if [ "$newest" = "$now" ]; then disarm; return 0; fi
-      if ! n=$(gen_of "$now"); then
-        echo "golem-trial: the running version is not among the kept ones: the next start has no trial" >&2
-        disarm; return 0
-      fi
-      if ! title=$(title_of "$n"); then
-        echo "golem-trial: generation $n is not in the boot menu: the next start has no trial" >&2
+      # THE WAY BACK: the version this machine started; or, when the menu has
+      # no room for it any more (three versions on a 512 MiB ESP — boot/grub-
+      # efi.nix — and every app installed makes one, switched to live), the
+      # one running now: it has run. (Seen in the VM, 2026-12-19: three
+      # versions made in one start left the started one out of the menu.)
+      for cand in "$now" "$(readlink -f "$current_link")"; do
+        [ "$cand" != "$newest" ] || continue
+        if n=$(gen_of "$cand") && title=$(title_of "$n"); then back=$cand; break; fi
+      done
+      if [ -z "$back" ]; then
+        echo "golem-trial: neither the version started nor the one running is in the boot menu: the next start has no trial" >&2
         disarm; return 0
       fi
       if [ ! -s "$env_file" ]; then editenv create; fi
       editenv set golem_trial=new "golem_back=$title"
       mkdir -p "$(dirname "$state")"
-      printf 'new=%s\nback=%s\nat=%s\n' "$newest" "$now" "$(date +%s)" > "$state.tmp"
+      printf 'new=%s\nback=%s\nat=%s\n' "$newest" "$back" "$(date +%s)" > "$state.tmp"
       mv "$state.tmp" "$state"
       echo "golem-trial: the next start tries the new version once; if it does not come up, the start after goes back to generation $n"
     }

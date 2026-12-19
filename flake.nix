@@ -773,6 +773,7 @@
               grubDir = "${world}/boot/grub";
               stateDir = "${world}/state";
               booted = "${world}/booted";
+              current = "${world}/current";
               notesDir = "${world}/notes";
               lockFile = "${world}/rebuild.lock";
               desktopUp = pkgs.writeShellScript "desktop-up" "[ -e ${world}/desktop-up ]";

@@ -51,6 +51,7 @@ ln -s "$W/sys/A" "$W/profiles/system-1-link"
 ln -s "$W/sys/B" "$W/profiles/system-2-link"
 ln -s system-2-link "$W/profiles/system"
 ln -s "$W/sys/A" "$W/booted"
+ln -s "$W/sys/A" "$W/current"
 cat > "$W/boot/grub/grub.cfg" <<'EOF'
 menuentry "Start Standard" --class nixos --unrestricted {
 }
@@ -61,7 +62,8 @@ submenu "Previous Versions" --class submenu {
   }
 }
 EOF
-boot_into() { ln -sfn "$W/sys/$1" "$W/booted"; }
+# (A start: the version started is also the one running, until a switch.)
+boot_into() { ln -sfn "$W/sys/$1" "$W/booted"; ln -sfn "$W/sys/$1" "$W/current"; }
 grub_starts() { grub-editenv "$W/boot/grub/grubenv" set golem_trial=tried; }   # what GRUB's code does at a start
 
 # ── T1: a rebuild made B the next start: it is armed ────────────────────────
@@ -114,7 +116,7 @@ ln -sfn system-3-link "$W/profiles/system"
 sed -i '/Gen 2 - 2026-12-18/,+1d' "$W/boot/grub/grub.cfg"
 out=$("$trial" arm 2>&1); rc=$?
 is "T6: arm says why there is none, and is not a failure" "$rc $(env_of)" "0 "
-has "T6: …in words" "$out" "not in the boot menu"
+has "T6: …in words" "$out" "is in the boot menu"
 sed -i 's|^submenu "Previous Versions" --class submenu {|&\n  menuentry "Gen 2 - 2026-12-18" --class nixos --unrestricted {\n  }|' "$W/boot/grub/grub.cfg"
 
 # ── T7: a start chosen by hand while a trial waits (GRUB never tried it) ────
@@ -153,6 +155,28 @@ is "T11: the way back named with the submenu as written" "$(env_of)" "golem_back
 sed -i 's|^submenu "Versiones anteriores" --class submenu {||' "$W/boot/grub/grub.cfg"
 out=$("$trial" arm 2>&1)
 is "T11: no submenu: no trial" "$(env_of)" ""
+
+# ── T12: the started version fell out of the menu; the running one is in it ─
+# (Three versions made in one start — app installs, switched to live.)
+cat > "$W/boot/grub/grub.cfg" <<'EOF'
+menuentry "Start Standard" --class nixos --unrestricted {
+}
+submenu "Previous Versions" --class submenu {
+  menuentry "Gen 3 - 2026-12-19" --class nixos --unrestricted {
+  }
+  menuentry "Gen 2 - 2026-12-18" --class nixos --unrestricted {
+  }
+}
+EOF
+boot_into A; ln -sfn "$W/sys/B" "$W/current"; ln -sfn system-3-link "$W/profiles/system"
+"$trial" arm > /dev/null 2>&1
+is "T12: the way back is the version running now" "$(env_of)|$(sed -n 's/^back=//p' "$W/state/trial")" "golem_back=Previous Versions>Gen 2 - 2026-12-18 golem_trial=new |$W/sys/B"
+# …and the started one when it is in the menu after all.
+sed -i 's|^submenu "Previous Versions" --class submenu {|&\n  menuentry "Gen 1 - 2026-12-17" --class nixos --unrestricted {\n  }|' "$W/boot/grub/grub.cfg"
+"$trial" arm > /dev/null 2>&1
+is "T12: the started version first, when it is there" "$(sed -n 's/^back=//p' "$W/state/trial")" "$W/sys/A"
+"$trial" disarm
+ln -sfn "$W/sys/A" "$W/current"
 
 echo "trial: $pass passed, $fail failed"
 [ "$fail" = 0 ]
