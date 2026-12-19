@@ -92,13 +92,20 @@ pkgs.writeShellApplication {
       return 1
     }
 
-    # The menu's name for generation $1: "Gen <n> - <date>", under "Previous
-    # Versions" (boot/grub-patched.nix names them so).
+    # GRUB's path to generation $1 in the menu: "<submenu>>Gen <n> - <date>"
+    # (boot/grub-patched.nix names them so, "Previous Versions" the submenu).
+    # Both names are read from the menu as written: a name that is not there
+    # would make GRUB fall back to the first entry — the new version again.
     title_of() {
-      local line re="menuentry \"(Gen $1 - [0-9-]+)\""
+      local line sub="" re="menuentry \"(Gen $1 - [0-9-]+)\"" sre='^ *submenu "([^"]+)"'
       [ -f "$grub/grub.cfg" ] || return 1
       while IFS= read -r line; do
-        if [[ $line =~ $re ]]; then printf '%s' "''${BASH_REMATCH[1]}"; return 0; fi
+        if [[ $line =~ $sre ]]; then sub=''${BASH_REMATCH[1]}; fi
+        if [[ $line =~ $re ]]; then
+          [ -n "$sub" ] || return 1
+          printf '%s>%s' "$sub" "''${BASH_REMATCH[1]}"
+          return 0
+        fi
       done < "$grub/grub.cfg"
       return 1
     }
@@ -130,7 +137,7 @@ pkgs.writeShellApplication {
         disarm; return 0
       fi
       if [ ! -s "$env_file" ]; then editenv create; fi
-      editenv set golem_trial=new "golem_back=Previous Versions>$title"
+      editenv set golem_trial=new "golem_back=$title"
       mkdir -p "$(dirname "$state")"
       printf 'new=%s\nback=%s\nat=%s\n' "$newest" "$now" "$(date +%s)" > "$state.tmp"
       mv "$state.tmp" "$state"

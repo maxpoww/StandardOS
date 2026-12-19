@@ -141,5 +141,18 @@ rm -f "$W/state/trial"
 "$trial" check > /dev/null 2>&1
 is "T10: stray variables cleared" "$(env_of)" ""
 
+# ── T11: the submenu's name is the menu's own ───────────────────────────────
+# (A name that is not there would send GRUB to the first entry: the new
+# version again.)
+sed -i 's|^submenu "Previous Versions"|submenu "Versiones anteriores"|' "$W/boot/grub/grub.cfg"
+boot_into B; ln -sfn system-3-link "$W/profiles/system"
+"$trial" arm > /dev/null 2>&1
+is "T11: the way back named with the submenu as written" "$(env_of)" "golem_back=Versiones anteriores>Gen 2 - 2026-12-18 golem_trial=new "
+"$trial" disarm
+# …and an entry that is under no submenu is not a way back.
+sed -i 's|^submenu "Versiones anteriores" --class submenu {||' "$W/boot/grub/grub.cfg"
+out=$("$trial" arm 2>&1)
+is "T11: no submenu: no trial" "$(env_of)" ""
+
 echo "trial: $pass passed, $fail failed"
 [ "$fail" = 0 ]
