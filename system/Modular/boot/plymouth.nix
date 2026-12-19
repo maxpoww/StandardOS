@@ -101,6 +101,16 @@ let
       echo "handoff: Plymouth would not quit" >&2
       exit 1
     fi
+    # The kernel's own messages back on the consoles. Plymouth's text splash (a
+    # serial console, a text-only screen) turned them off as it showed
+    # (klogctl CONSOLE_OFF) and turns them on only when it HIDES — a quit that
+    # retains the splash never hides it, so every kernel message after the
+    # start, a panic's included, went nowhere (the release checks' lock test
+    # waited for one on the console for good, 2026-12-19). CONSOLE_ON puts back
+    # the level that was saved; where nothing turned them off it changes nothing.
+    if ! ${pkgs.util-linux}/bin/dmesg --console-on; then
+      echo "handoff: the kernel's messages could not be put back on the consoles" >&2
+    fi
     echo "plymouth gone: the desktop is on the screen"
   '';
   owner = config.standard.owner;
