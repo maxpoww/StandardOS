@@ -408,6 +408,40 @@ pkgs.writeShellApplication {
       check_ok "target: no /iso mount (not on the medium) — self-install check has nothing to say"
     fi
 
+    # NAMES ANOTHER DISK ALREADY WEARS (IN-2; Max, 2026-12-18: "detect and
+    # warn"). This install finds what it made BY NAME (`mount
+    # /dev/disk/by-label/standard` below), and so does the first system at
+    # every start (flake.nix bakedFakeDisk: root, boot and swap by-label
+    # standard, ESP and swap; an encrypted install's container by-partlabel
+    # crypt). Two partitions wearing one name: the link points at whichever
+    # udev saw last: an old Standard's root mounted here, a Dell's own "ESP"
+    # taking the boot partition's place. Nothing of that disk is touched:
+    # the install stops HERE, before anything is erased, and says which
+    # disk and which names (golem-setup says it in words at the disk step).
+    target_real=$(readlink -f "$disk")
+    medium_real=""
+    if [[ -n "''${medium_disk:-}" ]]; then medium_real=$(readlink -f "$medium_disk"); fi
+    names_clash=""
+    name_re='LABEL="([^"]*)" PARTLABEL="([^"]*)"'
+    while IFS= read -r other; do
+      if [[ "$other" == "$target_real" || "$other" == "$medium_real" ]]; then continue; fi
+      worn=""
+      while IFS= read -r line; do
+        [[ $line =~ $name_re ]] || continue
+        case "''${BASH_REMATCH[1]}" in
+          standard|ESP|swap)
+            if [[ " $worn " != *" ''${BASH_REMATCH[1]} "* ]]; then worn="$worn ''${BASH_REMATCH[1]}"; fi ;;
+        esac
+        if [[ "''${BASH_REMATCH[2]}" == crypt && " $worn " != *" crypt "* ]]; then worn="$worn crypt"; fi
+      done < <(lsblk -nP -o LABEL,PARTLABEL "$other" 2>/dev/null || true)
+      if [[ -n "$worn" ]]; then names_clash="$names_clash $other:''${worn# }"; fi
+    done < <(lsblk -dnpo NAME,TYPE 2>/dev/null | awk '$2 == "disk" {print $1}' || true)
+    if [[ -n "$names_clash" ]]; then
+      check_fail "names: another disk already wears this install's partition names (''${names_clash# }); the first start finds root, boot and swap by those names and could take that disk's; unplug it, or install on it"
+    else
+      check_ok "names: no other disk wears standard, ESP, swap or crypt"
+    fi
+
     # The full system closure is ~18.8 GiB; a root that cannot hold it
     # fails at the very end of nixos-install, which is the worst possible
     # place to find out.

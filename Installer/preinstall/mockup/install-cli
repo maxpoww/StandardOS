@@ -377,6 +377,9 @@ S[en:disk_empty]='empty'
 S[en:disk_part1]='partition'
 S[en:disk_parts]='partitions'
 S[en:pick_none]='type to narrow  ·  ↑↓ choose one'
+S[en:t_clash]='Another drive uses the same partition names'
+S[en:clash_why]='This installation names its partitions standard, ESP and swap (crypt when encrypted), and finds them by those names when it starts. With two drives wearing them, it could start from the other one or write to it. Unplug that drive, or choose it to install on.'
+S[en:clash_back]='ENTER — choose another drive'
 S[en:kb_keys]='ENTER if they came out right  ·  ↓ for another layout'
 S[en:reading]='Diagnosing this device'
 S[en:read_ok]='Device diagnosed'
@@ -400,6 +403,9 @@ S[es:disk_empty]='vacío'
 S[es:disk_part1]='partición'
 S[es:disk_parts]='particiones'
 S[es:pick_none]='escribe para filtrar  ·  ↑↓ elige uno'
+S[es:t_clash]='Otro disco usa los mismos nombres de partición'
+S[es:clash_why]='Esta instalación llama a sus particiones standard, ESP y swap (crypt si está cifrada) y las busca por esos nombres al arrancar. Con dos discos que los usan, podría arrancar desde el otro o escribir en él. Desconecta ese disco, o elígelo para instalar ahí.'
+S[es:clash_back]='ENTER — elegir otro disco'
 S[es:kb_keys]='ENTER si han salido bien  ·  ↓ para otra distribución'
 S[es:reading]='Diagnosticando este dispositivo'
 S[es:read_ok]='Dispositivo diagnosticado'
@@ -423,6 +429,9 @@ S[fr:disk_empty]='vide'
 S[fr:disk_part1]='partition'
 S[fr:disk_parts]='partitions'
 S[fr:pick_none]='tapez pour filtrer  ·  ↑↓ choisissez-en un'
+S[fr:t_clash]='Un autre disque utilise les mêmes noms de partition'
+S[fr:clash_why]='Cette installation nomme ses partitions standard, ESP et swap (crypt si elle est chiffrée) et les retrouve par ces noms au démarrage. Avec deux disques qui les portent, elle pourrait démarrer sur l’autre ou y écrire. Débranchez ce disque, ou choisissez-le pour y installer.'
+S[fr:clash_back]='ENTER — choisir un autre disque'
 S[fr:kb_keys]='ENTER si elles sont sorties juste  ·  ↓ pour une autre disposition'
 S[fr:reading]='Diagnostic de cet appareil'
 S[fr:read_ok]='Appareil diagnostiqué'
@@ -446,6 +455,9 @@ S[de:disk_empty]='leer'
 S[de:disk_part1]='Partition'
 S[de:disk_parts]='Partitionen'
 S[de:pick_none]='tippen zum Filtern  ·  ↑↓ einen wählen'
+S[de:t_clash]='Ein anderer Datenträger nutzt dieselben Partitionsnamen'
+S[de:clash_why]='Diese Installation nennt ihre Partitionen standard, ESP und swap (crypt, wenn verschlüsselt) und findet sie beim Start über diese Namen. Tragen zwei Datenträger sie, könnte sie vom anderen starten oder darauf schreiben. Trenne diesen Datenträger, oder wähle ihn zum Installieren.'
+S[de:clash_back]='ENTER — anderen Datenträger wählen'
 S[de:kb_keys]='ENTER wenn sie richtig kamen  ·  ↓ für ein anderes Layout'
 S[de:reading]='Dieses Gerät wird diagnostiziert'
 S[de:read_ok]='Gerät diagnostiziert'
@@ -469,6 +481,9 @@ S[it:disk_empty]='vuoto'
 S[it:disk_part1]='partizione'
 S[it:disk_parts]='partizioni'
 S[it:pick_none]='scrivi per filtrare  ·  ↑↓ scegline uno'
+S[it:t_clash]='Un altro disco usa gli stessi nomi di partizione'
+S[it:clash_why]='Questa installazione chiama le sue partizioni standard, ESP e swap (crypt se cifrata) e le ritrova con quei nomi all’avvio. Con due dischi che li usano, potrebbe avviarsi dall’altro o scriverci sopra. Scollega quel disco, oppure sceglilo per installarci.'
+S[it:clash_back]='ENTER — scegli un altro disco'
 S[it:kb_keys]='ENTER se sono usciti giusti  ·  ↓ per un altro layout'
 S[it:reading]='Diagnosi di questo dispositivo'
 S[it:read_ok]='Dispositivo diagnosticato'
@@ -492,6 +507,9 @@ S[pt:disk_empty]='vazio'
 S[pt:disk_part1]='partição'
 S[pt:disk_parts]='partições'
 S[pt:pick_none]='escreva para filtrar  ·  ↑↓ escolha um'
+S[pt:t_clash]='Outro disco usa os mesmos nomes de partição'
+S[pt:clash_why]='Esta instalação dá às suas partições os nomes standard, ESP e swap (crypt se for cifrada) e procura esses nomes ao iniciar. Com dois discos que os usam, poderia iniciar pelo outro ou escrever nele. Desconecte esse disco, ou escolha-o para instalar nele.'
+S[pt:clash_back]='ENTER — escolher outro disco'
 S[pt:kb_keys]='ENTER se saíram certas  ·  ↓ para outro esquema'
 S[pt:reading]='A diagnosticar este dispositivo'
 S[pt:read_ok]='Dispositivo diagnosticado'
@@ -2630,6 +2648,7 @@ disk_now() {                     # $1 /dev/<disk>
   printf '%s' "$out"
 }
 
+DISK_MEDIUM=''
 disk_load() {
   DISK_DEV=(); DISK_MODEL=(); DISK_SIZE=(); DISK_NOW=(); DISK_RM=()
   [ "$FAKE_DISKS" = yes ] && { disk_fake; return 0; }
@@ -2653,6 +2672,7 @@ disk_load() {
     boot=$(lsblk -no PKNAME "$src" 2>/dev/null | grep -m1 . || true)
     [ -n "$boot" ] || boot=${src##*/}
   fi
+  DISK_MEDIUM=${boot:+/dev/$boot}
 
   # --pairs, NOT plain columns. lsblk's list output simply OMITS an empty
   # column, and virtio disks have no MODEL and no TRAN — so `read` shifted
@@ -2699,6 +2719,70 @@ disk_order() {
   DISK_VIEW=()
   for i in "${!DISK_DEV[@]}"; do [ "${DISK_RM[$i]}" = 0 ] && DISK_VIEW+=("$i"); done
   for i in "${!DISK_DEV[@]}"; do [ "${DISK_RM[$i]}" != 0 ] && DISK_VIEW+=("$i"); done
+}
+
+# THE NAMES THIS INSTALL GIVES ITS OWN PARTITIONS, WORN BY ANOTHER DISK
+# (IN-2; Max, 2026-12-18: "detect and warn"). The install mounts what it
+# made BY NAME, and the first system finds its root, boot and swap the same
+# way at every start (flake.nix bakedFakeDisk: by-label standard, ESP and
+# swap; an encrypted install's container by-partlabel crypt). With two
+# partitions wearing a name, the name points at whichever udev saw last: an
+# old Standard's root, a Dell's own "ESP". So the disk is not taken: the
+# screen says which other disk and which names, and that disk is never
+# touched. (golem-install refuses the same, before it erases anything.)
+# Prints "<disk> <name>…" a line for each other disk wearing one; the boot
+# medium is not asked. --fake-disks asks nothing real (GOLEM_FAKE_CLASH is
+# the line to print: a test).
+names_elsewhere() {              # $1 the disk chosen
+  local d line worn re='LABEL="([^"]*)" PARTLABEL="([^"]*)"'
+  if [ "$FAKE_DISKS" = yes ]; then
+    [ -n "${GOLEM_FAKE_CLASH:-}" ] && printf '%s\n' "$GOLEM_FAKE_CLASH"
+    return 0
+  fi
+  while IFS= read -r d; do
+    if [ "$d" = "$1" ] || [ "$d" = "$DISK_MEDIUM" ]; then continue; fi
+    worn=''
+    while IFS= read -r line; do
+      [[ $line =~ $re ]] || continue
+      case ${BASH_REMATCH[1]} in
+        standard|ESP|swap) [[ " $worn " == *" ${BASH_REMATCH[1]} "* ]] || worn="$worn ${BASH_REMATCH[1]}" ;;
+      esac
+      if [ "${BASH_REMATCH[2]}" = crypt ] && [[ " $worn " != *" crypt "* ]]; then worn="$worn crypt"; fi
+    done < <(lsblk -nP -o LABEL,PARTLABEL "$d" 2>/dev/null || true)
+    [ -n "$worn" ] && printf '%s%s\n' "$d" "$worn"
+  done < <(lsblk -dnpo NAME,TYPE 2>/dev/null | awk '$2 == "disk" {print $1}' || true)
+  return 0
+}
+
+# 0 = another disk wears the names: said, and ENTER (or ESC) goes back to
+# the list; 1 = nothing to say.
+disk_clash() {                   # $1 the disk chosen
+  local found line d worn who i l
+  found=$(names_elsewhere "$1")
+  [ -n "$found" ] || return 1
+  screen; stack
+  hide_cursor
+  printf '%s%s%s%s\n\n' "$IND" "$C_RED" "$(t t_clash)" "$NORM"
+  while IFS= read -r line; do
+    d=${line%% *}; worn=${line#* }
+    who=${d#/dev/}
+    for i in "${!DISK_DEV[@]}"; do
+      [ "${DISK_DEV[$i]}" = "$d" ] && who="${DISK_MODEL[$i]}  ${DISK_SIZE[$i]}"
+    done
+    printf '%s%s%s%s  —  %s%s%s\n' "$IND" "$C_VALUE" "$who" "$NORM" "$C_DIM" "${worn// / · }" "$NORM"
+  done <<< "$found"
+  printf '\n'
+  printf '%s\n' "$(t clash_why)" | fold -s -w 64 | while IFS= read -r l; do
+    printf '%s%s%s%s\n' "$IND" "$C_VALUE" "$l" "$NORM"
+  done
+  printf '\n%s  %s%s %s%s%s\n' "$IND" "$C_ACCENT" "$CARET" "$C_ACCENT_TX" "$(t clash_back)" "$NORM"
+  if [ "$TTY" = yes ]; then
+    while :; do
+      read_key || break
+      if [ "$KEY" = ENTER ] || [ "$KEY" = ESC ]; then break; fi
+    done
+  fi
+  return 0
 }
 
 # The disk list's rows (step_disk, and --dump disk).
@@ -2792,6 +2876,9 @@ step_disk() {
     (( got == 0 )) || return 1
     if (( PICKED == n )); then step_advanced; continue; fi
     DISK_ROW=${DISK_VIEW[$PICKED]}
+    # Another disk wearing this install's names: said, and the list again —
+    # read again, so a disk unplugged meanwhile is gone from it.
+    if disk_clash "${DISK_DEV[$DISK_ROW]}"; then disk_load; disk_order; continue; fi
     break
   done
 
