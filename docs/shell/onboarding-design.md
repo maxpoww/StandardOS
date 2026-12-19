@@ -86,7 +86,7 @@ Roughly thirty binds, of which a stranger genuinely needs about six:
 | `Super+1…0` (`:302`) | workspaces | where the second window goes |
 | `Super+E` / `Super+F` (`:265`, `:268`) | terminal / files | both open `foot`; `Super+F` is `foot yazi`, a TUI |
 
-The rest (`Super+Z` float, `Super+P` pseudo, `Super+J` movetoroot,
+The rest (`Super+Z` float, `Super+Shift+P` pseudo, `Super+J` movetoroot,
 `Super+WASD`, `Super+arrows`, `Super+Escape` suspend) are power moves. They
 are teachable *later*, by the same machinery, and must not compete for
 attention on day one.

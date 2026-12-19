@@ -11,7 +11,7 @@ StandardOS places windows for you: each new window takes its share of the screen
 |---|---|
 | Float or tile one window | <kbd>Super</kbd>+<kbd>Z</kbd>, or the window pill's float button |
 | Make every window float | Gear → **Floating windows** |
-| Keep a window its own size, in its place in the layout | <kbd>Super</kbd>+<kbd>P</kbd> (pseudo-tile) |
+| Keep a window its own size, in its place in the layout | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> (pseudo-tile) |
 | Make a window fill the screen | The window pill's fullscreen button |
 | Keep a floating window on top, on every desk | The window pill's **pin** |
 | Move a window | Drag its title bar, or <kbd>Super</kbd>+drag anywhere on it |
@@ -68,7 +68,7 @@ Plug a screen in and it works, at its highest refresh rate while the computer is
 - **Make main** the screen you clicked: the top bar, the desktop and the dock live there;
 - choose where the top bar and the dock go (main screen, every screen, or following you), and whether closing the laptop's lid sends everything to the other screen.
 
-If your laptop has a display key (a screen drawn on it, often F7 or F8), it opens the same page; pressed again it goes to the next way: only the laptop, mirror, extend, only the other screen.
+<kbd>Super</kbd>+<kbd>P</kbd> opens the same page, and so does a laptop's display key (a screen drawn on it, often F7 or F8; many of them type <kbd>Super</kbd>+<kbd>P</kbd> themselves). Pressed again while the page is open, it goes to the next way: only the laptop, mirror, extend, only the other screen.
 
 Turned a monitor on its stand? Most monitors don't tell the computer, so tell it yourself: <kbd>Super</kbd>+<kbd>Ctrl</kbd> and the arrow the way you turned it, on the screen the pointer is on — → if you turned it clockwise, ← the other way, ↓ upside down, ↑ back upright. The turn stays as you leave it.
 

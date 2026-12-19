@@ -40,7 +40,7 @@ Every shortcut of StandardOS, in one place. You can add your own: see [Configura
 | <kbd>Super</kbd>+<kbd>Tab</kbd> or <kbd>Alt</kbd>+<kbd>Tab</kbd> | Next window (most used first) |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | The other way |
 | <kbd>Super</kbd>+<kbd>Z</kbd> | Float or tile the window |
-| <kbd>Super</kbd>+<kbd>P</kbd> | Keep the window its own size, in place (pseudo-tile) |
+| <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | Keep the window its own size, in place (pseudo-tile) |
 | <kbd>Super</kbd>+<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Move the focus up, left, down, right |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | Move the window up, left, down, right |
 | <kbd>Super</kbd>+arrow keys | Resize the window |
@@ -55,7 +55,7 @@ Every shortcut of StandardOS, in one place. You can add your own: see [Configura
 | <kbd>Super</kbd>+<kbd>`</kbd> | Go to the next screen |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+an arrow key | Send the window to the screen that way |
 | <kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>`</kbd> | Send the window to the next screen |
-| The display key (a screen on it) | Controls → Monitors; again: only the laptop, mirror, extend, only the other screen |
+| <kbd>Super</kbd>+<kbd>P</kbd>, or the display key (a screen on it) | Controls → Monitors; again: only the laptop, mirror, extend, only the other screen |
 | <kbd>Super</kbd>+<kbd>Ctrl</kbd>+an arrow key | Turn this screen the way you turned the monitor: → clockwise, ← the other way, ↓ upside down, ↑ upright |
 | <kbd>Super</kbd>+<kbd>R</kbd> | The overview: every desk and its windows (again: the next desk with windows) |
 | In the overview: <kbd>1</kbd>…<kbd>9</kbd> · <kbd>Q</kbd> · <kbd>Esc</kbd> | Go to that desk · close the window under the pointer · close the overview |

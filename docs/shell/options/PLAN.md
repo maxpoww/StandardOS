@@ -117,7 +117,7 @@ targets. Finding **#78** (the 45 slices were never audited against DoD
 | §2 **The Still Bar** | the clock's date | the Mind's ranked row is left-anchored and shifts spontaneously (**#68**); the clock's minute tick tolerated (**#77**) |
 | §3 **One Material** | one rate, settle and leave-hold in `animation.rs`; six local rates and two inline ×1.3 multipliers gone | the entry/exit asymmetry is undecided (**#74**); the bar/body scope boundary is undecided (**#75**) |
 | §4 **Sticky OPTIONS** | fullscreen — the sticky control + the `[ ]` doorway | no ground of its own over bright fullscreen content (**#73**) |
-| §5 **One Kills the Other** | four exclusive window modes; `[float]` pill, Super+P through the same switch | nothing on the bar SHOWS which mode is active (**#72**) |
+| §5 **One Kills the Other** | four exclusive window modes; `[float]` pill, Super+P (Super+Shift+P since 2026-12-19) through the same switch | nothing on the bar SHOWS which mode is active (**#72**) |
 | §6 **One Motion** | one eval chunk per mode change; the tile is remembered on the way past | — |
 
 Each law serves one of the acceptance test's three feelings — the table

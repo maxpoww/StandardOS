@@ -70,7 +70,7 @@ hl.window_rule({
 -- readable from that side: this Lua binding's `window.tags` reads as an
 -- empty table even for a tagged window (verified 2026-08-31), and pseudo
 -- state is exposed nowhere — so a config-side toggle can never tell "on"
--- from "off". Both the topbar pill and Super+P route through the daemon.
+-- from "off". Both the topbar pill and Super+Shift+P route through the daemon.
 hl.window_rule({
     name  = "golem-pseudo-frame",
     match = { tag = "golem-pseudo" },

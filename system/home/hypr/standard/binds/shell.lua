@@ -150,7 +150,11 @@ hl.bind(mainMod .. " + SHIFT + Down", hl.dsp.exec_cmd(ctl .. " display send down
 -- THE DISPLAY KEY (a laptop's projector key, XF86Display): Controls →
 -- Monitors in its box; pressed again while it is up, the next way of the
 -- screens — only the main one, mirror, extend, only the other (Win+P's order).
+-- Super+P is the same key (2026-12-19): many laptops' display key does not send
+-- XF86Display but types Windows' own chord, Win+P, and on them the key toggled
+-- pseudo-tiling instead (that is Super+Shift+P now, binds/windows.lua).
 hl.bind("XF86Display", hl.dsp.exec_cmd(ctl .. " display switch"))
+hl.bind(mainMod .. " + P", hl.dsp.exec_cmd(ctl .. " display switch"))
 -- THE ROTATE KEYS (Max, 2026-12-08: "supr+ctrl+arrow, the arrows choose the
 -- direction"): a monitor on a pivot stand says nothing of its turn (the TCL
 -- 27R94's "Screen Orientation" answers 0° on its side too), so the hand says

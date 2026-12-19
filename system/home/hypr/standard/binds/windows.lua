@@ -9,8 +9,12 @@ hl.bind("ALT + F4", hl.dsp.window.close())
 --hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + Z",     hl.dsp.window.float({ action = "toggle" }))
 -- Pseudo through the Standard policy (tag + proportional size + frame rule),
--- the same daemon path as the topbar pill — never the raw toggle.
-hl.bind(mainMod .. " + P", hl.dsp.exec_cmd(ctl .. " pseudo-toggle"))
+-- the same daemon path as the topbar pill — never the raw toggle. On
+-- Super+Shift+P since 2026-12-19: many laptops' display key TYPES Super+P
+-- (Windows' Win+P, "project"), so Super+P is the display key's now
+-- (binds/shell.lua), and the key a hand pressed for the projector no longer
+-- shrinks the window in hand.
+hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd(ctl .. " pseudo-toggle"))
 
 -- Move focus with mainMod + WASD
 hl.bind(mainMod .. " + A", hl.dsp.focus({ direction = "left" }))

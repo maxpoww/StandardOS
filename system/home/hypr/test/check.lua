@@ -71,6 +71,21 @@ for _, want in ipairs({
 }) do
     check("bound: " .. want, seen[want])
 end
+-- What a key of the ordinary keymap runs, when it runs a command.
+local function runs(keys)
+    for _, b in ipairs(binds) do
+        if b.scope == "" and b.keys == keys and type(b.action) == "table" and rawget(b.action, "__dsp") == "exec_cmd" then
+            return b.action.args[1]
+        end
+    end
+end
+-- Many laptops' display key types Win+P: Super+P is the display key's, and
+-- pseudo-tiling moved to Super+Shift+P (2026-12-19).
+check("Super+P does what the display key does (Controls → Monitors, then the next way)",
+    runs("SUPER + P") ~= nil and runs("SUPER + P") == runs("XF86Display")
+    and runs("XF86Display"):find(" display switch$") ~= nil, runs("SUPER + P"))
+check("pseudo-tiling is Super+Shift+P", (runs("SUPER + SHIFT + P") or ""):find(" pseudo%-toggle$") ~= nil,
+    runs("SUPER + SHIFT + P"))
 
 local start = index_of(lines, "-- hyprland.start")
 check("the login's keymap comes before anything else at the start (no key works before the lock)",

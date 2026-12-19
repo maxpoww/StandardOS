@@ -262,7 +262,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 1. Check that the screen is switched on and set to the input its cable is in. Then unplug the cable and plug it in again.
 2. Open **Controls → Monitors**. If the screen is not among the screens shown there, the computer does not see it: try another cable or another port.
 3. Under **Screens**, if **Only …** is chosen, choose **Extend** (or **Mirror**).
-4. On a laptop with a display key (a screen drawn on it, often <kbd>F7</kbd> or <kbd>F8</kbd>): the first press opens **Controls → Monitors**; each press after that, while it is open, goes to the next way of using the screens — only the laptop, mirror, extend, only the other screen.
+4. Press <kbd>Super</kbd>+<kbd>P</kbd>, or the laptop's display key (a screen drawn on it, often <kbd>F7</kbd> or <kbd>F8</kbd>): the first press opens **Controls → Monitors**; each press after that, while it is open, goes to the next way of using the screens — only the laptop, mirror, extend, only the other screen.
 
 With three screens, see also [Several screens](#guide-windows--several-screens).
 
