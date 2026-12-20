@@ -401,8 +401,14 @@ prune() {
   local stable keep tags t name draft
   stable=$(git -C "$TREE" rev-parse -q --verify origin/stable 2>/dev/null || true)
   keep=$KEEP
-  mapfile -t tags < <(gh release list --repo "$CACHE_REPO" --limit 200 --json tagName,isDraft,createdAt \
-    --jq 'sort_by(.createdAt) | reverse | .[] | select(.tagName | startswith("g-")) | "\(.tagName) \(.isDraft)"')
+  # Newest first by the day each was PUBLISHED. (Not createdAt: GitHub gives a
+  # release the date of the commit its tag points at — golem-cache's one
+  # commit, 2026-10-27, for every cache — so that sort was a tie, `reverse`
+  # put the oldest first, and every publish deleted the version before it
+  # while the six oldest stayed: g-7a1a5f5165ba on 17-Dec, g-fd34aba243f3 — the
+  # test-4 ISO's — on 20-Dec. A draft has no publish date: it sorts oldest.)
+  mapfile -t tags < <(gh release list --repo "$CACHE_REPO" --limit 200 --json tagName,isDraft,publishedAt \
+    --jq 'sort_by(.publishedAt // "") | reverse | .[] | select(.tagName | startswith("g-")) | "\(.tagName) \(.isDraft)"')
   for t in "${tags[@]}"; do
     read -r name draft <<< "$t"
     if [ "$draft" = false ] && [ "$keep" -gt 0 ]; then keep=$((keep - 1)); continue; fi

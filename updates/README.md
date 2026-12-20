@@ -97,7 +97,7 @@ next day.
 7. **Publish**: push the commit to `main` if it is not there yet, then to
    `stable`. If `main` moved meanwhile, nothing is pushed: tomorrow's run
    builds the new `main`.
-8. **Prune**: keep the newest `KEEP` (6) caches, plus the one `stable` uses.
+8. **Prune**: keep the newest `KEEP` (6) caches by publish date, plus the one `stable` uses.
 
 Every run also keeps **the calendar**: the day it first sees the next
 NixOS release branch, and once a week a note of where things are.
