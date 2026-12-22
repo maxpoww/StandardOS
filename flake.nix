@@ -684,6 +684,17 @@
           inherit pkgs machine;
         };
 
+        # THE "FINISHING THE INSTALLATION" SCREEN (system/machine/setup):
+        # nix's own progress, read from a log nix really wrote — the bytes
+        # expected and downloaded, the builds, a bar that never goes back,
+        # across a retry too (setup/test/progress-test.sh).
+        setup-progress = pkgs.runCommand "golem-setup-progress" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          cp -r ${./system/machine/setup} setup
+          bash setup/test/progress-test.sh > log 2>&1 || { cat log; exit 1; }
+          tail -n 1 log >&2
+          cp log $out
+        '';
+
         # The dock's Modules → machine/modules.list: the owner's file, good
         # lines and hostile ones, through the helper's own checker.
         machine-modules-lines = import ./system/machine/test/modules-lines.nix {
