@@ -278,7 +278,8 @@ pkgs.testers.runNixOSTest {
       before = [ "golem-setup.service" ];
       # (Appended: the next start's own run must not wipe what the screen's
       # start logged.)
-      script = "exec /run/current-system/sw/bin/execsnoop -T >> /var/lib/golem-test/execsnoop.log 2>&1";
+      # (Its folder made here: at the first start nothing has made it yet.)
+      script = "mkdir -p /var/lib/golem-test; exec /run/current-system/sw/bin/execsnoop -T >> /var/lib/golem-test/execsnoop.log 2>&1";
     };
     systemd.services.golem-test-cut = {
       wantedBy = [ "multi-user.target" ];
