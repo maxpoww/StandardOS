@@ -277,7 +277,9 @@ pkgs.testers.runNixOSTest {
       # (NTP is cut at the upstream instead — its chronyd stopped: timesyncd
       # starts long before this unit could, and would win the race.)
       script = ''
-        if [ -e /var/lib/golem-test/block-github ]; then iptables -I OUTPUT -p tcp --dport 8443 -j REJECT --reject-with tcp-reset; fi
+        if [ -e /var/lib/golem-test/block-github ]; then
+          for t in iptables ip6tables; do $t -I OUTPUT -p tcp --dport 8443 -j REJECT --reject-with tcp-reset; done
+        fi
       '';
     };
   };
@@ -497,9 +499,11 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds(f"test -n \"$({valid})\"", timeout=600)
         had = machine.succeed(valid).split()
         assert 1 <= len(had) < 4, had
-        machine.succeed("iptables -I OUTPUT -p tcp -d upstream -j REJECT --reject-with tcp-reset")
+        # Refused over both families: "upstream" has an IPv6 address too
+        # (the test network's /etc/hosts), and nix's downloads take it.
+        machine.succeed("for t in iptables ip6tables; do $t -I OUTPUT -p tcp -d upstream -j REJECT --reject-with tcp-reset; done")
         screen("Esperando internet", timeout=300)
-        machine.succeed("iptables -D OUTPUT -p tcp -d upstream -j REJECT --reject-with tcp-reset")
+        machine.succeed("for t in iptables ip6tables; do $t -D OUTPUT -p tcp -d upstream -j REJECT --reject-with tcp-reset; done")
         finishes()
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
         nixlog = machine.succeed("cat /var/lib/golem/setup/nix.log 2>/dev/null || true")
