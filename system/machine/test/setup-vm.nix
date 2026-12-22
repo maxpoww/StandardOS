@@ -23,6 +23,15 @@
 #
 #   nix build .#checks.x86_64-linux.setup-vm        (variant "main")
 #   nix build .#checks.x86_64-linux.setup-vm-2gb    (variant "2gb")
+#   nix build .#checks.x86_64-linux.setup-vm-wifi   (variant "wifi")
+#
+# THE WI-FI VARIANT: no cable to the upstream. Three simulated radios
+# (mac80211_hwsim): radio 0 is the access point «Casa» (WPA2, hostapd) in a
+# network namespace of its own that holds the machine's cable too and
+# routes to the upstream; radio 2 is «Sin Ruta», open, with no route
+# anywhere; radio 1 is the machine's, managed by NetworkManager. Every
+# program started is logged (execsnoop): the password must never be on a
+# command line.
 { pkgs, machine, variant ? "main" }:
 
 let
@@ -106,6 +115,30 @@ let
   '';
 
   rate = if variant == "2gb" then "512k" else "96k";
+  wifi = variant == "wifi";
+
+  # The access points (the wifi variant): each radio in a namespace of its
+  # own, so what the machine sends goes over the (simulated) air.
+  accessPoints = pkgs.writeShellScript "golem-test-access-points" ''
+    set -eux
+    export PATH=${lib.makeBinPath [ pkgs.iproute2 pkgs.iw pkgs.hostapd pkgs.dnsmasq pkgs.iptables pkgs.procps pkgs.coreutils ]}
+    ip=$(ip -4 -o addr show dev eth1 | awk '{ print $4 }')
+    ip netns add ap; ip netns add noroute
+    iw phy phy0 set netns name ap
+    iw phy phy2 set netns name noroute
+    ip link set eth1 netns ap
+    ip -n ap addr add "$ip" dev eth1; ip -n ap link set eth1 up; ip -n ap link set lo up
+    ip -n ap addr add 10.0.0.1/24 dev wlan0; ip -n ap link set wlan0 up
+    ip -n noroute addr add 10.0.1.1/24 dev wlan2; ip -n noroute link set wlan2 up
+    ip netns exec ap sysctl -w net.ipv4.ip_forward=1
+    ip netns exec ap iptables -t nat -A POSTROUTING -o eth1 -j MASQUERADE
+    printf 'interface=wlan0\ndriver=nl80211\nssid=Casa\nhw_mode=g\nchannel=1\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase=la clave secreta\n' > /run/hostapd-casa.conf
+    printf 'interface=wlan2\ndriver=nl80211\nssid=Sin Ruta\nhw_mode=g\nchannel=6\n' > /run/hostapd-sinruta.conf
+    ip netns exec ap hostapd -B /run/hostapd-casa.conf
+    ip netns exec noroute hostapd -B /run/hostapd-sinruta.conf
+    ip netns exec ap dnsmasq --interface=wlan0 --bind-interfaces --port=0 --no-resolv --dhcp-range=10.0.0.10,10.0.0.50,12h --dhcp-leasefile=/run/dnsmasq-ap.leases --pid-file=/run/dnsmasq-ap.pid
+    ip netns exec noroute dnsmasq --interface=wlan2 --bind-interfaces --port=0 --no-resolv --dhcp-range=10.0.1.10,10.0.1.50,12h --dhcp-option=3 --dhcp-leasefile=/run/dnsmasq-noroute.leases --pid-file=/run/dnsmasq-noroute.pid
+  '';
 in
 pkgs.testers.runNixOSTest {
   name = "golem-setup-vm${lib.optionalString (variant != "main") "-${variant}"}";
@@ -184,6 +217,22 @@ pkgs.testers.runNixOSTest {
       '';
     };
     # What a subtest asks to be cut at the next start, before the screen.
+    # (The wifi variant.)
+    boot.kernelModules = lib.mkIf wifi [ "mac80211_hwsim" ];
+    boot.extraModprobeConfig = lib.mkIf wifi "options mac80211_hwsim radios=3";
+    networking.networkmanager.unmanaged = lib.mkIf wifi [ "eth1" "wlan0" "wlan2" ];
+    programs.bcc.enable = wifi;
+    systemd.services.golem-test-access-points = lib.mkIf wifi {
+      wantedBy = [ "multi-user.target" ];
+      after = [ "network-addresses-eth1.service" "systemd-modules-load.service" ];
+      wants = [ "network-addresses-eth1.service" ];
+      serviceConfig = { Type = "oneshot"; RemainAfterExit = true; ExecStart = accessPoints; };
+    };
+    systemd.services.golem-test-execsnoop = lib.mkIf wifi {
+      wantedBy = [ "multi-user.target" ];
+      before = [ "golem-setup.service" ];
+      script = "exec /run/current-system/sw/bin/execsnoop -T > /var/lib/golem-test/execsnoop.log 2>&1";
+    };
     systemd.services.golem-test-cut = {
       wantedBy = [ "multi-user.target" ];
       before = [ "golem-setup.service" ];
@@ -271,7 +320,41 @@ pkgs.testers.runNixOSTest {
         assert "no" in machine.succeed("systemctl show -p ConditionResult --value golem-setup.service"), "the screen ran again"
         machine.wait_until_succeeds("pgrep -u ${owner} -f '(^|/)\\.?Hyprland(-wrapped)?( |$)'", timeout=300)
 
-    ${if variant == "2gb" then ''
+    ${if wifi then ''
+    with subtest("wifi: the list, the radio turned back on, a network with no route, a wrong password, the right one, done"):
+        new_paths()
+        machine.start()
+        screen("Sin internet. Conecta un cable de red o elige una red Wi-Fi", timeout=300)
+        screen("Casa", timeout=180)
+        screen("Sin Ruta", timeout=60)
+        # A radio switched off in software: the screen turns it back on.
+        machine.succeed("rfkill block wifi")
+        machine.wait_until_fails("rfkill list wifi | grep -q 'Soft blocked: yes'", timeout=60)
+        # An access point that leads nowhere: named for what it is.
+        machine.send_chars("sin\n")
+        screen("pero sin internet", timeout=120)
+        machine.send_chars("casa\n")
+        screen("Contraseña de «Casa»", timeout=60)
+        machine.send_chars("mal\n")
+        screen("Esa contraseña no funcionó", timeout=120)
+        machine.send_chars("la clave secreta\n")
+        screen("Descargando", timeout=300)
+        finishes()
+
+    with subtest("wifi: the network is the owner's at the next start, its password root's alone and never on a command line"):
+        machine.start()
+        machine.wait_for_unit("multi-user.target", timeout=300)
+        files = machine.succeed("grep -l '^ssid=Casa$' /etc/NetworkManager/system-connections/*.nmconnection").split()
+        assert len(files) == 1, files
+        assert machine.succeed(f"stat -c '%a %U' {files[0]}").strip() == "600 root"
+        machine.succeed(f"grep -qx 'psk=la clave secreta' {files[0]}")
+        machine.succeed(f"grep -qx 'id=Casa' {files[0]}")
+        machine.fail("grep -l 'psk=mal' /etc/NetworkManager/system-connections/*")
+        machine.wait_until_succeeds("nmcli -t -f NAME connection show --active | grep -qx Casa", timeout=120)
+        log = machine.succeed("cat /var/lib/golem-test/execsnoop.log")
+        assert "nmcli" in log, "execsnoop saw nothing"
+        assert "secreta" not in log and " mal" not in log, "a password was on a command line"
+    '' else if variant == "2gb" then ''
     with subtest("2 GB: a build that runs out of memory: the screen survives, one build at a time, done"):
         new_paths("hog")
         machine.start()

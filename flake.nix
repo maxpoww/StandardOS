@@ -752,6 +752,16 @@
           variant = "2gb";
         };
 
+        # …and with Wi-Fi alone (no cable to the upstream): simulated radios
+        # (mac80211_hwsim), an access point with WPA2 and one that leads
+        # nowhere, the radio switched off, a wrong password and the right one;
+        # the network file root's alone, the password never on a command line.
+        setup-vm-wifi = import ./system/machine/test/setup-vm.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          inherit machine;
+          variant = "wifi";
+        };
+
         # The dock's Modules → machine/modules.list: the owner's file, good
         # lines and hostile ones, through the helper's own checker.
         machine-modules-lines = import ./system/machine/test/modules-lines.nix {

@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ "${#DUMPS[@]}" -gt 0 ] || [ "$WORDS" = yes ] || [ "${TERM:-}" != linux ] || CONSOLE=yes
-now() { if [ -n "${GOLEM_SETUP_NOW:-}" ]; then printf '%s' "$GOLEM_SETUP_NOW"; else date +%s; fi; }
+now() { if [ -n "${GOLEM_SETUP_NOW:-}" ]; then NOW=$GOLEM_SETUP_NOW; else printf -v NOW '%(%s)T' -1; fi; }
 
 say() { golem-say "$@"; }
 
@@ -60,36 +60,49 @@ C_ACCENT=$(fg 255); C_ACCENT_TX="$(fg 255)$BOLD"; C_TICK=$(fg 250); C_RED=$(fg 1
 TICK='·'; CARET='›'; IND='  '
 
 # ══ WIDTH (install-cli: dwidth, pad_to; wrap is this screen's) ════════════
-dwidth() {
-  local s=$1 n=0 i c cp
-  for (( i = 0; i < ${#s}; i++ )); do
-    c=${s:i:1}
-    printf -v cp '%d' "'$c" 2>/dev/null || { n=$(( n + 1 )); continue; }
-    if (( cp < 128 )); then n=$(( n + 1 ))
-    elif (( cp >= 0x0300 && cp <= 0x036F )); then :
+# The width of $1 in cells (DW), without a process: the screen repaints every
+# half second, and a fork per measure made a frame 0.2 s on the dev box.
+# ASCII is one cell each; of the rest, combining marks none and CJK/Hangul
+# two (install-cli's rule) — only the few letters past ASCII are looked at.
+dw() {
+  local rest=${1//[ -~]/} i c cp n=0
+  if [ -z "$rest" ]; then DW=${#1}; return 0; fi
+  for (( i = 0; i < ${#rest}; i++ )); do
+    c=${rest:i:1}
+    printf -v cp '%d' "'$c" 2>/dev/null || continue
+    if (( cp >= 0x0300 && cp <= 0x036F )); then n=$(( n - 1 ))
     elif (( (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF) ||
             (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) ||
-            (cp >= 0xFF00 && cp <= 0xFF60) )); then n=$(( n + 2 ))
-    else n=$(( n + 1 )); fi
+            (cp >= 0xFF00 && cp <= 0xFF60) )); then n=$(( n + 1 ))
+    fi
   done
-  printf '%d' "$n"
+  DW=$(( ${#1} + n ))
 }
+dwidth() { local DW; dw "$1"; printf '%d' "$DW"; }
 pad_to() {
-  local w; w=$(dwidth "$1")
+  local DW; dw "$1"
   printf '%s' "$1"
-  (( $2 > w )) && printf '%*s' "$(( $2 - w ))" ''
+  (( $2 > DW )) && printf '%*s' "$(( $2 - DW ))" ''
+  return 0
+}
+pad() {   # pad <text> <cols>: PAD, without a process
+  local DW; dw "$1"
+  PAD=$1
+  (( $2 > DW )) && printf -v PAD '%s%*s' "$1" "$(( $2 - DW ))" ''
   return 0
 }
 # $1 cut to $2 columns, three dots where it was cut (never the one-glyph
 # ellipsis: the console font draws it as one dot — install-cli's fit_to).
-fit_to() {
-  local s=$1 n
+fit_to() { fit "$1" "$2"; printf '%s' "$FIT"; }
+fit() {   # fit <text> <cols>: FIT, without a process
+  local s=$1 n DW
+  FIT=""
   (( $2 >= 6 )) || return 0
-  (( $(dwidth "$s") <= $2 )) && { printf '%s' "$s"; return 0; }
+  dw "$s"; (( DW <= $2 )) && { FIT=$s; return 0; }
   n=$(( $2 - 3 )); s=${s:0:n}
-  (( $(dwidth "$s") > n )) && s=${s:0:n/2}
+  dw "$s"; (( DW > n )) && s=${s:0:n/2}
   while [[ $s == *' ' ]]; do s=${s%?}; done
-  printf '%s...' "$s"
+  FIT="$s..."
 }
 # $1 broken into lines of at most $2 columns, at spaces (a word longer than a
 # line is cut): the screen's sentences are long, and a cut one says half.
@@ -97,12 +110,13 @@ WRAPPED=()
 wrap_to() {
   local text=$1 width=$2 word line="" w lw=0
   WRAPPED=()
+  local DW
   for word in $text; do
-    w=$(dwidth "$word")
+    dw "$word"; w=$DW
     if (( lw == 0 )); then line=$word; lw=$w
     elif (( lw + 1 + w <= width )); then line+=" $word"; lw=$(( lw + 1 + w ))
     else WRAPPED+=("$line"); line=$word; lw=$w; fi
-    if (( lw > width )); then WRAPPED+=("$(fit_to "$line" "$width")"); line=""; lw=0; fi
+    if (( lw > width )); then fit "$line" "$width"; WRAPPED+=("$FIT"); line=""; lw=0; fi
   done
   (( lw > 0 )) && WRAPPED+=("$line")
   return 0
@@ -191,10 +205,10 @@ words() {
   read -r -a STEP <<< "$parts"
   if [ "${#STEP[@]}" != 4 ]; then STEP=(connection download building done); fi
 }
-fill() {   # fill <template> [values…]: {0} {1} … as golem-say fills them
+fill() {   # fill <template> [values…]: {0} {1} … as golem-say fills them (FILLED)
   local t=$1 i=0 v; shift
   for v in "$@"; do t=${t//\{$i\}/$v}; i=$((i + 1)); done
-  printf '%s' "$t"
+  FILLED=$t
 }
 
 # ══ THE STATE ═════════════════════════════════════════════════════════════
@@ -249,57 +263,62 @@ bar_line() {
   local pct=$1 label=$2 w=42 fill f e room
   (( pct > 100 )) && pct=100
   fill=$(( pct * w / 100 ))
-  f=$(printf "%${fill}s" ''); f=${f// /█}
-  e=$(printf "%$(( w - fill ))s" ''); e=${e// /░}
+  printf -v f "%${fill}s" ''; f=${f// /█}
+  printf -v e "%$(( w - fill ))s" ''; e=${e// /░}
+  local p3; printf -v p3 '%3d' "$pct"
   room=$(( COLS_NOW - ${#IND} - w - 10 ))
-  if [ -z "$label" ] || (( $(dwidth "$label") <= room )); then
-    line "$IND$C_ACCENT$f$C_DIM$e$NORM   $C_VALUE$(printf '%3d' "$pct")%$NORM   $C_VALUE$label$NORM"
+  local DW; dw "$label"
+  if [ -z "$label" ] || (( DW <= room )); then
+    line "$IND$C_ACCENT$f$C_DIM$e$NORM   $C_VALUE$p3%$NORM   $C_VALUE$label$NORM"
   else
-    line "$IND$C_ACCENT$f$C_DIM$e$NORM   $C_VALUE$(printf '%3d' "$pct")%$NORM"
+    line "$IND$C_ACCENT$f$C_DIM$e$NORM   $C_VALUE$p3%$NORM"
     para "$C_VALUE" "$label"
   fi
 }
 
 # The four steps, done · now › later.
 steps_block() {
-  local cur=${S[step]:-1} i mark col lw=0 n value
-  for n in "${STEP[@]}"; do (( $(dwidth "$n") > lw )) && lw=$(dwidth "$n"); done
+  local cur=${S[step]:-1} i mark col lw=0 n value DW
+  for n in "${STEP[@]}"; do dw "$n"; (( DW > lw )) && lw=$DW; done
   for i in 0 1 2 3; do
     value=""
     if (( i + 1 < cur )); then mark="$C_TICK$TICK"; col=$C_LABEL
     elif (( i + 1 == cur )); then mark="$C_ACCENT$CARET"; col=$C_ACCENT_TX
     else mark=" "; col=$C_DIM; fi
     case $i in
-      0) [ -n "$(st net)" ] && (( cur > 1 )) && value="Wi-Fi «$(st net)»" ;;
-      1) [ -n "$(st dl_total)" ] && [ "$(st dl_total)" != 0 ] && (( cur >= 2 )) && value="$(st dl_done) / $(st dl_total) MB" ;;
+      0) [ -n "${S[net]:-}" ] && (( cur > 1 )) && value="Wi-Fi «${S[net]:-}»" ;;
+      1) [ -n "${S[dl_total]:-}" ] && [ "${S[dl_total]:-}" != 0 ] && (( cur >= 2 )) && value="${S[dl_done]:-} / ${S[dl_total]:-} MB" ;;
     esac
-    line "$IND$mark$NORM $col$(pad_to "${STEP[$i]}" "$lw")$NORM   $C_VALUE$(fit_to "$value" $(( COLS_NOW - lw - 8 )))$NORM"
+    pad "${STEP[$i]}" "$lw"; fit "$value" $(( COLS_NOW - lw - 8 ))
+    line "$IND$mark$NORM $col$PAD$NORM   $C_VALUE$FIT$NORM"
   done
 }
 
-# The phase's own words, for the bar.
+# The phase's own words, for the bar (LABEL).
 phase_label() {
-  local dots
-  case $(st state) in
-    clock) printf '%s' "${W[clock]}" ;;
+  local dots NOW el
+  LABEL=""
+  case ${S[state]:-} in
+    clock) LABEL=${W[clock]} ;;
     prepare)
       # No measure here (fetch, merge, evaluation): the bar holds, a dot moves,
       # and after a minute the time it has taken.
-      local t; t=$(now)
-      dots=("·  " " · " "  ·"); local el=$(( t - ${S[prep_since]:-$t} ))
-      printf '%s %s' "${W[prepare]}" "${dots[$(( t % 3 ))]}"
-      (( el >= 60 )) && printf ' %d:%02d' $(( el / 60 )) $(( el % 60 ))
+      now
+      dots=("·  " " · " "  ·"); el=$(( NOW - ${S[prep_since]:-$NOW} ))
+      LABEL="${W[prepare]} ${dots[$(( NOW % 3 ))]}"
+      (( el >= 60 )) && printf -v LABEL '%s %d:%02d' "$LABEL" $(( el / 60 )) $(( el % 60 ))
       ;;
-    download) fill "${W[download]}" "$(st dl_done)" "$(st dl_total)" ;;
-    build | waiting-lock) printf '%s' "${W[build]}" ;;
-    finish | reboot) printf '%s' "${W[finish]}" ;;
+    download) fill "${W[download]}" "${S[dl_done]:-}" "${S[dl_total]:-}"; LABEL=$FILLED ;;
+    build | waiting-lock) LABEL=${W[build]} ;;
+    finish | reboot) LABEL=${W[finish]} ;;
   esac
+  return 0
 }
 
 frame() {
   local state cause arg pct label i r first view sel
   L=()
-  state=$(st state); cause=$(st cause); arg=$(st arg); pct=${S[pct]:-0}
+  state=${S[state]:-}; cause=${S[cause]:-}; arg=${S[arg]:-}; pct=${S[pct]:-0}
   [[ $pct =~ ^[0-9]+$ ]] || pct=0
   blank
   line "$IND$C_ASK$BOLD${W[title]}$NORM"
@@ -310,7 +329,7 @@ frame() {
   blank
   steps_block
   blank
-  label=$(phase_label)
+  phase_label; label=$LABEL
   bar_line "$pct" "$label"
   blank
 
@@ -318,24 +337,24 @@ frame() {
   case $cause in
     choose | no-device | portal | hardblock | waiting-net | handover | deferred | shutdown | poweroff)
       para "$C_VALUE" "${W[$cause]}" ;;
-    no-internet) para "$C_VALUE" "$(fill "${W[no-internet]}" "$arg")" ;;
-    battery-low) para "$C_RED" "$(fill "${W[battery-low]}" "${S[battery]:-$arg}")" ;;
-    lock) para "$C_VALUE" "$(fill "${W[lock]}" "$arg")" ;;
+    no-internet) fill "${W[no-internet]}" "$arg"; para "$C_VALUE" "$FILLED" ;;
+    battery-low) fill "${W[battery-low]}" "${S[battery]:-$arg}"; para "$C_RED" "$FILLED" ;;
+    lock) fill "${W[lock]}" "$arg"; para "$C_VALUE" "$FILLED" ;;
     checking) [ "$state" = connect ] && para "$C_DIM" "${W[checking]}" ;;
   esac
-  [ "$(st wifi_err)" = enterprise ] && [ "$MODE" = list ] && para "$C_RED" "${W[enterprise]}"
+  [ "${S[wifi_err]:-}" = enterprise ] && [ "$MODE" = list ] && para "$C_RED" "${W[enterprise]}"
 
   # The waits the build can meet, and the power.
-  [ "$(st stall)" = 1 ] && [ "$state" = download ] && para "$C_VALUE" "${W[stall]}"
-  [ "$(st long)" = 1 ] && para "$C_DIM" "${W[long]}"
-  [ "$(st resumed)" = 1 ] && [ "$state" != finish ] && [ "$state" != reboot ] && para "$C_DIM" "${W[resumed]}"
-  if [ "$(st power)" = battery ] && [ "$cause" != battery-low ]; then
-    para "$C_VALUE" "$(fill "${W[battery]}" "$(st battery)")"
-  elif [ "$(st power)" = low ] && [ "$cause" != battery-low ]; then
-    para "$C_RED" "$(fill "${W[battery-low]}" "$(st battery)")"
+  [ "${S[stall]:-}" = 1 ] && [ "$state" = download ] && para "$C_VALUE" "${W[stall]}"
+  [ "${S[long]:-}" = 1 ] && para "$C_DIM" "${W[long]}"
+  [ "${S[resumed]:-}" = 1 ] && [ "$state" != finish ] && [ "$state" != reboot ] && para "$C_DIM" "${W[resumed]}"
+  if [ "${S[power]:-}" = battery ] && [ "$cause" != battery-low ]; then
+    fill "${W[battery]}" "${S[battery]:-}"; para "$C_VALUE" "$FILLED"
+  elif [ "${S[power]:-}" = low ] && [ "$cause" != battery-low ]; then
+    fill "${W[battery-low]}" "${S[battery]:-}"; para "$C_RED" "$FILLED"
   fi
-  [ "$(st usb)" = 1 ] && para "$C_VALUE" "${W[usb]}"
-  [ "$(st crypt)" = 1 ] && { [ "$state" = finish ] || [ "$state" = reboot ]; } && para "$C_DIM" "${W[crypt]}"
+  [ "${S[usb]:-}" = 1 ] && para "$C_VALUE" "${W[usb]}"
+  [ "${S[crypt]:-}" = 1 ] && { [ "$state" = finish ] || [ "$state" = reboot ]; } && para "$C_DIM" "${W[crypt]}"
 
   # The Wi-Fi: the list, a name, a password.
   if [ "$state" = wifi ] || [ "$MODE" != status ]; then
@@ -350,33 +369,35 @@ frame() {
         line "$IND$C_ACCENT$CARET$NORM $C_ASK$QUERY$NORM$( [ -z "$DUMP" ] && printf '%s[7m %s[0m' "$esc" "$esc")"
         for (( i = first; i < first + view && i < ${#MATCH[@]}; i++ )); do
           r=${MATCH[$i]}
+          net_row "$r"
           if (( i == SEL )); then
-            line "$IND  $C_ACCENT$CARET $C_ACCENT_TX$(net_row "$r")$NORM"
+            line "$IND  $C_ACCENT$CARET $C_ACCENT_TX$ROW$NORM"
           else
-            line "$IND    $C_VALUE$(net_row "$r")$NORM"
+            line "$IND    $C_VALUE$ROW$NORM"
           fi
         done
         blank
-        line "$IND$C_DIM$(fit_to "${W[listkeys]}" $(( COLS_NOW - 3 )))$NORM" ;;
+        fit "${W[listkeys]}" $(( COLS_NOW - 3 ))
+        line "$IND$C_DIM$FIT$NORM" ;;
       password | name)
         blank
         if [ "$MODE" = name ]; then line "$IND$C_ASK${W[netname]}$NORM"
-        else line "$IND$C_ASK$(fit_to "$(fill "${W[password]}" "$PICKED_SSID")" $(( COLS_NOW - 3 )))$NORM"; fi
+        else fill "${W[password]}" "$PICKED_SSID"; fit "$FILLED" $(( COLS_NOW - 3 )); line "$IND$C_ASK$FIT$NORM"; fi
         blank
         local shown=$FIELD
-        [ "$MODE" = password ] && shown=$(printf '%*s' "${#FIELD}" '' | tr ' ' '*')
+        if [ "$MODE" = password ]; then printf -v shown '%*s' "${#FIELD}" ''; shown=${shown// /*}; fi
         line "$IND$C_ACCENT$CARET$NORM $C_VALUE$shown$NORM$( [ -z "$DUMP" ] && printf '%s[7m %s[0m' "$esc" "$esc")"
         blank
         if [ -n "$FIELD_ERR" ]; then para "$C_RED" "$FIELD_ERR"
         else line "$IND$C_DIM${W[fieldkeys]}$NORM"; fi ;;
       connecting)
         blank
-        para "$C_VALUE" "$(fill "${W[connecting]}" "$PICKED_SSID")" ;;
+        fill "${W[connecting]}" "$PICKED_SSID"; para "$C_VALUE" "$FILLED" ;;
     esac
   fi
 
   # Decision 2: no way online for a while — the computer now.
-  if [ "$(st offer)" = 1 ] && { [ "$state" = connect ] || [ "$state" = wifi ] || [ "$state" = wait-net ]; }; then
+  if [ "${S[offer]:-}" = 1 ] && { [ "$state" = connect ] || [ "$state" = wifi ] || [ "$state" = wait-net ]; }; then
     blank
     wrap_to "${W[offer]}" $(( COLS_NOW - ${#IND} - 6 ))
     line "$IND${C_DIM}ESC$NORM  $C_VALUE${WRAPPED[0]}$NORM"
@@ -385,16 +406,17 @@ frame() {
   return 0
 }
 
-# A network's row: its name, its signal in four cells.
+# A network's row: its name, its signal in four cells (ROW).
 net_row() {
   local r=$1 name sig n cells
-  if [ "$r" = other ]; then printf '%s' "${W[other]}"; return; fi
+  if [ "$r" = other ]; then ROW=${W[other]}; return; fi
   name=${NETS[$r]}; sig=${NSIG[$r]:-0}
   [[ $sig =~ ^[0-9]+$ ]] || sig=0
   n=$(( (sig + 24) / 25 )); (( n > 4 )) && n=4; (( n < 1 )) && n=1
   cells=$(printf "%${n}s" ''); cells=${cells// /█}
   local rest; rest=$(printf "%$(( 4 - n ))s" ''); rest=${rest// /░}
-  printf '%s  %s' "$(pad_to "$(fit_to "$name" 32)" 32)" "$cells$rest"
+  fit "$name" 32; pad "$FIT" 32
+  ROW="$PAD  $cells$rest"
 }
 
 # ══ THE PICK (install-cli's: type to narrow, ↑↓, ENTER) ═══════════════════
@@ -447,8 +469,8 @@ on_key() {
   local r
   case $MODE in
     status | list)
-      if [ "$KEY" = ESC ] && [ "$(st offer)" = 1 ]; then request verb=use-now; return; fi
-      [ "$(st state)" = wifi ] || return 0
+      if [ "$KEY" = ESC ] && [ "${S[offer]:-}" = 1 ]; then request verb=use-now; return; fi
+      [ "${S[state]:-}" = wifi ] || return 0
       MODE=list
       filter_nets
       case $KEY in
@@ -459,7 +481,8 @@ on_key() {
         ENTER)
           r=${MATCH[$SEL]:-}
           [ -n "$r" ] || return 0
-          FIELD=""; FIELD_ERR=""
+          # (The search is spent on this choice: the list comes back whole.)
+          QUERY=""; SEL=0; FIELD=""; FIELD_ERR=""
           if [ "$r" = other ]; then HIDDEN=1; PICKED_SSID=""; PICKED_SEC=""; MODE=name
           else
             HIDDEN=0; PICKED_SSID=${NETS[$r]}; PICKED_SEC=${NSEC[$r]}
@@ -494,9 +517,9 @@ on_key() {
 SENT=0; PICKED_SEC=""
 follow_request() {
   [ "$MODE" = connecting ] || return 0
-  [ -n "$(st connecting)" ] && return 0
-  [ "$(st wifi_id)" = "$SENT" ] || { [ "$(st state)" != wifi ] && [ "$(st state)" != connect ] && MODE=status; return 0; }
-  case $(st wifi_err) in
+  [ -n "${S[connecting]:-}" ] && return 0
+  [ "${S[wifi_id]:-}" = "$SENT" ] || { [ "${S[state]:-}" != wifi ] && [ "${S[state]:-}" != connect ] && MODE=status; return 0; }
+  case ${S[wifi_err]:-} in
     wrong) MODE=password; FIELD=""; FIELD_ERR=${W[wrong]} ;;
     enterprise | failed) MODE=list ;;
     *) MODE=status ;;
@@ -538,10 +561,10 @@ if [ "${#DUMPS[@]}" -gt 0 ]; then
       COLS=${sz%x*}; ROWS=${sz#*x}
       STATE_SIG=""; read_state; read_nets; size
       MODE=status; QUERY=""; SEL=0; FIELD=""; FIELD_ERR=""; PICKED_SSID=""
-      [ "$(st state)" = wifi ] && MODE=list
-      if [ -n "$(st dump_mode)" ]; then
-        MODE=$(st dump_mode); PICKED_SSID=$(st dump_ssid); FIELD=$(st dump_field)
-        [ -z "$(st dump_err)" ] || FIELD_ERR=${W[wrong]}
+      [ "${S[state]:-}" = wifi ] && MODE=list
+      if [ -n "${S[dump_mode]:-}" ]; then
+        MODE=${S[dump_mode]:-}; PICKED_SSID=${S[dump_ssid]:-}; FIELD=${S[dump_field]:-}
+        [ -z "${S[dump_err]:-}" ] || FIELD_ERR=${W[wrong]}
       fi
       frame
       printf '=== %s %s\n' "${DUMP##*/}" "$sz"
@@ -566,7 +589,7 @@ while :; do
   follow_request
   size
   if [ "$COLS_NOW $ROWS_NOW" != "$last_size" ]; then last_size="$COLS_NOW $ROWS_NOW"; printf '%s[2J' "$esc"; fi
-  [ "$(st state)" = wifi ] && read_nets
+  [ "${S[state]:-}" = wifi ] && read_nets
   frame
   paint
   if read_key 0.5; then on_key; frame; paint; fi
