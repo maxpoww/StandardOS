@@ -117,7 +117,10 @@ let
       if grep -q 'max-jobs = 1' <<< "''${NIX_CONFIG:-}"; then
         python3 -c 'import time; b = b"\1" * (1100 << 20); time.sleep(20)'
       else
-        python3 -c 'b = b"\1" * (6 << 30)'
+        # Grows 64 MiB at a time until the kernel (or oomd) kills it: one
+        # 6 GiB request would only be refused (MemoryError, exit 1) by the
+        # kernel's overcommit check — not an out-of-memory kill.
+        python3 -c 'import itertools; l = [b"\1" * (64 << 20) for _ in itertools.count()]'
       fi
     fi
     paths=$(curl -sf --max-time 10 http://upstream/paths.txt) || { echo "update: the cache could not be reached" >&2; exit 75; }
@@ -456,9 +459,18 @@ pkgs.testers.runNixOSTest {
 
     with subtest("kill-tui: the screen killed is back within a second, the build untouched"):
         build_pid = machine.succeed("systemctl show -p MainPID --value golem-setup-build.service").strip()
-        machine.succeed("pkill -KILL -f 'setup/screen.sh|screen\\.sh' || pkill -KILL -f golem-setup-screen")
+        # The screen is the orchestrator's child running screen.sh (by its
+        # parent: a bare `pgrep -f screen.sh` also matches the test's own
+        # shell, whose command line holds the pattern).
+        main = machine.succeed("systemctl show -p MainPID --value golem-setup.service").strip()
+        def tui():
+            return machine.execute(f"pgrep -P {main} -f 'screen\\.sh$'")[1].split()
+        before = tui()
+        assert len(before) == 1, before
+        machine.succeed(f"kill -KILL {before[0]}")
         machine.sleep(duration=timedelta(seconds=1.5))
-        machine.succeed("pgrep -f 'screen.sh' >/dev/null")
+        after = tui()
+        assert len(after) == 1 and after != before, f"the screen is not back: {before} -> {after}"
         assert machine.succeed("systemctl show -p MainPID --value golem-setup-build.service").strip() == build_pid
         finishes()
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
@@ -479,8 +491,12 @@ pkgs.testers.runNixOSTest {
         again()
         machine.start()
         downloading()
-        machine.wait_until_succeeds("test $(ls -d /nix/store/*-golem-setup-random-* 2>/dev/null | wc -l) -ge 1", timeout=600)
-        had = machine.succeed("ls -d /nix/store/*-golem-setup-random-* | sort").split()
+        # What came down: the paths nix holds as valid (one being downloaded
+        # is already in /nix/store, and its .lock beside it).
+        valid = "for p in $(${pkgs.curl}/bin/curl -sf http://upstream/paths.txt); do nix-store --check-validity $p 2>/dev/null && echo $p; done; true"
+        machine.wait_until_succeeds(f"test -n \"$({valid})\"", timeout=600)
+        had = machine.succeed(valid).split()
+        assert 1 <= len(had) < 4, had
         machine.succeed("iptables -I OUTPUT -p tcp -d upstream -j REJECT --reject-with tcp-reset")
         screen("Esperando internet", timeout=300)
         machine.succeed("iptables -D OUTPUT -p tcp -d upstream -j REJECT --reject-with tcp-reset")
@@ -514,8 +530,7 @@ pkgs.testers.runNixOSTest {
         again()
         machine.start()
         downloading()
-        machine.succeed("systemctl poweroff &")
-        machine.wait_for_shutdown(timeout=timedelta(seconds=300))
+        machine.shutdown()
         machine.start()
         screen("Sigue donde quedó", timeout=300)
         finishes()
@@ -586,7 +601,10 @@ pkgs.testers.runNixOSTest {
         machine.wait_for_unit("greetd.service", timeout=300)
         machine.succeed("test -e /var/lib/golem/setup.handed-over")
         machine.succeed("test -e /var/lib/golem/first-boot.pending")
-        assert calls().count("update ") == 4, calls()
+        # The screen's tries (its worker's NIX_CONFIG): r1 twice, r2 twice. (The
+        # background job the hand-over starts calls the stand-in too.)
+        tries = [c for c in calls().splitlines() if "stalled-download-timeout = 90" in c]
+        assert [t.split()[0] for t in tries] == ["--converge", "--converge", "--as-installed", "--as-installed"], calls()
         machine.shutdown()
         machine.start()
         machine.wait_for_unit("greetd.service", timeout=300)
@@ -598,8 +616,17 @@ pkgs.testers.runNixOSTest {
         machine.start()
         machine.succeed("systemctl set-property --runtime golem-setup-build.service 'IOWriteBandwidthMax=/dev/vda 2M' 'IOReadBandwidthMax=/dev/vda 2M'")
         screen("Preparando|Descargando", timeout=600)
-        a = tty(); machine.sleep(2); b = tty()
-        assert a != b or "Listo" in b, "the screen did not move in 2 s"
+        # The screen keeps drawing what the build does: the frame changes
+        # (the dots while it prepares, the megabytes as they come; at 96 KB/s
+        # a megabyte takes up to 11 s).
+        a = tty(); moved = False
+        for _ in range(20):
+            time.sleep(1)
+            b = tty()
+            if b != a or "Listo" in b:
+                moved = True
+                break
+        assert moved, f"the screen did not move in 20 s: {a}"
         finishes(timeout=1800)
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
 
