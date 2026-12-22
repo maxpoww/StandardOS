@@ -239,6 +239,27 @@ pkgs.testers.runNixOSTest {
         computer.succeed(f"curl -sf --unix-socket {SOCK} http://localhost/v1/chat/completions -d '{{}}' | grep -q 'stand-in'")
         computer.fail(as_user("bob", f"curl -sf --unix-socket {SOCK} http://localhost/health"))
 
+    with subtest("root's hand-over follows no link the model user put at the socket's name (NX-7)"):
+        hand_over = computer.succeed(
+            "systemctl show -p ExecStartPost --value golem-model.service | grep -o '/nix/store/[^ ;]*golem-model-hand-over' | head -1"
+        ).strip()
+        assert hand_over, "the hand-over step is in the unit"
+        computer.succeed("systemctl stop golem-model.service")
+        computer.succeed("install -d -o golem-model -g golem-model -m 0755 /run/golem-model")
+        # A link to ANOTHER socket passes the old `-S` wait (it follows links):
+        # root then gave the system bus's socket to the owner, closed to all
+        # others — no race needed.
+        bus = "/run/dbus/system_bus_socket"
+        before = computer.succeed(f"stat -c '%U %G %a' {bus}").strip()
+        computer.succeed(f"runuser -u golem-model -- ln -s {bus} /run/golem-model/llama.sock")
+        computer.succeed(hand_over)
+        after = computer.succeed(f"stat -c '%U %G %a' {bus}").strip()
+        assert after == before, f"the system bus's socket was changed: {before} -> {after}"
+        computer.succeed("stat -c '%U' /run/golem-model/llama.sock | grep -x ana")
+        computer.succeed("rm -rf /run/golem-model")
+        computer.succeed(as_user("ana", "systemctl --no-ask-password start golem-model.service"))
+        computer.succeed(f"stat -c '%U %a' {SOCK} | grep -x 'ana 600'")
+
     with subtest("from inside the model: no network, no home, nothing writable"):
         line = computer.succeed("journalctl -u golem-model.service -o cat | grep '^PROBE '").strip().splitlines()[-1]
         report = json.loads(line.split("PROBE ", 1)[1])

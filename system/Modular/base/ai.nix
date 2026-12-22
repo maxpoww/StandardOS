@@ -65,10 +65,10 @@ let
     units = { model = "golem-model.service"; fetch = "golem-model-fetch.service"; };
   });
 
-  # Root, after the server started: wait for its socket and hand it to the
-  # owner. Until then it is the model user's alone (UMask 0077), so there is
-  # no moment in which anybody else could connect.
-  handOver = pkgs.writeShellScript "golem-model-hand-over" ''
+  # After the server started, AS ITS OWN USER: wait for its socket and close
+  # it to everyone but that user (UMask 0077 made it so already; 0600 says
+  # it). Until it is handed over nobody else can connect.
+  socketReady = pkgs.writeShellScript "golem-model-socket-ready" ''
     export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
     i=0
     while [ ! -S ${socket} ]; do
@@ -76,8 +76,18 @@ let
       [ "$i" -gt 2400 ] && { echo "golem-model: the server never opened its socket" >&2; exit 1; }
       sleep 0.1
     done
-    chown ${owner}:root ${socket}
     chmod 0600 ${socket}
+  '';
+
+  # Root, then: the socket handed to the owner — and nothing else. Its folder
+  # is the model user's, so what stands at the socket's name may be a link
+  # that user put there: `chown -h` changes a link itself, never what it
+  # points at, and root does no chmod at all (NX-7, the night audit: root's
+  # chown and chmod followed links — a model user taken over could have made
+  # /etc/shadow the owner's).
+  handOver = pkgs.writeShellScript "golem-model-hand-over" ''
+    export PATH=${lib.makeBinPath [ pkgs.coreutils ]}
+    chown -h ${owner}:root ${socket}
   '';
 
   fetch = pkgs.writeShellScript "golem-model-fetch" ''
@@ -246,7 +256,7 @@ in
           "--no-ui"
           "--offline"
         ] ++ (model.args or [ ]));
-        ExecStartPost = "+${handOver}";
+        ExecStartPost = [ "${socketReady}" "+${handOver}" ];
         TimeoutStartSec = 300;
         User = "golem-model";
         Group = "golem-model";
