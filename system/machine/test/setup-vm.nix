@@ -30,7 +30,7 @@
 # network namespace of its own that holds the machine's cable too and
 # routes to the upstream; radio 2 is «Sin Ruta», open, with no route
 # anywhere; radio 1 is the machine's, managed by NetworkManager. Every
-# program started is logged (execsnoop): the password must never be on a
+# program started is logged (bpftrace, exec): the password must never be on a
 # command line.
 { pkgs, machine, variant ? "main" }:
 
@@ -230,7 +230,7 @@ pkgs.testers.runNixOSTest {
     networking.extraHosts = "${nodes.upstream.networking.primaryIPAddress} cache.test github.test upstream";
     networking.timeServers = lib.mkForce [ "upstream" ];
     security.pki.certificateFiles = [ "${certs}/ca.pem" ];
-    environment.systemPackages = [ pkgs.util-linux pkgs.iptables ];
+    environment.systemPackages = [ pkgs.util-linux pkgs.iptables ] ++ lib.optional wifi pkgs.bpftrace;
     # The internet is the upstream (and what was cut, the test says).
     systemd.services.golem-setup.environment = {
       GOLEM_SETUP_CACHE_URL = "https://cache.test";
@@ -266,7 +266,6 @@ pkgs.testers.runNixOSTest {
     # priority 10); a Standard install has it. Without it the radio is
     # "unavailable" and the screen rightly says there is no Wi-Fi.
     networking.wireless.enable = lib.mkIf wifi (lib.mkOverride 5 true);
-    programs.bcc.enable = wifi;
     systemd.services.golem-test-access-points = lib.mkIf wifi {
       wantedBy = [ "multi-user.target" ];
       after = [ "network-addresses-eth1.service" "systemd-modules-load.service" ];
@@ -278,8 +277,16 @@ pkgs.testers.runNixOSTest {
       before = [ "golem-setup.service" ];
       # (Appended: the next start's own run must not wipe what the screen's
       # start logged.)
-      # (Its folder made here: at the first start nothing has made it yet.)
-      script = "mkdir -p /var/lib/golem-test; exec /run/current-system/sw/bin/execsnoop -T >> /var/lib/golem-test/execsnoop.log 2>&1";
+      # Every program started, its whole command line: bpftrace on the exec
+      # tracepoint, one line each as it comes. (bcc's execsnoop cannot run
+      # here: it compiles against the kernel's headers, and a NixOS kernel
+      # has neither kheaders nor its build tree — "Unable to find kernel
+      # headers".) Its folder made here: at the first start nothing has made
+      # it yet.
+      script = ''
+        mkdir -p /var/lib/golem-test
+        exec ${pkgs.bpftrace}/bin/bpftrace -B line -e 'tracepoint:syscalls:sys_enter_execve { printf("%s: ", comm); join(args.argv); }' >> /var/lib/golem-test/execsnoop.log 2>&1
+      '';
     };
     systemd.services.golem-test-cut = {
       wantedBy = [ "multi-user.target" ];
