@@ -92,7 +92,7 @@
   *Has: on by default. Missing: any UI.*
 - ~ Phone integration (KDE Connect / Phone Link / Continuity: notifications,
   SMS, calls relay, shared clipboard, file send)
-  *Has: files over USB and Wi-Fi, screen mirror, the phone as camera (Android, adb). Missing: notifications, SMS, calls, clipboard.*
+  *Has: files over USB (Wi-Fi sync off since 23-Dec-2026, until the encrypted home-only link), screen mirror, the phone as camera (Android, adb). Missing: notifications, SMS, calls, clipboard.*
 - ~ Nearby/local file sharing (AirDrop-style)
   *Has: files over Bluetooth. Missing: an AirDrop-style share (LocalSend only if installed).*
 - Network speed test (Win11 2026 taskbar feature)
