@@ -28,7 +28,7 @@ index 7adbf2c..aff011f 100644
               return true;
           }},
 -        {"sdr_max_luminance", []() -> ILuaConfigValue* { return new CLuaConfigInt(80); },
-+        {"sdr_max_luminance", []() -> ILuaConfigValue* { return new CLuaConfigInt(-1); }, // Golem: -1 = the screen's own peak in HDR, 80 otherwise
++        {"sdr_max_luminance", []() -> ILuaConfigValue* { return new CLuaConfigInt(-1); }, // Golem: -1 = the screen's own white in HDR (golemSdrWhite), 80 otherwise
           [](ILuaConfigValue* v, CMonitorRuleParser& p) {
               p.rule().m_sdrMaxLuminance = sc<int>(*sc<const Config::INTEGER*>(v->data()));
               return true;
@@ -156,11 +156,11 @@ index 07138b7..c5da3e6 100644
 +
 +// The SDR white a rule's `sdr_max_luminance` comes to: as asked, or (-1, the
 +// default) the screen's own brightness when it shows HDR, so everyday content
-+// can use the whole panel and the brightness control (backlight or the
-+// screen's menu) dims it from there; 80 (sRGB's) when it does not. The
-+// screen's peak — unless it holds far less over the whole screen (its EDID's
-+// frame average under 60 % of its peak: an OLED's ABL), where white at the
-+// peak would dim the screen and pump as windows move: then that average.
++// can use the panel and the brightness control (backlight or the screen's
++// menu) dims it from there; 80 (sRGB's) when it does not. Its peak, but never
++// above what it holds over the WHOLE screen (its EDID's frame average): past
++// that an OLED's ABL dims and pumps as windows move, and a mini-LED's zones
++// glow around white text on dark (TCL 27R94: peak 1405, average 951, 22-Dec).
 +static int golemSdrWhite(CMonitor* m, int asked, NCMType::eCMType cm) {
 +    if (asked >= 0)
 +        return asked;
@@ -169,7 +169,7 @@ index 07138b7..c5da3e6 100644
 +    const int peak = m->maxLuminance(0), avg = m->maxAvgLuminance(0);
 +    if (peak <= 0)
 +        return sc<int>(HDR_REF_LUMINANCE);
-+    return avg > 0 && avg < peak * 0.6 ? avg : peak;
++    return avg > 0 && avg < peak ? avg : peak;
 +}
 +
 +// 10-bit is asked (`bitdepth = 10`) or comes with HDR: a screen whose `cm`
