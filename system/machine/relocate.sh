@@ -73,12 +73,23 @@ install -m 644 "$target/hardware-configuration.nix" "$new/hardware-configuration
 
 # ── the facts, as data ──
 # (golem-hardware.nix is the census's own output: a module that only sets
-# standard.hardware. Evaluated alone, with nothing but its own text.)
-nix-instantiate --eval --strict --json \
-  --argstr file "$target/golem-hardware.nix" \
-  --expr '{ file }: (import file { }).standard.hardware' \
-  > "$new/machine/facts.json" \
-  || die "could not read the facts from $target/golem-hardware.nix"
+# standard.hardware. Evaluated alone, with nothing but its own text — and
+# nothing else readable: a copy in a folder of its own, under restricted
+# evaluation, so the file cannot read /etc/shadow or anything else into
+# facts.json, which root writes 0644 (NX-12, the night audit). The owner's
+# checkout is the owner's to write; only a sealed one should ever be
+# relocated by root — nothing runs this on an installed machine today.)
+facts_in=$(mktemp -d)
+cp "$target/golem-hardware.nix" "$facts_in/golem-hardware.nix"
+if ! NIX_PATH= nix-instantiate --eval --strict --json \
+     --option restrict-eval true --option allowed-uris '' \
+     -I "facts=$facts_in" \
+     --expr '(import <facts/golem-hardware.nix> { }).standard.hardware' \
+     > "$new/machine/facts.json"; then
+  rm -rf "$facts_in"
+  die "could not read the facts from $target/golem-hardware.nix"
+fi
+rm -rf "$facts_in"
 grep -q '^{' "$new/machine/facts.json" || die "the facts did not come out as an object"
 
 # ── the stage, and the name it answers to ──
