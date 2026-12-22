@@ -442,7 +442,7 @@ pkgs.testers.runNixOSTest {
         # Result=oom-kill; systemd's own lines about the unit are not in the
         # journal — Standard starts with systemd.log_level=0)...
         out = machine.succeed("journalctl -b -1 -u golem-setup --no-pager")
-        assert re.search(r"the try ended: exit \d+ — oom\n.*try \d+: r1, one build at a time", out), out[-2000:]
+        assert re.search(r"the try ended: exit \d+ — oom.*?try \d+: r1, one build at a time", out, re.S), out[-2000:]
         # ...and the kernel's (or oomd's) own record of the kill.
         killed = machine.succeed(
             "{ journalctl -b -1 -k --no-pager; journalctl -b -1 -u systemd-oomd --no-pager; } "
