@@ -85,6 +85,13 @@ let
       inherit seed;
     }
   '';
+  # The installer's medium as it is on a stick: an ISO 9660 image labelled
+  # STANDARD_INST (Installer/preinstall/iso.nix), written whole to the disk.
+  # (A FAT label cannot be that name: 11 characters at most.)
+  medium = pkgs.runCommand "golem-setup-test-medium.iso" { nativeBuildInputs = [ pkgs.xorriso ]; } ''
+    mkdir empty
+    xorriso -as mkisofs -V STANDARD_INST -o $out empty
+  '';
   # The upstream's binary cache: a plain directory (nix copy --to file://…)
   # that nginx serves, slowed. (nix-serve no longer starts on this nixpkgs:
   # "Can't locate Nix/Config.pm".)
@@ -223,7 +230,7 @@ pkgs.testers.runNixOSTest {
     networking.extraHosts = "${nodes.upstream.networking.primaryIPAddress} cache.test github.test upstream";
     networking.timeServers = lib.mkForce [ "upstream" ];
     security.pki.certificateFiles = [ "${certs}/ca.pem" ];
-    environment.systemPackages = [ pkgs.dosfstools pkgs.util-linux pkgs.iptables ];
+    environment.systemPackages = [ pkgs.util-linux pkgs.iptables ];
     # The internet is the upstream (and what was cut, the test says).
     systemd.services.golem-setup.environment = {
       GOLEM_SETUP_CACHE_URL = "https://cache.test";
@@ -644,7 +651,8 @@ pkgs.testers.runNixOSTest {
     with subtest("usb-stick: the installer's stick still in: it says so, and restarts only once it is out"):
         again()
         machine.start()
-        machine.succeed("mkfs.vfat -n STANDARD_INST /dev/vdb && udevadm settle")
+        machine.succeed("dd if=${medium} of=/dev/vdb bs=1M conv=fsync status=none && udevadm trigger --action=change /dev/vdb && udevadm settle")
+        machine.succeed("test -e /dev/disk/by-label/STANDARD_INST")
         screen("Quita la memoria USB", timeout=1200)
         machine.sleep(5)
         assert machine.execute("true")[0] == 0, "it restarted with the stick in"
