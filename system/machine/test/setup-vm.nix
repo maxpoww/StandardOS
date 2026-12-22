@@ -248,6 +248,7 @@ pkgs.testers.runNixOSTest {
 
   testScript = ''
     import os, re, time
+    from datetime import timedelta
 
     upstream.start()
     upstream.wait_for_unit("nix-serve.service")
@@ -305,7 +306,7 @@ pkgs.testers.runNixOSTest {
         assert "Listo" in tty(), f"never finished: {tty()}"
         assert seen == sorted(seen), f"the bar went back: {seen}"
         machine.succeed("test ! -e /var/lib/golem/first-boot.pending")
-        machine.wait_for_shutdown(timeout=300)
+        machine.wait_for_shutdown(timeout=timedelta(seconds=300))
         return seen
 
     def downloading():
@@ -351,9 +352,9 @@ pkgs.testers.runNixOSTest {
         machine.succeed(f"grep -qx 'id=Casa' {files[0]}")
         machine.fail("grep -l 'psk=mal' /etc/NetworkManager/system-connections/*")
         machine.wait_until_succeeds("nmcli -t -f NAME connection show --active | grep -qx Casa", timeout=120)
-        log = machine.succeed("cat /var/lib/golem-test/execsnoop.log")
-        assert "nmcli" in log, "execsnoop saw nothing"
-        assert "secreta" not in log and " mal" not in log, "a password was on a command line"
+        snoop = machine.succeed("cat /var/lib/golem-test/execsnoop.log")
+        assert "nmcli" in snoop, "execsnoop saw nothing"
+        assert "secreta" not in snoop and " mal" not in snoop, "a password was on a command line"
     '' else if variant == "2gb" then ''
     with subtest("2 GB: a build that runs out of memory: the screen survives, one build at a time, done"):
         new_paths("hog")
@@ -398,7 +399,7 @@ pkgs.testers.runNixOSTest {
     with subtest("kill-tui: the screen killed is back within a second, the build untouched"):
         build_pid = machine.succeed("systemctl show -p MainPID --value golem-setup-build.service").strip()
         machine.succeed("pkill -KILL -f 'setup/screen.sh|screen\\.sh' || pkill -KILL -f golem-setup-screen")
-        machine.sleep(1.5)
+        machine.sleep(duration=timedelta(seconds=1.5))
         machine.succeed("pgrep -f 'screen.sh' >/dev/null")
         assert machine.succeed("systemctl show -p MainPID --value golem-setup-build.service").strip() == build_pid
         finishes()
@@ -427,9 +428,9 @@ pkgs.testers.runNixOSTest {
         machine.succeed("iptables -D OUTPUT -p tcp -d upstream -j REJECT --reject-with tcp-reset")
         finishes()
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
-        log = machine.succeed("cat /var/lib/golem/setup/nix.log 2>/dev/null || true")
+        nixlog = machine.succeed("cat /var/lib/golem/setup/nix.log 2>/dev/null || true")
         for path in had:
-            assert f"copying path '{path}'" not in log, f"{path} was downloaded again"
+            assert f"copying path '{path}'" not in nixlog, f"{path} was downloaded again"
 
     with subtest("stall: the link gone mid-download (a hang): the slow-or-stopped line within a minute"):
         again()
@@ -456,7 +457,7 @@ pkgs.testers.runNixOSTest {
         machine.start()
         downloading()
         machine.succeed("systemctl poweroff &")
-        machine.wait_for_shutdown(timeout=300)
+        machine.wait_for_shutdown(timeout=timedelta(seconds=300))
         machine.start()
         screen("Sigue donde quedó", timeout=300)
         finishes()
@@ -476,7 +477,7 @@ pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds("systemctl is-active golem-setup-build.service", timeout=120)
         machine.succeed("echo off > /sys/module/test_power/parameters/ac_online; echo discharging > /sys/module/test_power/parameters/battery_status; echo 4 > /sys/module/test_power/parameters/battery_capacity")
         screen("Se apaga para cuidar la batería", timeout=120)
-        machine.wait_for_shutdown(timeout=300)
+        machine.wait_for_shutdown(timeout=timedelta(seconds=300))
         machine.start()
         machine.succeed("rmmod test_power || true")
         screen("Sigue donde quedó", timeout=300)
@@ -540,7 +541,7 @@ pkgs.testers.runNixOSTest {
         machine.sleep(5)
         assert machine.execute("true")[0] == 0, "it restarted with the stick in"
         machine.succeed("wipefs -a /dev/vdb && udevadm trigger --action=change /dev/vdb && udevadm settle")
-        machine.wait_for_shutdown(timeout=300)
+        machine.wait_for_shutdown(timeout=timedelta(seconds=300))
     ''}
   '';
 }
