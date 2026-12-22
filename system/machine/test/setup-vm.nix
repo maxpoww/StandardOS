@@ -201,6 +201,20 @@ pkgs.testers.runNixOSTest {
     virtualisation.forwardPorts = lib.mkForce [ ];
     virtualisation.emptyDiskImages = [ 64 ];        # the "memory stick" (usb-stick)
     virtualisation.memorySize = if variant == "2gb" then 2048 else 4096;
+    # Room for every subtest's downloads (the store's writable layer is on
+    # this disk); 1 GiB left less than the 512 MiB below which a failed
+    # build counts as a full disk (run.sh, classify).
+    virtualisation.diskSize = 8192;
+    # The machine's network is the test's cable (eth1, its address set by the
+    # test framework) — or, in the Wi-Fi variant, its radio. eth0 is QEMU's
+    # user network, the test driver's and no internet: left to
+    # NetworkManager it would be a wired connection "without internet", a
+    # case none of these subtests is. And NetworkManager left alone with
+    # eth1 would start DHCP on it and could take the test's address away.
+    networking.networkmanager.unmanaged = [ "eth0" "eth1" ] ++ lib.optionals wifi [ "wlan0" "wlan2" ];
+    # A computer's clock: test VMs turn timesyncd off (they take the host's
+    # time); a Standard install has it, and clock-ntp needs it.
+    services.timesyncd.enable = lib.mkForce true;
     networking.hostName = lib.mkForce "machine";
     boot.consoleLogLevel = lib.mkForce 3;           # the screen is read from tty1: no kernel lines over it
     networking.extraHosts = "${nodes.upstream.networking.primaryIPAddress} cache.test github.test upstream";
@@ -226,7 +240,8 @@ pkgs.testers.runNixOSTest {
       script = ''
         mkdir -p /var/lib/golem /var/lib/golem-test
         : > /var/lib/golem/first-boot.pending
-        install -d -o ${owner} ${home}/.config/golem
+        # (Both named: install -d leaves a parent it creates root's.)
+        install -d -o ${owner} ${home}/.config ${home}/.config/golem
         echo '{ "language": "es_MX.UTF-8" }' > ${home}/.config/golem/settings.json
         chown ${owner} ${home}/.config/golem/settings.json
         : > /var/lib/golem-test/seeded
@@ -236,7 +251,6 @@ pkgs.testers.runNixOSTest {
     # (The wifi variant.)
     boot.kernelModules = lib.mkIf wifi [ "mac80211_hwsim" ];
     boot.extraModprobeConfig = lib.mkIf wifi "options mac80211_hwsim radios=3";
-    networking.networkmanager.unmanaged = lib.mkIf wifi [ "eth1" "wlan0" "wlan2" ];
     programs.bcc.enable = wifi;
     systemd.services.golem-test-access-points = lib.mkIf wifi {
       wantedBy = [ "multi-user.target" ];
@@ -247,7 +261,9 @@ pkgs.testers.runNixOSTest {
     systemd.services.golem-test-execsnoop = lib.mkIf wifi {
       wantedBy = [ "multi-user.target" ];
       before = [ "golem-setup.service" ];
-      script = "exec /run/current-system/sw/bin/execsnoop -T > /var/lib/golem-test/execsnoop.log 2>&1";
+      # (Appended: the next start's own run must not wipe what the screen's
+      # start logged.)
+      script = "exec /run/current-system/sw/bin/execsnoop -T >> /var/lib/golem-test/execsnoop.log 2>&1";
     };
     systemd.services.golem-test-cut = {
       wantedBy = [ "multi-user.target" ];
