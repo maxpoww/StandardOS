@@ -715,13 +715,17 @@
         # every program stood in for: the network dropping, offline, "use it
         # now", GitHub down, no published pieces, the ladder to the desktop, a
         # full disk, out of memory, the battery, Wi-Fi, a portal, the clock,
-        # the memory stick, a crash (setup/test/orchestrator-test.sh, ~1 min).
+        # the memory stick, a crash (setup/test/orchestrator-test.sh, ~1 min);
+        # and golem-setup-finished, at the next start (setup/test/finished-test.sh).
         setup-orchestrator = pkgs.runCommand "golem-setup-orchestrator"
           { nativeBuildInputs = [ pkgs.jq pkgs.util-linux pkgs.procps ]; } ''
           cp -r ${./system/machine/setup} setup
           bash setup/test/orchestrator-test.sh > log 2>&1 || { cat log; exit 1; }
           tail -n 1 log >&2
-          cp log $out
+          # …and how each start knows the build is done (setup/finished.sh).
+          bash setup/test/finished-test.sh > log2 2>&1 || { cat log2; exit 1; }
+          tail -n 1 log2 >&2
+          cat log log2 > $out
         '';
 
         # The dock's Modules → machine/modules.list: the owner's file, good

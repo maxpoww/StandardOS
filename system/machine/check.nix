@@ -165,9 +165,13 @@ let
         && lib.hasInfix "update --converge" c.systemd.services.golem-first-boot.script
         && !(lib.hasInfix "golem-seal" c.systemd.services.golem-first-boot.script)
         && q.systemd.services ? golem-first-boot))
-    (ex "the diary hears of the first start, and the first start is background work (golem.slice)"
-      (lib.hasInfix ''golem-diary "Finished setting up this computer"'' c.systemd.services.golem-first-boot.script
+    (ex "the first start is background work (golem.slice), and a finished build is left for the next start to say (first-boot.built)"
+      (lib.hasInfix "golem-setup-finished --built background" c.systemd.services.golem-first-boot.script
         && c.systemd.services.golem-first-boot.serviceConfig.Slice == "golem.slice"))
+    (ex "every system of the layout knows, at its start, that the first build is done: the diary's line from the machine's own system (golem-setup-finished), whether the screen is on or not"
+      (lib.all (x: x.systemd.services.golem-setup-finished.unitConfig.ConditionPathExists == "/var/lib/golem/first-boot.built"
+                   && lib.elem "multi-user.target" x.systemd.services.golem-setup-finished.wantedBy) [ c q s ]
+        && lib.hasInfix ''golem-diary "Finished setting up this computer" -- job=setup why="Your own system started"'' (builtins.readFile ./setup/finished.sh)))
     # ── the first start's screen (setup-screen.nix) ──────────────────────
     (ex "the first start's screen is OFF on a machine's own system: no unit, the first-boot timer as before, greetd waits for nothing new, no job held"
       (!(c.systemd.services ? golem-setup) && !(c.systemd.services ? golem-setup-build)

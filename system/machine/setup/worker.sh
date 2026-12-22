@@ -9,12 +9,14 @@
 #   r2  update --as-installed
 #
 # Only a finished build removes the pending file (first-boot.nix's rule), and
-# it leaves first-boot.built: what was built, which the next start reads
-# (finished.sh).
+# it leaves first-boot.built: what was built, and what was running then, which
+# the next start reads (finished.sh, the same file golem-setup-finished
+# --built writes for the background job).
 set -u
 RUN=${GOLEM_SETUP_RUN:-/run/golem-setup}
 VAR=${GOLEM_SETUP_VAR:-/var/lib/golem}
 PROFILE=${GOLEM_SETUP_PROFILE:-/nix/var/nix/profiles/system}
+BOOTED=${GOLEM_SETUP_BOOTED:-/run/booted-system}
 log=$VAR/setup/nix.log
 rcf=$RUN/worker.rc
 rm -f "$rcf"
@@ -52,7 +54,7 @@ fi
 if [ "$rc" = 0 ]; then
   sys=$(readlink -f "$PROFILE")
   rev=$("$sys/sw/bin/nixos-version" --configuration-revision 2>/dev/null || true)
-  printf 'system=%s\nrev=%s\nrung=%s\nat=%s\n' "$sys" "$rev" "$rung" "$(date +%s)" > "$VAR/first-boot.built.tmp"
+  printf 'system=%s\nrev=%s\nrung=%s\nfrom=%s\nat=%s\n' "$sys" "$rev" "$rung" "$(readlink -f "$BOOTED")" "$(date +%s)" > "$VAR/first-boot.built.tmp"
   mv -f "$VAR/first-boot.built.tmp" "$VAR/first-boot.built"
   rm -f "$VAR/first-boot.pending"
   echo "setup: built $sys; it starts at the restart" >&2

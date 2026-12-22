@@ -25,13 +25,37 @@
 # the network is back (three tries), and no network or three tries that did
 # not finish mean another run in an hour — the next start runs it too.
 # Proven on its own script: checks.first-boot-retry (machine/test).
+#
+# WHERE THE FIRST START'S SCREEN IS ON (machine/setup-screen.nix: the
+# medium's bake), the screen builds this before any desktop and this job runs
+# only when the screen hands the machine to the desktop (its timer is off
+# there). Either way a finished build leaves /var/lib/golem/first-boot.built,
+# and the start that is this machine's own system says so in the diary:
+# golem-setup-finished, on every system of this layout (setup/finished.sh).
 { config, lib, pkgs, ... }:
 
 let
   pending = "/var/lib/golem/first-boot.pending";
   golemWaitOnline = import ../Modular/base/wait-online.nix pkgs;
+  finished = pkgs.writeShellScriptBin "golem-setup-finished" ''
+    export PATH=${lib.makeBinPath ([ pkgs.coreutils pkgs.gnused ] ++ lib.optional (config.standard ? diary) config.standard.diary.command)}:$PATH
+    exec ${pkgs.bash}/bin/bash ${./setup/finished.sh} "$@"
+  '';
 in
 {
+  # THE START THAT KNOWS (setup/finished.sh): the build after an install is
+  # done and this is the machine's own system (the diary's line), or the new
+  # system did not come up and this is the installer's again.
+  systemd.services.golem-setup-finished = {
+    description = "Golem first boot: the machine's own system started (or the trial went back)";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "local-fs.target" ];
+    before = [ "golem-setup.service" ];
+    unitConfig.ConditionPathExists = "/var/lib/golem/first-boot.built";
+    restartIfChanged = false;
+    serviceConfig = { Type = "oneshot"; ExecStart = "${finished}/bin/golem-setup-finished"; };
+  };
+
   systemd.timers.golem-first-boot = {
     description = "Golem first boot, shortly after the start";
     wantedBy = [ "timers.target" ];
@@ -65,7 +89,7 @@ in
     };
     # (The programs by name, from the path: checks.first-boot-retry runs this
     # same script with them stood in for.)
-    path = [ config.standard.machine.updateCommand golemWaitOnline pkgs.coreutils ] ++ lib.optional (config.standard ? diary) config.standard.diary.command;
+    path = [ config.standard.machine.updateCommand golemWaitOnline finished pkgs.coreutils ];
     script = ''
       set -uo pipefail   # no -e: each try is judged below, and only a finished build removes the file
       # A download dropped half-way (the Wi-Fi gone for a moment, a cache host
@@ -78,8 +102,9 @@ in
         golem-wait-online || exit 75   # no network for 15 minutes: again in an hour
         echo "first-boot: building this machine's own system (its answers, its measured hardware)… try $n of $tries"
         if update --converge; then
+          # (What was built, for the next start to say: setup/finished.sh.)
+          golem-setup-finished --built background
           rm -f ${lib.escapeShellArg pending}
-          ${lib.optionalString (config.standard ? diary) ''golem-diary "Finished setting up this computer" -- job=setup why="It starts at the next restart"''}
           echo "first-boot: done; this machine's own system starts at the next restart."
           exit 0
         fi

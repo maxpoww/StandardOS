@@ -6,13 +6,16 @@
 # The script the unit runs is taken from a machine composed from the fixtures,
 # as the image has it, and run with its programs stood in for: golem-wait-online
 # (is there a network), update (the build — it fails a given number of times,
-# as a download dropped half-way does), sleep (no waiting here) and golem-diary.
+# as a download dropped half-way does), sleep (no waiting here) and
+# golem-setup-finished (what a finished build leaves for the next start).
 # What it must do (Max, 13-Dec: the first boot "no puede fallar" — no dead end):
 #   a download dropped once     → the next try finishes it, in the same run: done
 #   no network for its whole wait → again in an hour (75), nothing built
 #   every try failing           → three tries, then again in an hour (75)
 #   nothing wrong               → one build, done
-# Only a finished build removes the pending file and writes the diary's line.
+# Only a finished build removes the pending file and leaves first-boot.built
+# (the next start, that machine's own system, writes the diary's line:
+# setup/finished.sh).
 { pkgs, lib, machine }:
 
 let
@@ -29,20 +32,20 @@ pkgs.runCommand "golem-first-boot-retry" { } ''
   printf '#!${bash}\n[ "$(cat "$STATE/online")" = yes ]\n' > "$stubs/golem-wait-online"
   printf '#!${bash}\nn=$(( $(cat "$STATE/builds") + 1 )); echo "$n" > "$STATE/builds"\n[ "$*" = --converge ] || exit 9\n[ "$n" -gt "$(cat "$STATE/drops")" ]\n' > "$stubs/update"
   printf '#!${bash}\necho "$*" >> "$STATE/slept"\n' > "$stubs/sleep"
-  printf '#!${bash}\necho "$*" >> "$STATE/diary"\n' > "$stubs/golem-diary"
+  printf '#!${bash}\necho "$*" >> "$STATE/built"\n' > "$stubs/golem-setup-finished"
   chmod +x "$stubs"/*
 
-  # case_ <id> <network yes|no> <tries that drop> <exit wanted> <builds wanted> <diary line yes|no> <what>
+  # case_ <id> <network yes|no> <tries that drop> <exit wanted> <builds wanted> <built left yes|no> <what>
   case_() {
     export STATE=$PWD/state-$1; mkdir -p "$STATE"
     echo "$2" > "$STATE/online"; echo 0 > "$STATE/builds"; echo "$3" > "$STATE/drops"
     rc=0; PATH="$stubs:${pkgs.coreutils}/bin" ${bash} ${script} > "$STATE/out" 2>&1 || rc=$?
     builds=$(cat "$STATE/builds")
-    if grep -q "^Finished setting up this computer " "$STATE/diary" 2>/dev/null; then diary=yes; else diary=no; fi
-    if [ "$rc" = "$4" ] && [ "$builds" = "$5" ] && [ "$diary" = "$6" ]; then
-      ok "$7: exit $rc, $builds build(s), diary line $diary"
+    if grep -qx -- "--built background" "$STATE/built" 2>/dev/null; then built=yes; else built=no; fi
+    if [ "$rc" = "$4" ] && [ "$builds" = "$5" ] && [ "$built" = "$6" ]; then
+      ok "$7: exit $rc, $builds build(s), first-boot.built left $built"
     else
-      bad "$7: exit $rc (want $4), $builds build(s) (want $5), diary line $diary (want $6)"; sed 's/^/     /' "$STATE/out"
+      bad "$7: exit $rc (want $4), $builds build(s) (want $5), first-boot.built left $built (want $6)"; sed 's/^/     /' "$STATE/out"
     fi
   }
 
