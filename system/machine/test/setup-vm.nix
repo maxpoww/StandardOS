@@ -280,7 +280,7 @@ pkgs.testers.runNixOSTest {
   };
 
   testScript = ''
-    import os, re, time
+    import base64, os, re, time
     from datetime import timedelta
 
     upstream.start()
@@ -299,14 +299,33 @@ pkgs.testers.runNixOSTest {
         upstream.succeed(f"echo {mode} > /var/lib/golem-test/mode.txt")
 
     def tty():
-        return machine.get_tty_text("1")
+        """tty1 as the person reads it. /dev/vcsu1 is the screen in Unicode;
+        the driver's get_tty_text reads /dev/vcs1, the console font's glyph
+        numbers, where "está" or "Batería" never match. Rows and columns from
+        /dev/vcsa1's head."""
+        raw = base64.b64decode(machine.succeed("{ head -c 4 /dev/vcsa1; cat /dev/vcsu1; } | base64 -w0"))
+        text = raw[4:].decode("utf-32-le", errors="replace")
+        cols = len(text) // raw[0] if raw[0] else 80
+        return "\n".join(text[i:i + cols].rstrip() for i in range(0, len(text), cols))
 
-    def screen(regexp, timeout=600):
-        machine.wait_until_tty_matches("1", regexp, timeout=timeout)
+    def screen(regexp, timeout=600, every=2.0):
+        """Waits until tty1 shows regexp; what it shows then."""
+        deadline = time.time() + timeout
+        while True:
+            text = tty()
+            if re.search(regexp, text):
+                return text
+            if time.time() >= deadline:
+                raise Exception(f"tty1 never showed /{regexp}/ in {timeout} s; it shows:\n{text}")
+            time.sleep(every)
 
-    def pct():
-        found = re.findall(r"(\d+)%", tty())
-        return int(found[-1]) if found else None
+    def inhibitor():
+        """What the screen's inhibitor holds back (logind lists it in its own
+        order — sleep:idle:…, not as asked)."""
+        for line in machine.succeed("systemd-inhibit --list --no-legend --no-pager").splitlines():
+            if "Finishing the installation" in line:
+                return set(next(w for w in line.split() if "sleep" in w).split(":"))
+        return set()
 
     def boot(qemu_opts=""):
         """The next start, with options of QEMU's own (a clock in 2009)."""
@@ -430,7 +449,7 @@ pkgs.testers.runNixOSTest {
         again()
         machine.start()
         downloading()
-        machine.succeed("systemd-inhibit --list --no-legend | grep -q 'idle:sleep:handle-lid-switch'")
+        assert inhibitor() == {"idle", "sleep", "handle-lid-switch"}, inhibitor()
         for unit in ("golem-autoupdate", "nix-gc", "golem-store-check", "seam-update"):
             machine.succeed(f"systemctl start {unit}.service || true")
             assert "no" in machine.succeed(f"systemctl show -p ConditionResult --value {unit}.service"), unit
@@ -507,7 +526,10 @@ pkgs.testers.runNixOSTest {
         machine.start()
         machine.succeed("modprobe test_power ac_online=off usb_online=off battery_status=discharging battery_capacity=41")
         screen("Con batería \\(41 %\\)", timeout=300)
-        machine.succeed("systemd-inhibit --list --no-legend | grep -v handle-lid-switch | grep -q 'idle:sleep'")
+        deadline = time.time() + 30
+        while inhibitor() != {"idle", "sleep"} and time.time() < deadline:
+            time.sleep(2)
+        assert inhibitor() == {"idle", "sleep"}, inhibitor()
         downloading()
         machine.succeed("echo 6 > /sys/module/test_power/parameters/battery_capacity")
         screen("Batería baja \\(6 %\\)", timeout=120)
@@ -559,7 +581,8 @@ pkgs.testers.runNixOSTest {
     with subtest("ladder: neither version builds: r1 twice, r2 twice, then the desktop — no restart loop"):
         again(mode="fail-all")
         machine.start()
-        screen("No se pudo terminar de instalar ahora", timeout=1200)
+        # (Up about 3 s before the screen ends and greetd takes the console.)
+        screen("No se pudo terminar de instalar ahora", timeout=1200, every=0.3)
         machine.wait_for_unit("greetd.service", timeout=300)
         machine.succeed("test -e /var/lib/golem/setup.handed-over")
         machine.succeed("test -e /var/lib/golem/first-boot.pending")
