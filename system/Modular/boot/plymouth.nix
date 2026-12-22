@@ -115,7 +115,15 @@ let
   '';
   owner = config.standard.owner;
 in
-lib.mkMerge [
+{
+options.standard.plymouth.blankConsoles = lib.mkOption {
+  type = lib.types.package;
+  internal = true;
+  readOnly = true;
+  default = blankConsoles;
+  description = "Makes every console framebuffer black (the menu that came back): for whoever takes the screen from Plymouth — the desktop's handoff, the first start's screen (machine/setup-screen.nix).";
+};
+config = lib.mkMerge [
 {
   boot.plymouth = {
     enable = true;
@@ -241,4 +249,5 @@ lib.mkMerge [
     serviceConfig = { Type = "oneshot"; ExecStart = handoff; };
   };
 })
-]
+];
+}

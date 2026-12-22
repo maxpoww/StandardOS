@@ -36,6 +36,12 @@ let
   ql = viaLock ./fixtures/qemu;
   drv = x: builtins.unsafeDiscardStringContext x.drvPath;
 
+  # The "Finishing the installation" screen turned on, as the medium's bake
+  # turns it on (setup-screen.nix).
+  s = (thinkpad.system.extendModules {
+    modules = [ { standard.setup.screen.enable = true; standard.setup.notBefore = 1796465000; } ];
+  }).config;
+
   facts = builtins.fromJSON (builtins.readFile ./fixtures/thinkpad/machine/facts.json);
   chosen = (import ../Modular/choose.nix { inherit facts; }).leaves;
 
@@ -162,6 +168,40 @@ let
     (ex "the diary hears of the first start, and the first start is background work (golem.slice)"
       (lib.hasInfix ''golem-diary "Finished setting up this computer"'' c.systemd.services.golem-first-boot.script
         && c.systemd.services.golem-first-boot.serviceConfig.Slice == "golem.slice"))
+    # ── the first start's screen (setup-screen.nix) ──────────────────────
+    (ex "the first start's screen is OFF on a machine's own system: no unit, the first-boot timer as before, greetd waits for nothing new, no job held"
+      (!(c.systemd.services ? golem-setup) && !(c.systemd.services ? golem-setup-build)
+        && c.systemd.timers.golem-first-boot.enable
+        && !(lib.elem "golem-setup.service" c.systemd.services.greetd.after)
+        && !(lib.elem "!/run/golem-setup/active" (lib.toList (c.systemd.services.golem-autoupdate.unitConfig.ConditionPathExists or [ ])))
+        && !(q.systemd.services ? golem-setup)))
+    (ex "ON (the bake's): the screen on tty1 before the desktop, only where the installer asked for the build and never after a hand-over"
+      (let u = s.systemd.services.golem-setup; in
+        lib.elem "multi-user.target" u.wantedBy && lib.elem "greetd.service" u.before
+        && lib.elem "golem-setup.service" s.systemd.services.greetd.after
+        && lib.elem "getty@tty1.service" u.conflicts
+        && !(lib.elem "network-online.target" u.after) && !(lib.elem "time-sync.target" u.after)
+        && u.unitConfig.ConditionPathExists == [ "/var/lib/golem/first-boot.pending" "!/var/lib/golem/setup.handed-over" ]
+        && u.serviceConfig.Type == "oneshot"
+        && u.serviceConfig.StandardInput == "tty-force" && u.serviceConfig.TTYPath == "/dev/tty1"
+        && u.serviceConfig.OOMScoreAdjust == -900 && u.serviceConfig.ManagedOOMPreference == "omit"
+        && lib.hasInfix "after.sh" u.serviceConfig.ExecStopPost
+        && lib.any (lib.hasInfix "standard-blank-console") u.serviceConfig.ExecStartPre
+        && lib.any (lib.hasInfix "quit --retain-splash") u.serviceConfig.ExecStartPre
+        && u.environment.GOLEM_SETUP_NOT_BEFORE == "1796465000"))
+    (ex "ON: the build is a unit of its own, started only by the screen; an out-of-memory kill in it ends it as one"
+      (let b = s.systemd.services.golem-setup-build; in
+        b.wantedBy == [ ] && b.restartIfChanged == false
+        && b.unitConfig.ConditionPathExists == "/var/lib/golem/first-boot.pending"
+        && b.serviceConfig.OOMPolicy == "stop" && b.serviceConfig.KillMode == "control-group"
+        && b.serviceConfig.IOSchedulingClass == "best-effort"
+        && lib.any (p: (p.name or "") == "update") b.path))
+    (ex "ON: Golem's background jobs are held while it runs, and the first-boot job of today only follows a hand-over (no timer)"
+      (lib.all (u: lib.elem "!/run/golem-setup/active" (lib.toList s.systemd.services.${u}.unitConfig.ConditionPathExists))
+          [ "golem-autoupdate" "nix-gc" "golem-store-check" "seam-update" ]
+        && !s.systemd.timers.golem-first-boot.enable
+        && s.systemd.services ? golem-first-boot))
+
     (ex "the dock's installs are this layout's own: the owner's two lists are watched (apps, modules), and what they become is machine/apps.list and machine/modules.list (the base alone has no dock)"
       (c.systemd.paths.waverunner-apply.pathConfig.PathChanged
         == [ "/home/ana/.config/waverunner/packages.list" "/home/ana/.config/waverunner/modules.list" ]

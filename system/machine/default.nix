@@ -45,6 +45,7 @@ let
       ./layout.nix
       ./update.nix       # the nightly update
       ./first-boot.nix   # the one build after an install, where the installer asked for it
+      ./setup-screen.nix # …on the "Finishing the installation" screen (off; the bake turns it on)
     ]
     ++ lib.optionals (profile == "desktop") [
       ./apps.nix      # the dock's installs → machine/apps.list

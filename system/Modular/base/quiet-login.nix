@@ -15,6 +15,9 @@
 # has been running for 60 s — the login is over and its files are cached —
 # or until 5 min after boot with nobody logged in (the machine is idle at the
 # greeter; go ahead). A system without the desktop greeter does not wait.
+# Nothing goes ahead while the first start's screen builds this machine's own
+# system (/run/golem-setup/active, machine/setup-screen.nix): there is no
+# desktop yet, and "5 min with nobody logged in" would open the gate under it.
 { config, pkgs, lib, ... }:
 
 let
@@ -49,6 +52,7 @@ let
         awk -v up="$(cut -d' ' -f1 /proc/uptime)" -v hz="$hz" '{ printf "%d\n", up - $20 / hz }' <<< "$st"
       }
       for _ in $(seq 1 720); do
+        if [ -e /run/golem-setup/active ]; then sleep 5; continue; fi
         shell_age=$(shell_age)
         if [ -n "$shell_age" ] && [ "$shell_age" -ge ${toString afterShell} ]; then
           ${if weak then ''
