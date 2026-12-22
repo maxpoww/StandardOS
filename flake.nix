@@ -812,10 +812,12 @@
             cp log $out
           '';
 
-        # The airplane key (home/airplane-key.sh), against a made-up nmcli,
-        # rfkill and bluetoothctl: a press the kernel's rfkill handler or the
-        # firmware already took adds nothing (never a second toggle); any
-        # other turns Wi-Fi and Bluetooth off and back as the dock does.
+        # The airplane key and the Wi-Fi key (home/airplane-key.sh), against a
+        # made-up nmcli, rfkill, bluetoothctl and dock: a press the kernel's
+        # rfkill handler or the firmware already took switches nothing (never
+        # a second toggle; only the dock's switch is told); any other goes
+        # through the dock's Airplane mode switch when it answers, else turns
+        # Wi-Fi and Bluetooth off and back as the dock does.
         airplane-key = pkgs.runCommand "golem-airplane-key-test" { } ''
           ${pkgs.bash}/bin/bash ${./system/home/airplane-key-test.sh} ${./system/home/airplane-key.sh} > log 2>&1 || { cat log; exit 1; }
           tail -n 1 log >&2

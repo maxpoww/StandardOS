@@ -19,7 +19,7 @@ Most daily switches do not need Controls at all. The gear's box has:
 - **Modes:** night light, dark mode, do not disturb, airplane mode, keep awake, floating windows, power mode.
 - **At the bottom:** a sleep timer (it hibernates after the minutes you say, and warns you a minute before), Lock, and Power.
 
-A laptop's airplane key (a plane drawn on it) turns Wi-Fi and Bluetooth off and on too. What it did shows on the Wi-Fi and Bluetooth pages (*Wi-Fi is off*, *Bluetooth is off*); the **Airplane mode** switch shows only the airplane mode you turned on here, and goes off by itself when the key brings Wi-Fi back.
+A laptop's airplane key (a plane drawn on it) is this same **Airplane mode** switch: a press turns Wi-Fi and Bluetooth off and the switch lights; another brings them back and the switch goes off. A Wi-Fi key (an antenna or waves drawn on it), which some keyboards have instead, turns Wi-Fi alone off and on; Wi-Fi turned back on with it ends airplane mode.
 
 ## Every setting
 

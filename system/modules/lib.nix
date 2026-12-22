@@ -72,8 +72,9 @@ rec {
   #   { id, name, what, group, recommended, pkg | web }
   # A web program is called by its name; where a package of the same module
   # has that id already (Spotify the site, spotify the app), it is `<id>-web`.
-  # "recommended" only ever takes editorial entries (the catalog's rule: a
-  # paid placement is offered, never switched on for anyone).
+  # "recommended" only ever takes editorial entries: the catalog carries no
+  # paid placements (none are offered since 19-Dec-2026, D11), and an entry
+  # marked otherwise is never recommended.
   toolsOf = catalog: catalogName:
     let
       found = lib.findFirst (c: (c.name or "") == catalogName) null (catalog.modules or [ ]);

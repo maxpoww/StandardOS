@@ -104,6 +104,7 @@ These work even on the lock screen, except the short press of the power key.
 | Brightness | The screen's brightness |
 | Keyboard light | The keys' light, where there is one |
 | Airplane mode (a plane on it) | Wi-Fi and Bluetooth off; again: back on (Bluetooth only if it was on before) |
+| Wi-Fi (an antenna or waves on it) | Wi-Fi alone off; again: back on |
 | Play/pause, next, previous | Music and video |
 
 ## On the lock screen

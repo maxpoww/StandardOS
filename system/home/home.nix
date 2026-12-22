@@ -20,7 +20,7 @@
     ./warm-browser.nix    # on a spinning disk, Seam's files read ahead after the login
     ./phone.nix           # a plugged-in Android: mirror its screen, use it as the camera
     ./screenshot.nix      # the Print Screen keys: a file, the clipboard, a notification
-    ./airplane-key.nix    # the airplane key: Wi-Fi and Bluetooth off and back, never twice
+    ./airplane-key.nix    # the airplane and Wi-Fi keys: radios off and back, never twice
     ./dock.nix            # the dock (waverunner): its service, the small tier, its package list, its config
     ./hyprland.nix        # Hyprland: ./hypr (one file a concern) + this machine's generated facts
     ./look.nix            # GTK, icons, fonts, what libadwaita reads; the palette's files

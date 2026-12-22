@@ -41,11 +41,16 @@ hl.bind("XF86KbdBrightnessUp",   hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backl
 hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("brightnessctl -d '*::kbd_backlight' set 10%-"), { locked = true, repeating = true, submap_universal = true })
 
 -- The airplane key (XF86RFKill; until 2026-12-19 nothing bound it): Wi-Fi and
--- Bluetooth off, and back, with the dock's own tools, so its Wi-Fi and
--- Bluetooth pages follow. Where the kernel or the firmware already switches
--- the radios for this key, `airplane-key` sees it and adds nothing: never a
--- second toggle (home/airplane-key.sh). A toggle: no `repeating`.
+-- Bluetooth off, and back — through the dock's own Airplane mode switch when
+-- the dock answers (`waverunner-ctl airplane on|off`: the switch lights, its
+-- Wi-Fi and Bluetooth pages follow), else with the dock's own tools. The
+-- Wi-Fi key some keyboards have instead (XF86WLAN; until 2026-12-22 nothing
+-- bound it): Wi-Fi alone, off and back. Where the kernel or the firmware
+-- already switches the radios for the key, `airplane-key` sees it and adds
+-- nothing (only the dock's switch is told): never a second toggle
+-- (home/airplane-key.sh). Toggles: no `repeating`.
 hl.bind("XF86RFKill", hl.dsp.exec_cmd("airplane-key"), { locked = true, submap_universal = true })
+hl.bind("XF86WLAN", hl.dsp.exec_cmd("airplane-key wifi"), { locked = true, submap_universal = true })
 
 -- Requires playerctl
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })

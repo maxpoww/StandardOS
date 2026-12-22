@@ -86,8 +86,16 @@ check("Super+P does what the display key does (Controls → Monitors, then the n
     and runs("XF86Display"):find(" display switch$") ~= nil, runs("SUPER + P"))
 check("pseudo-tiling is Super+Shift+P", (runs("SUPER + SHIFT + P") or ""):find(" pseudo%-toggle$") ~= nil,
     runs("SUPER + SHIFT + P"))
--- The airplane key: its command, which never toggles twice (home/airplane-key.sh).
+-- The airplane key and the Wi-Fi key: their command, which never toggles
+-- twice (home/airplane-key.sh); toggles, so never repeating.
 check("the airplane key is bound to airplane-key", runs("XF86RFKill") == "airplane-key", runs("XF86RFKill"))
+check("the Wi-Fi key is bound to airplane-key wifi", runs("XF86WLAN") == "airplane-key wifi", runs("XF86WLAN"))
+for _, b in ipairs(binds) do
+    if b.scope == "" and (b.keys == "XF86RFKill" or b.keys == "XF86WLAN") then
+        check(b.keys .. " works on the lock screen, in every keymap, and never repeats",
+            type(b.opts) == "table" and b.opts.locked == true and b.opts.submap_universal == true and not b.opts.repeating)
+    end
+end
 
 local start = index_of(lines, "-- hyprland.start")
 check("the login's keymap comes before anything else at the start (no key works before the lock)",

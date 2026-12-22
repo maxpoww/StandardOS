@@ -38,7 +38,8 @@ ones that are.
    `crates/daemon/assets/modules.json`, read from the pinned `waverunner`
    input (`standard.modules.catalog`). Which programs a module offers, and which
    "Install recommended" takes, is never written in Nix. "Recommended" only
-   ever takes editorial entries, never a paid placement. A program nixpkgs
+   ever takes editorial entries: the catalog carries no paid placements, and
+   an entry marked otherwise is never recommended. A program nixpkgs
    lacks (or that does not evaluate there today) is skipped with a warning.
 2. **What is written here by hand is what a program needs to WORK** — what
    its upstream or the NixOS manual says: a service, a port, a device rule.
