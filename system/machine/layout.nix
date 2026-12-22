@@ -725,7 +725,8 @@ in
     updateCommand = lib.mkOption {
       type = lib.types.package;
       internal = true;
-      readOnly = true;
+      # (Not read-only: the first start's screen test stands in for it —
+      # test/setup-vm.nix — as machine-apply-vm does for standard.rebuild.)
       description = "update: this machine onto the newest Standard (the nightly update runs it: ./update.nix).";
     };
     folder = lib.mkOption {

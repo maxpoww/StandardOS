@@ -728,6 +728,20 @@
           cat log log2 > $out
         '';
 
+        # …and the screen run for real (system/machine/test/setup-vm.nix): a
+        # Standard desktop with the screen on and an upstream that is its
+        # internet (a slowed binary cache of paths built at test time, HTTPS
+        # for cache.nixos.org and GitHub, NTP); `update` alone is a stand-in
+        # that really downloads and builds. The golden path in Spanish, the
+        # normal start after it, no network, a drop, a stall, a power cut, a
+        # power-off, the battery, a clock in 2009 (NTP and not), GitHub down,
+        # the ladder to the desktop, the screen killed, the gates and the
+        # inhibitor, a slow disk, the memory stick still in.
+        setup-vm = import ./system/machine/test/setup-vm.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          inherit machine;
+        };
+
         # The dock's Modules → machine/modules.list: the owner's file, good
         # lines and hostile ones, through the helper's own checker.
         machine-modules-lines = import ./system/machine/test/modules-lines.nix {
