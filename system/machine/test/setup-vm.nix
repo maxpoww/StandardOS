@@ -438,8 +438,17 @@ pkgs.testers.runNixOSTest {
         finishes(timeout=1800)
         machine.start()
         machine.wait_for_unit("multi-user.target", timeout=300)
-        out = machine.succeed("journalctl -b -1 -u golem-setup -u golem-setup-build --no-pager")
-        assert "oom-kill" in out or "out of memory" in out.lower() or "OOM" in out, out[-2000:]
+        # The try that ran out of memory, as the screen classed it (its unit's
+        # Result=oom-kill; systemd's own lines about the unit are not in the
+        # journal — Standard starts with systemd.log_level=0)...
+        out = machine.succeed("journalctl -b -1 -u golem-setup --no-pager")
+        assert re.search(r"the try ended: exit \d+ — oom\n.*try \d+: r1, one build at a time", out), out[-2000:]
+        # ...and the kernel's (or oomd's) own record of the kill.
+        killed = machine.succeed(
+            "{ journalctl -b -1 -k --no-pager; journalctl -b -1 -u systemd-oomd --no-pager; } "
+            "| grep -i -E 'out of memory|killed process|oom-kill|killed .*golem-setup-build' || true"
+        )
+        assert killed.strip(), "no out-of-memory kill in the kernel's log or oomd's"
         assert "max-jobs = 1" in calls(), calls()
         assert machine.succeed("journalctl -b -1 -u golem-setup --no-pager | grep -c 'started again' || true").strip() in ("", "0"), "the screen itself was killed"
         machine.succeed("journalctl -b -1 --no-pager | grep -q -i 'swap' || true")
