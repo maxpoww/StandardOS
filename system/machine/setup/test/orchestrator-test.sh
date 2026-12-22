@@ -133,7 +133,13 @@ exec $real_date "\$@"
 EOF
 cat > "$B/timedatectl" <<'EOF'
 #!/usr/bin/env bash
-case "$*" in *NTPSynchronized*) cat "$T/ntp" 2>/dev/null || echo no ;; esac
+case "$*" in
+  *NTPSynchronized*)
+    # ($T/ntp-step: NTP puts the clock right now — the wall clock jumps — and
+    # says it is synchronised at the next ask.)
+    if [ -e "$T/ntp-step" ]; then rm -f "$T/ntp-step"; echo 0 > "$T/clock-offset"; echo yes > "$T/ntp"; echo no; exit 0; fi
+    cat "$T/ntp" 2>/dev/null || echo no ;;
+esac
 EOF
 printf '#!/usr/bin/env bash\necho "inhibit $1" >> "$T/calls"\nexec sleep 1000\n' > "$B/systemd-inhibit"
 printf '#!/usr/bin/env bash\necho "diary $*" >> "$T/calls"\n' > "$B/golem-diary"
@@ -359,6 +365,17 @@ run_orch
 has "a clock in 2006, no NTP: set forward from a plain HTTP Date" "$calls" "date -s @"
 has "…the screen said so" "$trace" "clock clock"
 is "…and never earlier than the medium's own time" "$(( $(PATH="$B:$PATH" date +%s) >= GOLEM_SETUP_NOT_BEFORE ))" 1
+is "…then done" "$(pending) $asked" "gone reboot "
+export GOLEM_SETUP_NOT_BEFORE=0
+
+case_setup clock-ntp
+d=$($real_date +%s); echo $(( -20 * 365 * 86400 )) > "$T/clock-offset"; export GOLEM_SETUP_NOT_BEFORE=$((d - 86400))
+echo tls > "$T/net"; : > "$T/ntp-step"
+later 1.5 'echo up > "$T/net"'
+echo ok > "$T/updates"
+run_orch
+has "a clock in 2006, NTP answering: NTP sets it, and the wait sees it (not timed with the clock that jumped)" "$(cat "$T/out")" "the clock: set by NTP"
+hasnt "…no HTTP Date after it" "$calls" "date -s @"
 is "…then done" "$(pending) $asked" "gone reboot "
 export GOLEM_SETUP_NOT_BEFORE=0
 

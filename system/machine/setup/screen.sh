@@ -47,7 +47,14 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ "${#DUMPS[@]}" -gt 0 ] || [ "$WORDS" = yes ] || [ "${TERM:-}" != linux ] || CONSOLE=yes
-now() { if [ -n "${GOLEM_SETUP_NOW:-}" ]; then NOW=$GOLEM_SETUP_NOW; else printf -v NOW '%(%s)T' -1; fi; }
+# NOW: seconds since the start (/proc/uptime), as run.sh counts them (its
+# prep_since): the wall clock may be put right while the screen runs.
+now() {
+  local up=""
+  if [ -n "${GOLEM_SETUP_NOW:-}" ]; then NOW=$GOLEM_SETUP_NOW; return; fi
+  { read -r up _ < /proc/uptime; } 2>/dev/null
+  if [ -n "$up" ]; then NOW=${up%.*}; else printf -v NOW '%(%s)T' -1; fi
+}
 
 say() { golem-say "$@"; }
 

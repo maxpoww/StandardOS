@@ -69,7 +69,14 @@ built_file=$VAR/first-boot.built
 log=$VAR/setup/nix.log
 
 say_log() { echo "golem-setup: $*" >&2; }
-now() { date +%s; }
+# Seconds that only go forward (/proc/uptime): every wait and every "for how
+# long" is measured with these. The wall clock is what this screen may put
+# right — from 2009 to today in one step — and a wait measured with it ended
+# the moment NTP set the clock (fix_clock never saw NTP's answer, and every
+# timer here, "taking longer than usual" too, ran out at once: checks.setup-vm,
+# clock-ntp). The wall clock (wall) is only asked whether it is wrong.
+now() { local up; { read -r up _ < /proc/uptime; } 2>/dev/null && [ -n "$up" ] && { echo "${up%.*}"; return; }; date +%s; }
+wall() { date +%s; }
 # A file the next start must find after a power cut (the tries, the bar
 # kept): written whole and flushed, the file and then its folder. Without it
 # a cut in a try's first seconds lost them — ext4 holds a new file's data up
@@ -317,7 +324,7 @@ handle_request() {
 # fails as "not yet valid". NTP first (it needs no TLS); else the Date of a
 # plain HTTP answer — only ever FORWARD, and never earlier than the medium's
 # own commit time (nix's signatures, not TLS, decide what is installed).
-clock_wrong() { [ "$(now)" -lt "$NOT_BEFORE" ]; }
+clock_wrong() { [ "$(wall)" -lt "$NOT_BEFORE" ]; }
 fix_clock() {
   local t0 d="" when
   set_state clock clock; S[step]=1; publish
@@ -335,7 +342,7 @@ fix_clock() {
   [ -n "$d" ] && when=$(date -d "$d" +%s 2>/dev/null)
   [[ "$when" =~ ^[0-9]+$ ]] || when=0
   [ "$when" -ge "$NOT_BEFORE" ] || when=$NOT_BEFORE
-  if [ "$when" -gt "$(now)" ]; then
+  if [ "$when" -gt "$(wall)" ]; then
     from="the time the medium was made"
     [ -n "$d" ] && from="an HTTP Date"
     date -s "@$when" >/dev/null 2>&1 && say_log "the clock: set forward to $(date -d "@$when" -u '+%F %T') UTC, from $from"
