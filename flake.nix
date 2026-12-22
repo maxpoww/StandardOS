@@ -342,10 +342,9 @@
         then [ "en_US.UTF-8" ]
         else (import ./system/golem-locales.nix).baked;   # memory-safe core; `.all` is the archive
       mkBakedEntry = { name, firmware, isFloor, facts, locale }:
-        let leaves = (import ./system/Modular/choose.nix { inherit facts; }).leaves; in {
-          inherit name firmware isFloor leaves locale;
-          key = bakedLib.concatStringsSep ":" (leaves ++ [ locale ]);
-          toplevel = (mkMinimal facts ([
+        let
+          leaves = (import ./system/Modular/choose.nix { inherit facts; }).leaves;
+          baked = mkMinimal facts ([
             (bakedFakeDisk firmware)
             { standard.locale.defaultLocale = locale; }
           ]
@@ -380,7 +379,27 @@
               home-manager.users.${config.standard.owner} = import ./system/home/home.nix;
               home-manager.extraSpecialArgs = { inherit waverunner waveview; };
             })
-          ])).config.system.build.toplevel;
+          ]
+          ++ [
+            # "FINISHING THE INSTALLATION" (system/machine/setup-screen.nix;
+            # proyectos/pantalla-terminando-de-instalar.md): the first start
+            # after an install builds this machine's own system on tty1,
+            # before any desktop, and restarts into it. Only the medium's
+            # systems carry it — a machine's own never do. A clock earlier
+            # than this Standard's own commit is a wrong clock.
+            {
+              standard.setup.screen.enable = true;
+              standard.setup.notBefore = self.lastModified;
+            }
+          ]);
+        in {
+          inherit name firmware isFloor leaves locale;
+          key = bakedLib.concatStringsSep ":" (leaves ++ [ locale ]);
+          toplevel = baked.config.system.build.toplevel;
+          # (For checks.bake-setup-screen: every baked system shows the screen.)
+          setupScreen = baked.config.standard.setup.screen.enable
+            && baked.config.systemd.services ? golem-setup
+            && !baked.config.systemd.timers.golem-first-boot.enable;
         };
       # COVERAGE: every class in BOTH firmwares (firmware picks grub-bios vs
       # grub-efi → a different leaf-list), plus the floor in both. So any
@@ -737,6 +756,15 @@
         # power-off, the battery, a clock in 2009 (NTP and not), GitHub down,
         # the ladder to the desktop, the screen killed, the gates and the
         # inhibitor, a slow disk, the memory stick still in.
+        # Every system the medium bakes shows the screen at its first start
+        # (and has no first-boot timer): the systems installs copy.
+        bake-setup-screen =
+          let without = builtins.filter (e: !e.setupScreen) bakedUnique; in
+          if without != [ ] then
+            throw "bake-setup-screen: baked without the first start's screen: ${bakedLib.concatMapStringsSep ", " (e: e.key) without}"
+          else pkgs.writeText "golem-bake-setup-screen"
+            (bakedLib.concatMapStringsSep "\n" (e: "ok ${e.key}") bakedUnique);
+
         setup-vm = import ./system/machine/test/setup-vm.nix {
           pkgs = nixpkgs.legacyPackages.${system};
           inherit machine;
