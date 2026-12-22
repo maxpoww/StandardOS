@@ -241,6 +241,7 @@
   # Found by golem-deep on the MacBook, 2026-10-01. Unattended rebuilds run
   # as root services (waverunner-apply, golem-autoupdate, seam-update); the
   # owner's own rebuild asks for the password, which is the consent
-  # its golem-bless relies on. (The dev box keeps its own NOPASSWD dev loop
-  # in system/configuration.nix.)
+  # its golem-bless relies on. (The dev box had its own NOPASSWD dev loop in
+  # system/configuration.nix; gone 2026-12-22 — Max: his machine is the same
+  # experience as any Standard.)
 }

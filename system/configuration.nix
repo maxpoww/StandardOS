@@ -574,15 +574,11 @@
       ACTION=="add|change",SUBSYSTEM=="input",KERNEL=="event*",ENV{ID_INPUT_TOUCHSCREEN}=="1",ENV{LIBINPUT_IGNORE_DEVICE}="1"
     '';
 
-    # Standard dev loop: max (and Claude working as max) rebuilds without a
-    # password. Build always runs before switch; generations are the net.
-    security.sudo.extraRules = [{
-      users = [ config.standard.owner ];
-      commands = [{
-        command = "/run/current-system/sw/bin/nixos-rebuild";
-        options = [ "NOPASSWD" ];
-      }];
-    }];
+    # (No password-free rebuild here any more — Max, 2026-12-22, the night
+    # audit's NX-13: "quiero que mi maquina sea la misma experiencia que otra
+    # Standard". Any program of the owner's could run `sudo nixos-rebuild
+    # switch --flake <its own flake>` and be root. A rebuild asks for the
+    # password, as on every install.)
 
     system.stateVersion = "26.05";
   };
