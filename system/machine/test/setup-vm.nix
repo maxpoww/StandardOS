@@ -555,9 +555,11 @@ pkgs.testers.runNixOSTest {
         downloading()
         machine.succeed("echo 6 > /sys/module/test_power/parameters/battery_capacity")
         screen("Batería baja \\(6 %\\)", timeout=120)
-        machine.wait_until_fails("systemctl is-active golem-setup-build.service", timeout=120)
+        # (The build is a oneshot: "activating" while it runs, never "active".)
+        build_state = "systemctl show -p ActiveState --value golem-setup-build.service | grep -qx"
+        machine.wait_until_succeeds(f"{build_state} 'inactive\\|failed'", timeout=120)
         machine.succeed("echo on > /sys/module/test_power/parameters/ac_online; echo charging > /sys/module/test_power/parameters/battery_status")
-        machine.wait_until_succeeds("systemctl is-active golem-setup-build.service", timeout=120)
+        machine.wait_until_succeeds(f"{build_state} activating", timeout=120)
         machine.succeed("echo off > /sys/module/test_power/parameters/ac_online; echo discharging > /sys/module/test_power/parameters/battery_status; echo 4 > /sys/module/test_power/parameters/battery_capacity")
         screen("Se apaga para cuidar la batería", timeout=120)
         machine.wait_for_shutdown(timeout=timedelta(seconds=300))
