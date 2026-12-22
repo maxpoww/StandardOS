@@ -394,6 +394,9 @@ pkgs.testers.runNixOSTest {
         # A radio switched off in software: the screen turns it back on.
         machine.succeed("rfkill block wifi")
         machine.wait_until_fails("rfkill list wifi | grep -q 'Soft blocked: yes'", timeout=60)
+        # (A scan while it was off empties the list, and the screen says "no
+        # Wi-Fi" until the next one: keys typed then are not the list's.)
+        screen("Sin Ruta", timeout=120)
         # An access point that leads nowhere: named for what it is.
         machine.send_chars("sin\n")
         screen("pero sin internet", timeout=120)
