@@ -340,9 +340,11 @@ pkgs.testers.runNixOSTest {
 
     def again(mode="ok", cut=()):
         """From a running machine: back to "just installed", then off. (A new
-        install has no date saved by timesyncd either.)"""
+        install has no date saved by timesyncd either — stopped first: it
+        saves the date again as it stops.)"""
         new_paths(mode)
         machine.succeed(
+            "systemctl stop systemd-timesyncd.service; "
             "rm -rf /var/lib/golem/first-boot.built /var/lib/golem/setup.* /var/lib/golem/setup "
             "/var/lib/golem-test/block-* /var/lib/golem-test/calls /var/lib/golem-test/profile "
             "/var/lib/systemd/timesync/clock /var/lib/private/systemd/timesync/clock; "
