@@ -6,8 +6,8 @@
 #             medium's bake has it, and a test unit that leaves the
 #             installer's pending file once. Its language is es_MX (the
 #             seeded settings.json): the screen is read in Spanish.
-#   upstream  the internet: a binary cache (nix-serve behind nginx, slowed by
-#             limit_rate so a download lasts long enough to cut) holding
+#   upstream  the internet: a binary cache (a directory nginx serves, slowed
+#             by limit_rate so a download lasts long enough to cut) holding
 #             paths of random content BUILT AT TEST TIME (so the machine
 #             must really download them), HTTPS hosts with a test CA standing
 #             for cache.nixos.org and GitHub, and an NTP server (chrony).
@@ -54,26 +54,41 @@ let
     mkdir -p $out
     nix-store --generate-binary-cache-key golem-setup-test-1 $out/secret $out/public
   '';
-  # Four paths of random content (6 MiB each), a new seed each time.
+  # bash and coreutils as the expressions below see them, evaluated inside a
+  # VM from a plain file: builtins.storePath gives the string its store
+  # context, so the sandboxed build has them (a bare "/nix/store/…" string
+  # has none, and the builder was "No such file or directory").
+  tools = ''
+    bash = builtins.storePath "${pkgs.bash}";
+    coreutils = builtins.storePath "${pkgs.coreutils}";
+  '';
+  # Four paths of random content, a new seed each time; of 1, 3, 6 and 9 MiB,
+  # so that downloaded side by side (one connection each, limit_rate each)
+  # they finish one after another: a cut after the first one is a cut in the
+  # middle of the others.
   randomPaths = pkgs.writeText "golem-setup-random-paths.nix" ''
-    seed: map (i: derivation {
-      name = "golem-setup-random-''${toString i}";
+    seed: let ${tools} in map (mib: derivation {
+      name = "golem-setup-random-''${toString mib}";
       system = "${pkgs.stdenv.hostPlatform.system}";
-      builder = "${pkgs.bash}/bin/bash";
-      args = [ "-c" "${pkgs.coreutils}/bin/head -c 6291456 /dev/urandom > $out" ];
+      builder = "''${bash}/bin/bash";
+      args = [ "-c" "''${coreutils}/bin/head -c ''${toString (mib * 1048576)} /dev/urandom > $out" ];
       inherit seed;
-    }) [ 1 2 3 4 ]
+    }) [ 1 3 6 9 ]
   '';
   # One local derivation: the build the screen shows as "building".
   localBuild = pkgs.writeText "golem-setup-local-build.nix" ''
-    { seed }: derivation {
+    { seed }: let ${tools} in derivation {
       name = "golem-setup-local-system";
       system = "${pkgs.stdenv.hostPlatform.system}";
-      builder = "${pkgs.bash}/bin/bash";
-      args = [ "-c" "${pkgs.coreutils}/bin/mkdir -p $out/sw/bin && echo $seed > $out/seed" ];
+      builder = "''${bash}/bin/bash";
+      args = [ "-c" "''${coreutils}/bin/mkdir -p $out/sw/bin && echo $seed > $out/seed" ];
       inherit seed;
     }
   '';
+  # The upstream's binary cache: a plain directory (nix copy --to file://…)
+  # that nginx serves, slowed. (nix-serve no longer starts on this nixpkgs:
+  # "Can't locate Nix/Config.pm".)
+  cache = "/var/lib/golem-test/cache";
 
   # THE STAND-IN FOR `update`: what the upstream's /mode.txt says (set by the
   # test before the machine starts: the build begins at once).
@@ -148,18 +163,19 @@ pkgs.testers.runNixOSTest {
 
   nodes.upstream = { ... }: {
     nix.enable = true;
-    services.nix-serve = { enable = true; port = 5000; secretKeyFile = "${keys}/secret"; };
+    nix.settings.experimental-features = [ "nix-command" ];
     services.nginx = {
       enable = true;
       virtualHosts."upstream" = {
         default = true;
+        root = cache;
         locations."= /paths.txt".alias = "/var/lib/golem-test/paths.txt";
         locations."= /mode.txt".alias = "/var/lib/golem-test/mode.txt";
-        locations."/" = { proxyPass = "http://127.0.0.1:5000"; extraConfig = "limit_rate ${rate};"; };
+        locations."/".extraConfig = "limit_rate ${rate};";
       };
       virtualHosts."cache.test" = {
         onlySSL = true; sslCertificate = "${certs}/cert.pem"; sslCertificateKey = "${certs}/key.pem";
-        locations."/".proxyPass = "http://127.0.0.1:5000";
+        root = cache;
       };
       virtualHosts."github.test" = {
         onlySSL = true; sslCertificate = "${certs}/cert.pem"; sslCertificateKey = "${certs}/key.pem";
@@ -171,7 +187,7 @@ pkgs.testers.runNixOSTest {
     networking.firewall.allowedTCPPorts = [ 80 443 8443 ];
     networking.firewall.allowedUDPPorts = [ 123 ];
     system.extraDependencies = [ pkgs.bash pkgs.coreutils ];
-    systemd.tmpfiles.rules = [ "d /var/lib/golem-test 0755 root root -" ];
+    systemd.tmpfiles.rules = [ "d /var/lib/golem-test 0755 root root -" "d ${cache} 0755 root root -" ];
   };
 
   nodes.machine = { config, nodes, ... }: {
@@ -251,14 +267,18 @@ pkgs.testers.runNixOSTest {
     from datetime import timedelta
 
     upstream.start()
-    upstream.wait_for_unit("nix-serve.service")
     upstream.wait_for_unit("nginx.service")
     upstream.wait_for_open_port(80)
 
     def new_paths(mode="ok"):
-        # New random content: the machine must really download it. And what
-        # the stand-in for `update` does this time.
+        # New random content: the machine must really download it — signed
+        # and published in the upstream's cache. And what the stand-in for
+        # `update` does this time.
         upstream.succeed(f"nix-build --no-out-link -E 'import ${randomPaths} \"{time.time_ns()}\"' > /var/lib/golem-test/paths.txt")
+        upstream.succeed(
+            "nix store sign --key-file ${keys}/secret $(cat /var/lib/golem-test/paths.txt) && "
+            "nix copy --no-check-sigs --to 'file://${cache}?compression=none' $(cat /var/lib/golem-test/paths.txt)"
+        )
         upstream.succeed(f"echo {mode} > /var/lib/golem-test/mode.txt")
 
     def tty():
