@@ -742,6 +742,16 @@
           inherit machine;
         };
 
+        # …on 2 GB (the floor of what Standard installs on): a build that
+        # runs out of memory is killed by the kernel, the screen is not
+        # (OOMScoreAdjust), and the try after it — one build at a time —
+        # finishes.
+        setup-vm-2gb = import ./system/machine/test/setup-vm.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+          inherit machine;
+          variant = "2gb";
+        };
+
         # The dock's Modules → machine/modules.list: the owner's file, good
         # lines and hostile ones, through the helper's own checker.
         machine-modules-lines = import ./system/machine/test/modules-lines.nix {
