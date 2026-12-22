@@ -406,5 +406,32 @@ has "S17: root: everything at once, the running system too" "$out" "Running now:
 hasnt "S17: root: no word of a password" "$out" "root's to read"
 rm -rf /run/stub-nopasswd /run/current-system /work/stub
 
+# ── S18: --as-installed — the files as the installer laid them, nothing fetched ──
+# (The first start's second rung, machine/setup: GitHub cannot be reached, or
+# the newest version has no published pieces, or does not build here.) A
+# fresh install: Standard's files with no history, an upstream that answers
+# nothing.
+rm -rf /etc/nixos/standard /var/lib/golem/golem.git /var/lib/golem/local-edits
+out=$(golem-machine-checkout --tree "$plain9" --rev "$c6" --url "$W/nowhere" 2>&1)
+echo "an edit made here" > "$G/edited-here.txt"
+t0=$(tree); rev0=$(cat $G/.golem-rev); : > /var/lib/golem-test/calls; rm -rf /var/lib/golem-test/try; echo 0 > /run/stub-rc
+out=$(update --converge 2>&1); rc=$?
+is "S18: (a plain --converge needs the upstream: 75, nothing built)" "$rc $(grep -c 'boot --flake' /var/lib/golem-test/calls)" "75 0"
+out=$(update --as-installed 2>&1); rc=$?
+is "S18: --as-installed builds with no upstream to reach" "$rc $(grep -c 'boot --flake' /var/lib/golem-test/calls)" "0 1"
+has "S18: it says what it builds from" "$out" "as they were installed (nothing fetched)"
+is "S18: the copy it built is the folder's files, as they are" "$(cat /var/lib/golem-test/try/standard/b.txt) $(cat /var/lib/golem-test/try/standard/lab.txt) $(cat /var/lib/golem-test/try/standard/edited-here.txt)" "b lab lab only an edit made here"
+is "S18: …and the system will say the version that was installed" "$(cat /var/lib/golem-test/try/standard/.golem-rev)" "$c6"
+is "S18: the folder and its .golem-rev did not move" "$(tree) $(cat $G/.golem-rev)" "$t0 $rev0"
+is "S18: git was told nothing (no history arrived, no HEAD made)" "$(git --git-dir=/var/lib/golem/golem.git rev-parse -q --verify HEAD || echo none)" none
+has "S18: no published-cache rule was asked for (the version as installed builds as it can)" "$(cat /var/lib/golem-test/calls)" "NEED_CACHE= LOCK=1"
+has "S18: it says where the newest comes from" "$out" "the nightly update brings the newest"
+echo 1 > /run/stub-rc; t0=$(tree)
+out=$(update --as-installed 2>&1); rc=$?
+is "S18: a build that fails: the update fails, the folder as it was" "$rc $(tree)" "1 $t0"
+has "S18: …and says so" "$out" "do not build here"
+is "S18: no try left behind" "$(ls -d /var/lib/golem/update.* 2>/dev/null | wc -l)" 0
+echo 0 > /run/stub-rc
+
 echo "== $pass passed, $fail failed"
 [ "$fail" = 0 ]

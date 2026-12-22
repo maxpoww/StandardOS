@@ -277,6 +277,10 @@ let
   #   update --nightly  the nightly run: this machine's wave, the held
   #                           versions, and never a build without the
   #                           version's published pieces (update.nix)
+  #   update --as-installed   this machine's own system from Standard's
+  #                           files as the installer laid them down —
+  #                           nothing fetched, nothing merged (the first
+  #                           start's second rung: machine/setup)
   #   update hold       updates that run by themselves wait two weeks
   #   update hold off   …or stop waiting (base/update-wait.nix)
   update = pkgs.writeShellApplication {
@@ -318,12 +322,13 @@ let
         exit 0
       fi
       if [ "$(id -u)" != 0 ]; then exec sudo "$0" "$@"; fi
-      action=boot; nightly=0; converge=0
+      action=boot; nightly=0; converge=0; installed=0
       for a in "$@"; do
         case "$a" in
           --now) action=switch ;;
           --nightly) nightly=1 ;;
           --converge) converge=1 ;;
+          --as-installed) converge=1; installed=1 ;;
           *) echo "update: unknown argument: $a" >&2; exit 2 ;;
         esac
       done
@@ -354,19 +359,29 @@ let
       # this run holds the lock.
       find "$state" -maxdepth 1 \( -name 'update.*' -o -name 'merge.*' \) -exec rm -rf {} + 2>/dev/null || true
 
-      # 75 = THE NETWORK, not the version (the nightly run comes back in an hour).
-      if ! g fetch --quiet --no-tags origin "+refs/heads/$branch:refs/remotes/origin/$branch"; then
-        echo "update: $(g remote get-url origin 2>/dev/null || echo upstream) could not be reached" >&2
-        exit 75
+      # AS INSTALLED (--as-installed: the first start, when the newest
+      # version cannot be had — no GitHub, or no published pieces — or does
+      # not build here, machine/setup): Standard's files as the installer
+      # laid them down, this machine's own system built from them. Nothing
+      # is fetched and nothing merged, git is told nothing, and the folder
+      # does not move: the files' version is what was installed, and the
+      # nightly update brings the newest as it always does.
+      new=""; said=""; base=""
+      if [ "$installed" = 0 ]; then
+        # 75 = THE NETWORK, not the version (the nightly run comes back in an hour).
+        if ! g fetch --quiet --no-tags origin "+refs/heads/$branch:refs/remotes/origin/$branch"; then
+          echo "update: $(g remote get-url origin 2>/dev/null || echo upstream) could not be reached" >&2
+          exit 75
+        fi
+        new=$(g rev-parse "refs/remotes/origin/$branch")
+        # The files' own commit: in what was just fetched; else asked for by
+        # name (a medium cut from a commit that is not on the branch).
+        said=$(said_rev)
+        if [ -n "$said" ] && ! g cat-file -e "$said^{commit}" 2>/dev/null; then
+          g fetch --quiet --no-tags origin "$said" 2>/dev/null || true
+        fi
+        base=$(base_rev)
       fi
-      new=$(g rev-parse "refs/remotes/origin/$branch")
-      # The files' own commit: in what was just fetched; else asked for by
-      # name (a medium cut from a commit that is not on the branch).
-      said=$(said_rev)
-      if [ -n "$said" ] && ! g cat-file -e "$said^{commit}" 2>/dev/null; then
-        g fetch --quiet --no-tags origin "$said" 2>/dev/null || true
-      fi
-      base=$(base_rev)
       # Files laid down with no history (the installer's): git takes them for
       # what they are now that it has their commit. No file is touched.
       if [ -n "$base" ] && ! g rev-parse -q --verify HEAD >/dev/null 2>&1; then
@@ -394,7 +409,10 @@ let
       # update does take it and sets aside what differs: the way back onto
       # the published line.)
       asis=0
-      if [ "$converge" = 1 ] && [ -z "$base" ]; then
+      if [ "$installed" = 1 ]; then
+        asis=1
+        echo "update: building this machine's own system from the files in $co as they were installed (nothing fetched)"
+      elif [ "$converge" = 1 ] && [ -z "$base" ]; then
         asis=1
         echo "update: the version of the files in $co is not known to $branch — building this machine's own system from them as they are"
       fi
@@ -596,6 +614,10 @@ let
         # Nothing of the folder changed, and git is told nothing: the files
         # are still of a version it does not have.
         said=$(said_rev)
+        if [ "$installed" = 1 ]; then
+          echo "update: this machine is on its own system$([ "$action" = boot ] && echo ' from its next start') (Standard ''${said:-of a version}''${said:+,} as it was installed: the nightly update brings the newest)"
+          exit 0
+        fi
         echo "update: this machine is on its own system$([ "$action" = boot ] && echo ' from its next start') (Standard ''${said:-of a version}''${said:+, a version} $branch does not know: an update takes the branch's when it is asked)"
         exit 0
       fi
