@@ -139,7 +139,7 @@ let
   # own, so what the machine sends goes over the (simulated) air.
   accessPoints = pkgs.writeShellScript "golem-test-access-points" ''
     set -eux
-    export PATH=${lib.makeBinPath [ pkgs.iproute2 pkgs.iw pkgs.hostapd pkgs.dnsmasq pkgs.iptables pkgs.procps pkgs.coreutils ]}
+    export PATH=${lib.makeBinPath [ pkgs.iproute2 pkgs.iw pkgs.hostapd pkgs.dnsmasq pkgs.iptables pkgs.procps pkgs.coreutils pkgs.gawk ]}
     ip=$(ip -4 -o addr show dev eth1 | awk '{ print $4 }')
     ip netns add ap; ip netns add noroute
     iw phy phy0 set netns name ap
