@@ -152,7 +152,8 @@ case_setup() {
   T=$ROOT/$1; export T SETUP=$setup
   mkdir -p "$T"/{run,var/setup,power/AC,power/BAT0,nm,store,sys-old,sys-new/sw/bin}
   : > "$T/var/first-boot.pending"; : > "$T/calls"; : > "$T/updates"
-  printf '#!/usr/bin/env bash\necho 1111111111111111111111111111111111111111\n' > "$T/sys-new/sw/bin/nixos-version"; chmod +x "$T/sys-new/sw/bin/nixos-version"
+  # The shebang names this shell itself: the build sandbox has no /usr/bin/env.
+  printf '#!%s\necho 1111111111111111111111111111111111111111\n' "$(command -v bash)" > "$T/sys-new/sw/bin/nixos-version"; chmod +x "$T/sys-new/sw/bin/nixos-version"
   ln -sfn "$T/sys-old" "$T/profile"; ln -sfn "$T/sys-old" "$T/booted"
   echo up > "$T/net"; echo up > "$T/github"
   printf 'ethernet:connected:Wired connection 1\n' > "$T/nm-devices"
