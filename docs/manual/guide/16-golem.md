@@ -10,7 +10,7 @@ Golem is the one who works behind StandardOS. It keeps your computer up to date,
 | Goes back when the desktop fails | When the desktop crashes twice in a row right after starting | A restart on the version before, and a notice saying so |
 | Skips a version that broke your desktop | Until a newer one is out | *"Golem went back to the previous version"*; that version is not taken again |
 | Keeps your own changes through an update | At each update | *"Golem kept your edits aside"* when both changed the same lines |
-| Builds your computer's own system after the install | Once, at the first start | Nothing, if you let it finish; then a restart |
+| Builds your computer's own system after the install | Once, at the first start, before the desktop opens | The *Finishing the installation* screen, then a restart by itself (see [Finishing the installation](#guide-first-start--finishing-the-installation)) |
 | Keeps the browser up to date | Every four hours | A notice asking you to restart the browser |
 | Waits while you play or watch | While a game or a film fills the screen | Nothing: updates wait for you to finish (see [Updates](#guide-updates)) |
 | Keeps the disk tidy | Every day | A notice when the disk is nearly full |

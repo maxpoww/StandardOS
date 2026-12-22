@@ -26,6 +26,10 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 | `/var/lib/golem/held-revisions` | Versions Golem went back from and will not take again |
 | `/var/lib/golem/update-behind-since` | When this machine first saw a newer version (the wave's clock) |
 | `/var/lib/golem/first-boot.pending` | Left by the installer until the first-boot build has run |
+| `/var/lib/golem/first-boot.built` | That build finished: the system it made, and the one running then (`golem-setup-finished` reads it at the next start) |
+| `/var/lib/golem/setup.handed-over`, `setup.deferred` | The first start's screen gave the machine to the desktop (for good / until there is internet) |
+| `/var/lib/golem/setup/nix.log`, `setup.tries`, `setup.progress` | The first start's build: nix's log of the last try, how many tries, how far the bar got |
+| `/run/golem-setup/` | The first start's screen while it runs: `state` (what it shows), `request` (what the person chose), `active` (holds the background jobs) |
 | `/var/lib/golem/owner` | The last owner name activated (for renames) |
 | `/var/lib/golem/secrets/` | The owner's password hash and the boot menu's password (root only) |
 | `/var/lib/golem-notices/` | `update-ok`, `update-failed`, `rolled-back`, `battery-off` (a computer that cannot hibernate, turned off asleep on an empty battery): what the owner's notices read; `update-hold-until` (while updates are held) and `update-hold-until.window` (when the last hold's two weeks end) |
@@ -68,7 +72,7 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 |---|---|
 | Last night's update | `journalctl -u golem-autoupdate --since yesterday` |
 | An "Update now" | `journalctl -u golem-update-now -u golem-autoupdate` (Update now starts `golem-update-now.service`, which marks `/run/golem-update-now` and starts `golem-autoupdate`) |
-| The first-boot build | `journalctl -u golem-first-boot` |
+| The first-boot build | `journalctl -u golem-setup -u golem-setup-build` (the screen), `journalctl -u golem-first-boot` (in the background) |
 | A dock install | `journalctl -u waverunner-apply` |
 | A rollback | `journalctl -u golem-rollback -u golem-go-back` |
 | The dock itself | `journalctl --user -u waverunner` |
@@ -82,7 +86,9 @@ Where StandardOS keeps things, and where to look when you want to know what happ
 |---|---|
 | `golem-autoupdate.service` / `.timer` | The nightly update (`update --nightly`) |
 | `golem-update-now.service` | One update that skips the wave |
-| `golem-first-boot.service` / `.timer` | The first build after an installation |
+| `golem-setup.service`, `golem-setup-build.service` | The first start's screen and its build (the medium's systems only) |
+| `golem-setup-finished.service` | At the start after it: the diary's line, or the trial gone back |
+| `golem-first-boot.service` / `.timer` | The first build in the background: after the screen hands over (no timer then), or where there is no screen |
 | `waverunner-apply.path` / `.service` | Dock installs → `machine/apps.list` → rebuild |
 | `golem-postinstall-apply.path` / `.service` | Post-install answers → `machine/answers.list` → rebuild |
 | `golem-rollback.service` | The crash-loop rollback |

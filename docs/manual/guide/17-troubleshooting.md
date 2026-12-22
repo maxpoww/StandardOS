@@ -107,9 +107,19 @@ Nothing was half-installed.
 
 Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
 
+**The first start stays on "Finishing the installation".**
+
+It is still working: the bar moves when there is something to measure, and the line under it says what it is waiting for.
+
+1. Read that line. *No internet*: connect a network cable, or choose your Wi-Fi in the list. *On battery* or *Battery low*: plug the charger in.
+2. *It is taking longer than usual*: let it go on; a slow connection or a slow disk can take an hour.
+3. No internet you can reach: after two minutes, press <kbd>Esc</kbd> to use the computer now. It finishes by itself the next time it is online.
+
+Still not working? See [Before you ask for help](#guide-troubleshooting--before-you-ask-for-help).
+
 **"Your apps arrive at the next restart".**
 
-The computer is still finishing its first setup.
+A new version of StandardOS is waiting for the next restart (an update, or a first setup that finished in the background), and the apps come with it.
 
 1. When **Controls → Updates** says *Restart to finish updating*, restart. The apps are there.
 
@@ -123,7 +133,7 @@ Still not working? See [Before you ask for help](#guide-troubleshooting--before-
 
 **An app does not open.**
 
-1. If you asked for the app before the computer's first restart, it arrives with that restart (see *"Your apps arrive at the next restart"* above).
+1. If you asked for the app while a new version was waiting for a restart, it arrives with that restart (see *"Your apps arrive at the next restart"* above).
 2. It may have started without a window and still be running, which keeps it from opening again. **Controls → Processor** cannot close it: there an app without a window counts as the system's own (listed only with **Show system tasks** on, as *Part of the system*), with no **Force quit**. If you are at ease typing commands, open a terminal (<kbd>Super</kbd>+<kbd>E</kbd>), type `pkill` and the app's name, for example `pkill gimp`, and open the app again.
 3. Otherwise, restart the computer.
 

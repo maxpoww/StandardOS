@@ -40,10 +40,11 @@ When this document and the code disagree, the code wins. Fix this document.
    a ready-made Standard system that matches the machine's hardware class.
    Nothing is compiled and no network is needed. It writes the machine's own
    files, checks the result and asks you to pull the USB.
-4. First boot: the desktop opens at once. Behind it, Standard goes online,
-   becomes a checkout of GitHub's `stable` branch and rebuilds itself for the
-   measured hardware and your answers. That version starts at the next
-   restart, and the account then takes the name you typed.
+4. First boot: before any desktop, a screen in the installer's look
+   ("Finishing the installation") goes online, builds the machine's own
+   system from `/etc/nixos` (`update --converge`: GitHub's `stable`, the
+   measured hardware, your answers) and restarts into it by itself. The first
+   login is already that system: the account carries the name you typed.
 5. After that, once a day, the machine follows `stable` through the update
    lane.
 
@@ -356,8 +357,8 @@ that file and gives the owner's things to that account:
   hash);
 - `machine.nix` carries the typed name.
 
-The account takes the typed name later, at the first restart after the
-first-boot step (section 4).
+The account takes the typed name when the machine's own system starts, at
+the restart the first-boot screen makes (section 4), before anyone logs in.
 
 ### The machine's own files: `hosts/target/`
 
@@ -419,53 +420,83 @@ disk cleanly, so the first boot does not have to recover the journal.
 
 ## 4. First boot
 
+Rewritten 2026-12-22 for the `/etc/nixos` layout and the "Finishing the
+installation" screen (`system/machine/setup-screen.nix`, `system/machine/setup/`;
+design: `finalizar/proyectos/pantalla-terminando-de-instalar.md`). The old
+layout's step (the seed checkout in a home, `golem-seed-adopt`, the seal,
+`first-boot.done`) is `system/Modular/base/first-boot.nix`; installs no longer
+use it.
+
 | When | What happens |
 |---|---|
 | Power on | GRUB for 1 s. An encrypted disk asks for its password on the boot bar and waits as long as needed. |
-| Boot | The boot bar, then the desktop starts by itself as the baked account (greetd's first session of the boot needs no password). The password unlocks the lock screen and `sudo`. |
-| First session | A generic system: host name `Standard`, system time zone UTC, the broad initrd, an English system locale. The desktop already uses the chosen language, time zone and keyboard (`settings.json`), and the home folders are named in that language. |
-| 30 s after boot | The `golem-first-boot` timer starts the first-boot step, at the lowest priority. The desktop never waits for it. |
+| Boot | The boot bar. Every baked system carries the screen; with `/var/lib/golem/first-boot.pending` (the installer leaves it) and no `setup.handed-over`, `golem-setup.service` starts before greetd: the desktop waits for it. |
+| The screen | tty1, the installer's look (white on black, the 42-cell bar), in the language the person chose (`settings.json`, through `golem-say`). Plymouth quits after the consoles are made black. |
+| After it | `systemctl reboot`, by itself. GRUB starts the new system on trial. |
 
-The first-boot step (`system/Modular/base/first-boot.nix`) runs once:
+What the screen does (`setup/run.sh`, root; the screen itself is its child
+`setup/screen.sh`, the build a unit of its own, `golem-setup-build.service`
+running `setup/worker.sh`):
 
-1. It waits until the desktop has run for a minute. On a weak machine (under
-   6 GB of RAM, or a GPU on light effects) it waits 15 minutes and then a
-   calm minute. With nobody logged in, it goes ahead 5 minutes after boot.
-2. It waits for the internet (`cache.nixos.org`), up to 15 minutes. Offline,
-   it gives up and runs again at the next boot.
-3. `golem-seed-adopt` turns the copied source into a git checkout of
-   `https://github.com/maxpoww/StandardOS`, branch `stable`. It stays at the
-   revision the machine was installed from when GitHub has that commit;
-   otherwise it takes the head of `stable`. It carries the machine's own files
-   over, stages them, and hands the checkout to the owner. If GitHub cannot
-   be reached, the source stays a plain copy and the nightly update tries
-   again.
-4. The seal. On first use it records what is there (trust on first use):
-   `/var/lib/golem/seed.manifest` and a root-only copy,
-   `/var/lib/golem/blessed`.
-5. Root builds its own copy of the sealed files: `golem-rebuild boot` of
-   `standard-desktop`. It downloads from `cache.nixos.org`, and from the
-   version's Standard cache when the update lane published one.
-6. On success it writes `/var/lib/golem/first-boot.done`. A failure leaves no
-   stamp, so the step runs again at the next boot.
+1. **Connection.** It probes `cache.nixos.org` (as the cache it is) and
+   GitHub. With no way online it says why and what to do: a cable, the Wi-Fi
+   list (the person's choice written by root as a 0600 NetworkManager keyfile
+   named after the network, kept for the machine's own system), a USB phone; a
+   radio switched off in software is turned on; a portal, a network with no
+   internet, a WPA-Enterprise network are each named. After two minutes it
+   offers <kbd>Esc</kbd>: the desktop now, the build the next time there is
+   internet (`setup.deferred`).
+2. **Clock.** Behind the medium's commit time (`standard.setup.notBefore`):
+   NTP, else a plain-HTTP `Date`, forward only.
+3. **The build, on a ladder.** r1 `update --converge` with
+   `GOLEM_REBUILD_NEED_CACHE=published` (the newest version, only from its
+   published pieces; none published is exit 76); r2 `update --as-installed`
+   (the files as laid down, nothing fetched); r3 the desktop of today with
+   `golem-first-boot.service` in the background (`setup.handed-over`). A
+   network failure is waited for without limit; GitHub down ten minutes, two
+   build failures, or a second out-of-memory kill climb; a full disk is
+   collected once. The download's bytes and the builds come from nix's own
+   log (`GOLEM_REBUILD_LOG`, `--log-format internal-json`, `setup/progress.jq`).
+4. **Power.** On the charger a closed lid keeps building; on the battery the
+   lid sleeps as usual. At 7 % the build stops until the charger comes; at
+   5 % the machine powers off cleanly. A power cut or a power-off resumes at
+   the next start ("Continuing where it left off").
+5. **Done.** The worker removes the pending file and writes
+   `/var/lib/golem/first-boot.built`; the screen waits for the USB stick to be
+   taken out, says an encrypted disk asks again, and restarts.
 
-The new generation is not switched in live. It starts at the next restart and
-brings:
+While the screen runs, the nightly update, Seam's lane, `nix-gc` and the
+store check are held (`/run/golem-setup/active`), and the quiet-login gate
+waits.
+
+At the next start `golem-setup-finished` (on every system of the layout)
+writes *Finished setting up this computer* in the diary. If that start is
+the installer's system again (the trial went back from the new one), it
+writes `setup.handed-over` instead: the desktop of that system starts, and the
+nightly update tries the held version again after its week.
+
+The new system brings:
 
 | Change | From |
 |---|---|
-| An initrd trimmed to the real disk controller; the real filesystems by UUID | `hardware-configuration.nix` |
-| The chosen hardware leaves: drivers, microcode, memory tier, laptop power, Bluetooth | `modules.nix` |
-| Host name, time zone, keyboard, system language | `machine.nix` |
-| The account takes the typed name | `machine.nix` and `system/Modular/base/users.nix` |
-| The lab door, on lab installs | `lab.nix` |
+| An initrd trimmed to the real disk controller; the real filesystems by UUID | `/etc/nixos/hardware-configuration.nix` |
+| The chosen hardware leaves: drivers, microcode, memory tier, laptop power, Bluetooth | `/etc/nixos/machine/facts.json`, through the chooser at evaluation |
+| Host name, time zone, keyboard, system language | `/etc/nixos/configuration.nix` |
+| The account takes the typed name | `configuration.nix` and `system/Modular/base/users.nix` |
+| The lab door, on lab installs | the lab's own module in `/etc/nixos/modules/` |
 
 The rename (`golemOwnerRename`) runs during activation at boot, before the
-users step, and only when no process of the old account is running. It keeps
-the uid and the password, moves `/home/<old>` to `/home/<new>`, fixes links
-that pointed into the old home, and records the name in
-`/var/lib/golem/owner`. Booting an older generation from the menu renames the
-account back. The boot's journal shows it under `golem-owner`.
+users step, and only when no process of the old account is running — on
+this path none ever ran. It keeps the uid and the password, moves
+`/home/<old>` to `/home/<new>`, fixes links that pointed into the old home,
+and records the name in `/var/lib/golem/owner`. Booting an older generation
+from the menu renames the account back. The boot's journal shows it under
+`golem-owner`.
+
+Logs: `journalctl -u golem-setup -u golem-setup-build` (the screen and its
+build), `journalctl -u golem-setup-finished`, `journalctl -u golem-first-boot`
+(after a hand-over). nix's own log of the last try:
+`/var/lib/golem/setup/nix.log`.
 
 ## 5. Updates afterwards
 
