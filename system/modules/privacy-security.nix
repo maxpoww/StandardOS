@@ -23,11 +23,27 @@ in
     })
   ];
 
+  # A LIST HANDS OUT NO ROOT (Max, 2026-12-22, the night audit's NX-9: "solo
+  # los setuid root"): Mullvad's daemon comes from the owner's app list, and
+  # its `mullvad-exclude` wrapper runs setuid root for anyone. It is the
+  # MACHINE's to give, as Sunshine's KMS capture is (gaming.nix).
+  options.standard.privacy.mullvadExclude = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = ''
+      Install Mullvad's setuid-root `mullvad-exclude` wrapper (a program
+      started outside the tunnel) when Mullvad is installed. Off by default
+      and settable only in the machine's own configuration: the app list is
+      the owner's to write and must not hand out root.
+    '';
+  };
+
   config = {
     # ── VPN ────────────────────────────────────────────────────────────────
     # A VPN's app talks to its daemon; without the daemon it connects to
-    # nothing.
+    # nothing. Its split tunnel's setuid wrapper is the machine's (above).
     services.mullvad-vpn.enable = lib.mkIf (any [ "mullvad-vpn" "mullvad" ]) true;
+    services.mullvad-vpn.enableExcludeWrapper = config.standard.privacy.mullvadExclude;
     services.tailscale.enable = lib.mkIf (has "tailscale") true;
     # Proton VPN drives NetworkManager's own WireGuard: no daemon. But a
     # tunnel that carries ALL traffic answers from another interface than the

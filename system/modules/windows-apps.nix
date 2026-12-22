@@ -29,9 +29,28 @@ in
     })
   ];
 
+  # A LIST HANDS OUT NO ROOT (Max, 2026-12-22, NX-9): libvirtd comes from the
+  # owner's app list and installs QEMU's bridge helper setuid root. The
+  # owner's machines run in their own session (qemu:///session, usermode
+  # networking); a bridge to the real network is the MACHINE's to give.
+  options.standard.windowsApps.qemuBridgeHelper = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = ''
+      Install QEMU's setuid-root bridge helper (bridged networking for the
+      owner's own virtual machines) with libvirtd. Off by default and
+      settable only in the machine's own configuration: the app list is the
+      owner's to write and must not hand out root.
+    '';
+  };
+
   config = lib.mkMerge [
     (lib.mkIf (on "windows-apps") {
       hardware.graphics.enable32Bit = true;
+    })
+
+    (lib.mkIf config.virtualisation.libvirtd.enable {
+      security.wrappers.qemu-bridge-helper.enable = config.standard.windowsApps.qemuBridgeHelper;
     })
 
     {

@@ -67,13 +67,18 @@ let
     })
   ];
 
-  # Every wrapper that carries a capability or runs as another user or group.
-  privileged = c: lib.filterAttrs (_: w: (w.capabilities or "") != "" || (w.setuid or false) || (w.setgid or false)) c.security.wrappers;
+  # Every wrapper switched on that carries a capability or runs as another
+  # user or group.
+  privileged = c: lib.filterAttrs (_: w: (w.enable or true)
+    && ((w.capabilities or "") != "" || (w.setuid or false) || (w.setgid or false))) c.security.wrappers;
   # THE PRIVILEGES A LIST HANDS OUT TODAY, named one by one (NX-9, the night
   # audit, 2026-12-22): the matrix checked only CAP_SYS_ADMIN, so these came
   # with a line of the owner's app list unseen. Each is the upstream NixOS
   # module's own; whether it stays a list's or becomes the machine's to give
   # (as Sunshine's KMS capture did) is Max's to decide. A NEW one fails here.
+  # Max, 2026-12-22: "solo los setuid root" — Mullvad's exclude wrapper and
+  # QEMU's bridge helper are the machine's now (rootGiven below); the three
+  # left are a list's.
   listPrivileges = {
     # GameMode's daemon renices the game (programs.gamemode).
     gamemoded = "cap_sys_nice+ep";
@@ -81,11 +86,13 @@ let
     noisetorch = "cap_sys_resource=+ep";
     # 1Password's browser link runs in the onepassword group (programs._1password-gui).
     "1Password-BrowserSupport" = "setgid";
-    # Mullvad: a program started outside the tunnel (services.mullvad-vpn).
-    mullvad-exclude = "setuid";
-    # QEMU's bridge helper, bridges only from /etc/qemu/bridge.conf (virtualisation.libvirtd).
-    qemu-bridge-helper = "setuid";
   };
+  # …and the two setuid-root ones, given by the machine's own configuration.
+  rootGiven = conf amd [{
+    standard.modules = lib.genAttrs ids (_: { enable = true; install = "all"; });
+    standard.privacy.mullvadExclude = true;
+    standard.windowsApps.qemuBridgeHelper = true;
+  }];
   privilegeOf = w: if (w.capabilities or "") != "" then w.capabilities
     else if w.setuid or false then "setuid" else "setgid";
 
@@ -230,6 +237,10 @@ let
         && kms.services.sunshine.capSysAdmin && kms.security.wrappers ? sunshine))
     (ex "every module with every program: the privileges a list hands out are exactly the five named (capabilities, setuid, setgid) — a new one fails here (NX-9)"
       (lib.mapAttrs (_: privilegeOf) (lib.filterAttrs (n: _: !(privileged clean ? ${n})) (privileged all)) == listPrivileges))
+    (ex "no list hands out a setuid-root wrapper; Mullvad's exclude and QEMU's bridge helper come from the machine's own configuration (Max, 2026-12-22)"
+      (all.services.mullvad-vpn.enable && all.virtualisation.libvirtd.enable
+        && !(lib.any (w: w.setuid or false) (lib.attrValues (lib.filterAttrs (n: _: !(privileged clean ? ${n})) (privileged all))))
+        && privileged rootGiven ? mullvad-exclude && privileged rootGiven ? qemu-bridge-helper))
     (ex "every module with every program: the groups given are the base's, kvm and dialout — nothing else"
       (lib.all (g: lib.elem g (groups clean ++ [ "kvm" "dialout" ])) (groups all)))
     (ex "every module with every program: Docker stays rootless, nobody may talk to the system's libvirtd"
