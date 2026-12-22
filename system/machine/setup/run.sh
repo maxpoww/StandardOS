@@ -70,6 +70,17 @@ log=$VAR/setup/nix.log
 
 say_log() { echo "golem-setup: $*" >&2; }
 now() { date +%s; }
+# A file the next start must find after a power cut (the tries, the bar
+# kept): written whole and flushed, the file and then its folder. Without it
+# a cut in a try's first seconds lost them — ext4 holds a new file's data up
+# to 30 s — and the next start said nothing of "where it left off"
+# (checks.setup-vm, reset).
+persist() {   # persist <file> <content>
+  printf '%s' "$2" > "$1.tmp" || return 0
+  sync -- "$1.tmp" 2>/dev/null
+  mv -f "$1.tmp" "$1" && sync -- "${1%/*}" 2>/dev/null
+  return 0
+}
 
 # ── what the screen draws ─────────────────────────────────────────────────
 # One key=value a line, written whole (tmp + rename): the screen never reads
@@ -369,7 +380,7 @@ load_kept() {
   done < "$kept_file"
 }
 save_kept() {
-  printf 'carried=%s\nfloor=%s\nrung=%s\n' "$carried" "$floor" "$rung" > "$kept_file.tmp" && mv -f "$kept_file.tmp" "$kept_file"
+  persist "$kept_file" "$(printf 'carried=%s\nfloor=%s\nrung=%s\n' "$carried" "$floor" "$rung")"$'\n'
 }
 reader_start() {
   rm -f "$RUN/progress"
@@ -395,7 +406,7 @@ start_try() {
   local n=0
   [ -f "$tries_file" ] && n=$(cat "$tries_file" 2>/dev/null)
   [[ $n =~ ^[0-9]+$ ]] || n=0
-  echo $((n + 1)) > "$tries_file"
+  persist "$tries_file" "$((n + 1))"$'\n'
   printf '%s\n' "$rung" > "$RUN/rung"
   if [ "$lowmem" = 1 ]; then echo lowmem > "$RUN/options"; else : > "$RUN/options"; fi
   rm -f "$RUN/worker.rc"
