@@ -405,9 +405,14 @@ pkgs.testers.runNixOSTest {
         screen("Sin internet. Conecta un cable de red o elige una red Wi-Fi", timeout=300)
         screen("Casa", timeout=180)
         screen("Sin Ruta", timeout=60)
-        # A radio switched off in software: the screen turns it back on.
-        machine.succeed("rfkill block wifi")
-        machine.wait_until_fails("rfkill list wifi | grep -q 'Soft blocked: yes'", timeout=60)
+        # A radio switched off in software: the screen turns it back on. The
+        # machine's own radio only — rfkill is not per network namespace, and
+        # "block wifi" also switched off the access points' simulated radios,
+        # which did not come back (as a laptop's key never reaches the
+        # neighbours' routers).
+        own = machine.succeed("cat /sys/class/net/wlan1/phy80211/rfkill*/index").strip()
+        machine.succeed(f"rfkill block {own}")
+        machine.wait_until_fails(f"rfkill list {own} | grep -q 'Soft blocked: yes'", timeout=60)
         # (A scan while it was off empties the list, and the screen says "no
         # Wi-Fi" until the next one: keys typed then are not the list's.)
         screen("Sin Ruta", timeout=120)
