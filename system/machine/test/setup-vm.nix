@@ -261,6 +261,11 @@ pkgs.testers.runNixOSTest {
     # (The wifi variant.)
     boot.kernelModules = lib.mkIf wifi [ "mac80211_hwsim" ];
     boot.extraModprobeConfig = lib.mkIf wifi "options mac80211_hwsim radios=3";
+    # NetworkManager's Wi-Fi is wpa_supplicant, which every test VM has turned
+    # off (qemu-vm.nix: networking.wireless.enable = mkVMOverride false, at
+    # priority 10); a Standard install has it. Without it the radio is
+    # "unavailable" and the screen rightly says there is no Wi-Fi.
+    networking.wireless.enable = lib.mkIf wifi (lib.mkOverride 5 true);
     programs.bcc.enable = wifi;
     systemd.services.golem-test-access-points = lib.mkIf wifi {
       wantedBy = [ "multi-user.target" ];
