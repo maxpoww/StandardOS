@@ -1,0 +1,419 @@
+=== 01-checking 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Revisando la conexión
+=== 02-no-device 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No se encontró Wi-Fi. Conecta un cable de red, o tu teléfono por USB con
+  «Compartir internet» activado.
+=== 03-offer 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No se encontró Wi-Fi. Conecta un cable de red, o tu teléfono por USB con
+  «Compartir internet» activado.
+
+  ESC  Usar la computadora ahora — termina la próxima vez que haya internet
+=== 04-hardblock 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Enciende el Wi-Fi con su interruptor o su tecla
+=== 05-wifi 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sin internet. Conecta un cable de red o elige una red Wi-Fi:
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Otra red…
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 06-no-internet 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectada a «Casa», pero sin internet: elige otra red o conecta un cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Otra red…
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 07-portal 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Esta red pide entrar en una página web: elige otra red o conecta un cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Otra red…
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 08-enterprise 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sin internet. Conecta un cable de red o elige una red Wi-Fi:
+  Esta red necesita usuario: elige otra o conecta un cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 09-password 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sin internet. Conecta un cable de red o elige una red Wi-Fi:
+
+  Contraseña de «Casa»
+
+  › *******
+
+  ENTER conecta  ·  ESC volver
+=== 10-wrong 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sin internet. Conecta un cable de red o elige una red Wi-Fi:
+
+  Contraseña de «Casa»
+
+  › 
+
+  Esa contraseña no funcionó. Prueba de nuevo.
+=== 11-hidden 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sin internet. Conecta un cable de red o elige una red Wi-Fi:
+
+  Nombre de la red
+
+  › Escondida
+
+  ENTER conecta  ·  ESC volver
+=== 12-connecting 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sin internet. Conecta un cable de red o elige una red Wi-Fi:
+
+  Conectando a «Casa»…
+=== 13-clock 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   Poniendo la hora
+
+=== 14-prepare 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   Wi-Fi «Casa»
+  › descarga   
+    armado     
+    listo      
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Preparando  ·  1:30
+
+=== 15-download 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   Wi-Fi «Casa»
+  › descarga   312 / 840 MB
+    armado     
+    listo      
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Descargando 312 de 840 MB
+
+  Sigue donde quedó
+  Con batería (41 %). Enchúfala para que no se apague a mitad.
+=== 16-stall 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   
+  › descarga   312 / 840 MB
+    armado     
+    listo      
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Descargando 312 de 840 MB
+
+  La conexión está muy lenta o detenida; sigue sola.
+=== 17-build 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   Wi-Fi «Casa»
+  · descarga   840 / 840 MB
+  › armado     
+    listo      
+
+  ██████████████████████████████████████░░░░    91%   Armando tu sistema
+
+  Está tardando más de lo normal; sigue sola.
+  Batería baja (6 %). Enchúfala para seguir.
+=== 18-lock 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   
+  › descarga   
+    armado     
+    listo      
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Armando tu sistema
+
+  Esperando otra tarea del sistema: seam-update
+=== 19-battery 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   
+  › descarga   312 / 840 MB
+    armado     
+    listo      
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Batería baja (6 %). Enchúfala para seguir.
+=== 20-wait-net 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   
+  › descarga   312 / 840 MB
+    armado     
+    listo      
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Esperando internet… sigue sola cuando vuelva
+
+  ESC  Usar la computadora ahora — termina la próxima vez que haya internet
+=== 21-finish 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   
+  · descarga   840 / 840 MB
+  · armado     
+  › listo      
+
+  ██████████████████████████████████████████   100%   Listo. Reiniciando…
+
+  Quita la memoria USB para que arranque desde su disco.
+  Al reiniciar te pide la contraseña del disco una vez más.
+=== 22-reboot 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  · conexión   
+  · descarga   840 / 840 MB
+  · armado     
+  › listo      
+
+  ██████████████████████████████████████████   100%   Listo. Reiniciando…
+
+  Al reiniciar te pide la contraseña del disco una vez más.
+=== 23-handover 80x25
+
+  Terminando de instalar
+
+  · conexión   
+  › descarga   
+    armado     
+    listo      
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  No se pudo terminar de instalar ahora. Termina sola más tarde.
+=== 24-deferred 80x25
+
+  Terminando de instalar
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Usar la computadora ahora — termina la próxima vez que haya internet
+=== 25-shutdown 80x25
+
+  Terminando de instalar
+
+  · conexión   
+  · descarga   
+  › armado     
+    listo      
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Apagando — al encenderla, sigue donde quedó.
+=== 26-poweroff 80x25
+
+  Terminando de instalar
+
+  · conexión   
+  · descarga   
+  › armado     
+    listo      
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Se apaga para cuidar la batería; al encenderla, sigue donde quedó.

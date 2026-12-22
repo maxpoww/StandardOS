@@ -1,0 +1,420 @@
+=== 01-checking 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Verificando a conexão
+=== 02-no-device 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Nenhuma rede Wi-Fi encontrada. Conecte um cabo de rede, ou seu celular por
+  USB com «Compartilhar internet» ativado.
+=== 03-offer 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Nenhuma rede Wi-Fi encontrada. Conecte um cabo de rede, ou seu celular por
+  USB com «Compartilhar internet» ativado.
+
+  ESC  Usar o computador agora — ele termina na próxima vez que houver internet
+=== 04-hardblock 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ligue o Wi-Fi pelo botão ou pela tecla dele
+=== 05-wifi 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Conecte um cabo de rede ou escolha uma rede Wi-Fi:
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Outra rede…
+
+  digite para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 06-no-internet 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado a «Casa», mas sem internet: escolha outra rede ou conecte um cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Outra rede…
+
+  digite para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 07-portal 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Esta rede pede login em uma página da web: escolha outra rede ou conecte um
+  cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  digite para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 08-enterprise 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Conecte um cabo de rede ou escolha uma rede Wi-Fi:
+  Esta rede precisa de usuário: escolha outra ou conecte um cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  digite para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 09-password 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Conecte um cabo de rede ou escolha uma rede Wi-Fi:
+
+  Senha de «Casa»
+
+  › *******
+
+  ENTER conecta  ·  ESC voltar
+=== 10-wrong 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Conecte um cabo de rede ou escolha uma rede Wi-Fi:
+
+  Senha de «Casa»
+
+  › 
+
+  Essa senha não funcionou. Tente de novo.
+=== 11-hidden 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Conecte um cabo de rede ou escolha uma rede Wi-Fi:
+
+  Nome da rede
+
+  › Escondida
+
+  ENTER conecta  ·  ESC voltar
+=== 12-connecting 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Conecte um cabo de rede ou escolha uma rede Wi-Fi:
+
+  Conectando a «Casa»…
+=== 13-clock 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   Acertando o relógio
+
+=== 14-prepare 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    Wi-Fi «Casa»
+  › download   
+    montagem   
+    pronto     
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Preparando  ·  1:30
+
+=== 15-download 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    Wi-Fi «Casa»
+  › download   312 / 840 MB
+    montagem   
+    pronto     
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Baixando 312 de 840 MB
+
+  Continuando de onde parou
+  Na bateria (41 %). Conecte o carregador para ele não desligar no meio.
+=== 16-stall 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    
+  › download   312 / 840 MB
+    montagem   
+    pronto     
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Baixando 312 de 840 MB
+
+  A conexão está muito lenta ou parada; continua sozinho.
+=== 17-build 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    Wi-Fi «Casa»
+  · download   840 / 840 MB
+  › montagem   
+    pronto     
+
+  ██████████████████████████████████████░░░░    91%   Montando o seu sistema
+
+  Está demorando mais que o normal; continua sozinho.
+  Bateria fraca (6 %). Conecte o carregador para continuar.
+=== 18-lock 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    
+  › download   
+    montagem   
+    pronto     
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Montando o seu sistema
+
+  Esperando outra tarefa do sistema: seam-update
+=== 19-battery 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    
+  › download   312 / 840 MB
+    montagem   
+    pronto     
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Bateria fraca (6 %). Conecte o carregador para continuar.
+=== 20-wait-net 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    
+  › download   312 / 840 MB
+    montagem   
+    pronto     
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Esperando a internet… continua sozinho quando ela voltar
+
+  ESC  Usar o computador agora — ele termina na próxima vez que houver internet
+=== 21-finish 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    
+  · download   840 / 840 MB
+  · montagem   
+  › pronto     
+
+  ██████████████████████████████████████████   100%   Pronto. Reiniciando…
+
+  Tire o pendrive para ele iniciar pelo próprio disco.
+  Ao reiniciar, ele pede a senha do disco mais uma vez.
+=== 22-reboot 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  · conexão    
+  · download   840 / 840 MB
+  · montagem   
+  › pronto     
+
+  ██████████████████████████████████████████   100%   Pronto. Reiniciando…
+
+  Ao reiniciar, ele pede a senha do disco mais uma vez.
+=== 23-handover 80x25
+
+  Concluindo a instalação
+
+  · conexão    
+  › download   
+    montagem   
+    pronto     
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Não foi possível concluir a instalação agora. Ele termina sozinho mais tarde.
+=== 24-deferred 80x25
+
+  Concluindo a instalação
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Usar o computador agora — ele termina na próxima vez que houver internet
+=== 25-shutdown 80x25
+
+  Concluindo a instalação
+
+  · conexão    
+  · download   
+  › montagem   
+    pronto     
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Desligando — ao ligar de novo, ele continua de onde parou.
+=== 26-poweroff 80x25
+
+  Concluindo a instalação
+
+  · conexão    
+  · download   
+  › montagem   
+    pronto     
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Desligando para proteger a bateria; ao ligar de novo, ele continua de onde
+  parou.

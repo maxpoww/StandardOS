@@ -1,0 +1,420 @@
+=== 01-checking 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Checking the connection
+=== 02-no-device 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No Wi-Fi found. Connect a network cable, or your phone by USB with «Share
+  internet» on.
+=== 03-offer 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No Wi-Fi found. Connect a network cable, or your phone by USB with «Share
+  internet» on.
+
+  ESC  Use the computer now — it finishes the next time there is internet
+=== 04-hardblock 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Turn Wi-Fi on with its switch or its key
+=== 05-wifi 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No internet. Connect a network cable or choose a Wi-Fi network:
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Other network…
+
+  type to narrow  ·  ↑↓ move  ·  ENTER connects
+=== 06-no-internet 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connected to «Casa», but no internet: choose another network or connect a
+  cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  type to narrow  ·  ↑↓ move  ·  ENTER connects
+=== 07-portal 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  This network asks you to sign in on a web page: choose another network or
+  connect a cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  type to narrow  ·  ↑↓ move  ·  ENTER connects
+=== 08-enterprise 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No internet. Connect a network cable or choose a Wi-Fi network:
+  This network needs a user name: choose another one or connect a cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  type to narrow  ·  ↑↓ move  ·  ENTER connects
+=== 09-password 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No internet. Connect a network cable or choose a Wi-Fi network:
+
+  Password for «Casa»
+
+  › *******
+
+  ENTER connects  ·  ESC back
+=== 10-wrong 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No internet. Connect a network cable or choose a Wi-Fi network:
+
+  Password for «Casa»
+
+  › 
+
+  That password did not work. Try again.
+=== 11-hidden 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No internet. Connect a network cable or choose a Wi-Fi network:
+
+  Network name
+
+  › Escondida
+
+  ENTER connects  ·  ESC back
+=== 12-connecting 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  No internet. Connect a network cable or choose a Wi-Fi network:
+
+  Connecting to «Casa»…
+=== 13-clock 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   Setting the clock
+
+=== 14-prepare 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   Wi-Fi «Casa»
+  › download     
+    building     
+    done         
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Preparing  ·  1:30
+
+=== 15-download 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   Wi-Fi «Casa»
+  › download     312 / 840 MB
+    building     
+    done         
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Downloading 312 of 840 MB
+
+  Continuing where it left off
+  On battery (41 %). Plug it in so it does not turn off halfway.
+=== 16-stall 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   
+  › download     312 / 840 MB
+    building     
+    done         
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Downloading 312 of 840 MB
+
+  The connection is very slow or stopped; it continues by itself.
+=== 17-build 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   Wi-Fi «Casa»
+  · download     840 / 840 MB
+  › building     
+    done         
+
+  ██████████████████████████████████████░░░░    91%   Building your system
+
+  It is taking longer than usual; it continues by itself.
+  Battery low (6 %). Plug it in to continue.
+=== 18-lock 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   
+  › download     
+    building     
+    done         
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Building your system
+
+  Waiting for another system task: seam-update
+=== 19-battery 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   
+  › download     312 / 840 MB
+    building     
+    done         
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Battery low (6 %). Plug it in to continue.
+=== 20-wait-net 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   
+  › download     312 / 840 MB
+    building     
+    done         
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Waiting for the internet… it continues by itself
+
+  ESC  Use the computer now — it finishes the next time there is internet
+=== 21-finish 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   
+  · download     840 / 840 MB
+  · building     
+  › done         
+
+  ██████████████████████████████████████████   100%   Done. Restarting…
+
+  Remove the USB stick so it starts from its own disk.
+  When it restarts it asks for the disk password once more.
+=== 22-reboot 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  · connection   
+  · download     840 / 840 MB
+  · building     
+  › done         
+
+  ██████████████████████████████████████████   100%   Done. Restarting…
+
+  When it restarts it asks for the disk password once more.
+=== 23-handover 80x25
+
+  Finishing the installation
+
+  · connection   
+  › download     
+    building     
+    done         
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  It could not finish installing now. It finishes by itself later.
+=== 24-deferred 80x25
+
+  Finishing the installation
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Use the computer now — it finishes the next time there is internet
+=== 25-shutdown 80x25
+
+  Finishing the installation
+
+  · connection   
+  · download     
+  › building     
+    done         
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Shutting down — when you turn it on, it continues where it left off.
+=== 26-poweroff 80x25
+
+  Finishing the installation
+
+  · connection   
+  · download     
+  › building     
+    done         
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Turning off to protect the battery; when you turn it on, it continues where
+  it left off.

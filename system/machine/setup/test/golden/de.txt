@@ -1,0 +1,444 @@
+=== 01-checking 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Verbindung wird geprüft
+=== 02-no-device 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein WLAN gefunden. Schließ ein Netzwerkkabel an, oder dein Handy per USB mit
+  eingeschaltetem »USB-Tethering«.
+=== 03-offer 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein WLAN gefunden. Schließ ein Netzwerkkabel an, oder dein Handy per USB mit
+  eingeschaltetem »USB-Tethering«.
+
+  ESC  Den Computer jetzt benutzen — er wird fertig, sobald es wieder Internet
+       gibt
+=== 04-hardblock 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Schalte das WLAN mit seinem Schalter oder seiner Taste ein
+=== 05-wifi 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein Internet. Schließ ein Netzwerkkabel an oder wähle ein WLAN:
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  tippen zum Filtern  ·  ↑↓ bewegen  ·  ENTER verbindet
+=== 06-no-internet 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Mit »Casa« verbunden, aber kein Internet: Wähle ein anderes Netz oder schließ
+  ein Kabel an.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+
+  tippen zum Filtern  ·  ↑↓ bewegen  ·  ENTER verbindet
+=== 07-portal 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Dieses Netz verlangt eine Anmeldung auf einer Webseite: Wähle ein anderes
+  Netz oder schließ ein Kabel an.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+
+  tippen zum Filtern  ·  ↑↓ bewegen  ·  ENTER verbindet
+=== 08-enterprise 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein Internet. Schließ ein Netzwerkkabel an oder wähle ein WLAN:
+  Dieses Netz braucht einen Benutzernamen: Wähle ein anderes oder schließ ein
+  Kabel an.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+
+  tippen zum Filtern  ·  ↑↓ bewegen  ·  ENTER verbindet
+=== 09-password 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein Internet. Schließ ein Netzwerkkabel an oder wähle ein WLAN:
+
+  Passwort für »Casa«
+
+  › *******
+
+  ENTER verbindet  ·  ESC zurück
+=== 10-wrong 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein Internet. Schließ ein Netzwerkkabel an oder wähle ein WLAN:
+
+  Passwort für »Casa«
+
+  › 
+
+  Das Passwort hat nicht funktioniert. Versuch es noch mal.
+=== 11-hidden 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein Internet. Schließ ein Netzwerkkabel an oder wähle ein WLAN:
+
+  Netzwerkname
+
+  › Escondida
+
+  ENTER verbindet  ·  ESC zurück
+=== 12-connecting 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Kein Internet. Schließ ein Netzwerkkabel an oder wähle ein WLAN:
+
+  Verbinde mit »Casa«…
+=== 13-clock 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   Uhrzeit wird gestellt
+
+=== 14-prepare 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   Wi-Fi «Casa»
+  › Download     
+    Aufbau       
+    fertig       
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Vorbereitung  ·  1:30
+
+=== 15-download 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   Wi-Fi «Casa»
+  › Download     312 / 840 MB
+    Aufbau       
+    fertig       
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%
+  Lade 312 von 840 MB herunter
+
+  Geht dort weiter, wo es aufgehört hat
+  Im Akkubetrieb (41 %). Schließ ihn an, damit er nicht mittendrin ausgeht.
+=== 16-stall 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   
+  › Download     312 / 840 MB
+    Aufbau       
+    fertig       
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%
+  Lade 312 von 840 MB herunter
+
+  Die Verbindung ist sehr langsam oder steht; es geht von selbst weiter.
+=== 17-build 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   Wi-Fi «Casa»
+  · Download     840 / 840 MB
+  › Aufbau       
+    fertig       
+
+  ██████████████████████████████████████░░░░    91%   Dein System wird aufgebaut
+
+  Es dauert länger als sonst; es geht von selbst weiter.
+  Akku schwach (6 %). Schließ ihn an, um weiterzumachen.
+=== 18-lock 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   
+  › Download     
+    Aufbau       
+    fertig       
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Dein System wird aufgebaut
+
+  Warte auf eine andere Systemaufgabe: seam-update
+=== 19-battery 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   
+  › Download     312 / 840 MB
+    Aufbau       
+    fertig       
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Akku schwach (6 %). Schließ ihn an, um weiterzumachen.
+=== 20-wait-net 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   
+  › Download     312 / 840 MB
+    Aufbau       
+    fertig       
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Warte auf Internet… geht von selbst weiter
+
+  ESC  Den Computer jetzt benutzen — er wird fertig, sobald es wieder Internet
+       gibt
+=== 21-finish 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   
+  · Download     840 / 840 MB
+  · Aufbau       
+  › fertig       
+
+  ██████████████████████████████████████████   100%   Fertig. Neustart…
+
+  Zieh den USB-Stick ab, damit er von seiner eigenen Festplatte startet.
+  Beim Neustart fragt er noch einmal nach dem Passwort der Festplatte.
+=== 22-reboot 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  · Verbindung   
+  · Download     840 / 840 MB
+  · Aufbau       
+  › fertig       
+
+  ██████████████████████████████████████████   100%   Fertig. Neustart…
+
+  Beim Neustart fragt er noch einmal nach dem Passwort der Festplatte.
+=== 23-handover 80x25
+
+  Installation wird abgeschlossen
+
+  · Verbindung   
+  › Download     
+    Aufbau       
+    fertig       
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Die Installation konnte jetzt nicht abgeschlossen werden. Sie wird später von
+  selbst fertig.
+=== 24-deferred 80x25
+
+  Installation wird abgeschlossen
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Den Computer jetzt benutzen — er wird fertig, sobald es wieder Internet gibt
+=== 25-shutdown 80x25
+
+  Installation wird abgeschlossen
+
+  · Verbindung   
+  · Download     
+  › Aufbau       
+    fertig       
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Wird ausgeschaltet — beim nächsten Einschalten geht es weiter, wo es
+  aufgehört hat.
+=== 26-poweroff 80x25
+
+  Installation wird abgeschlossen
+
+  · Verbindung   
+  · Download     
+  › Aufbau       
+    fertig       
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Wird ausgeschaltet, um den Akku zu schonen; beim nächsten Einschalten geht es
+  weiter, wo es aufgehört hat.

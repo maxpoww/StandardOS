@@ -695,6 +695,21 @@
           cp log $out
         '';
 
+        # …and its screen (setup/screen.sh), every state the orchestrator
+        # writes, in the eight languages, at 80×25, 100×37 and 240×67: every
+        # line fits, the installer's 42-cell bar, no English left in a
+        # translated frame, every letter one the console font draws, and the
+        # 80×25 frames the committed golden files (setup/test/golden).
+        setup-screen-states = pkgs.runCommand "golem-setup-screen-states" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          mkdir -p system/machine
+          cp -r ${./system/machine/setup} system/machine/setup
+          cp -r ${./system/i18n} system/i18n
+          chmod -R u+w system
+          bash system/machine/setup/test/screen-test.sh > log 2>&1 || { cat log; exit 1; }
+          tail -n 1 log >&2
+          cp log $out
+        '';
+
         # …and its orchestrator (setup/run.sh), its build (setup/worker.sh)
         # and its ExecStopPost (setup/after.sh), on their own scripts with
         # every program stood in for: the network dropping, offline, "use it

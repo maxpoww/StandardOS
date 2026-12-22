@@ -1,0 +1,428 @@
+=== 01-checking 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Vérification de la connexion
+=== 02-no-device 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Aucun réseau Wi-Fi trouvé. Branchez un câble réseau, ou votre téléphone en
+  USB avec « Partage de connexion » activé.
+=== 03-offer 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Aucun réseau Wi-Fi trouvé. Branchez un câble réseau, ou votre téléphone en
+  USB avec « Partage de connexion » activé.
+
+  ESC  Utiliser l'ordinateur maintenant — il terminera la prochaine fois
+       qu'Internet sera là
+=== 04-hardblock 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Activez le Wi-Fi avec son interrupteur ou sa touche
+=== 05-wifi 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Pas d'Internet. Branchez un câble réseau ou choisissez un réseau Wi-Fi :
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Autre réseau…
+
+  tapez pour filtrer  ·  ↑↓ déplacer  ·  ENTER connecte
+=== 06-no-internet 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connecté à « Casa », mais sans Internet : choisissez un autre réseau ou
+  branchez un câble.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  tapez pour filtrer  ·  ↑↓ déplacer  ·  ENTER connecte
+=== 07-portal 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ce réseau demande de se connecter sur une page web : choisissez un autre
+  réseau ou branchez un câble.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  tapez pour filtrer  ·  ↑↓ déplacer  ·  ENTER connecte
+=== 08-enterprise 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Pas d'Internet. Branchez un câble réseau ou choisissez un réseau Wi-Fi :
+  Ce réseau demande un identifiant : choisissez-en un autre ou branchez un
+  câble.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+
+  tapez pour filtrer  ·  ↑↓ déplacer  ·  ENTER connecte
+=== 09-password 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Pas d'Internet. Branchez un câble réseau ou choisissez un réseau Wi-Fi :
+
+  Mot de passe de « Casa »
+
+  › *******
+
+  ENTER connecte  ·  ESC retour
+=== 10-wrong 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Pas d'Internet. Branchez un câble réseau ou choisissez un réseau Wi-Fi :
+
+  Mot de passe de « Casa »
+
+  › 
+
+  Ce mot de passe n'a pas fonctionné. Réessayez.
+=== 11-hidden 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Pas d'Internet. Branchez un câble réseau ou choisissez un réseau Wi-Fi :
+
+  Nom du réseau
+
+  › Escondida
+
+  ENTER connecte  ·  ESC retour
+=== 12-connecting 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Pas d'Internet. Branchez un câble réseau ou choisissez un réseau Wi-Fi :
+
+  Connexion à « Casa »…
+=== 13-clock 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   Réglage de l'heure
+
+=== 14-prepare 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        Wi-Fi «Casa»
+  › téléchargement   
+    assemblage       
+    terminé          
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Préparation  ·  1:30
+
+=== 15-download 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        Wi-Fi «Casa»
+  › téléchargement   312 / 840 MB
+    assemblage       
+    terminé          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%
+  Téléchargement : 312 sur 840 Mo
+
+  Reprise là où il s'était arrêté
+  Sur batterie (41 %). Branchez-le pour qu'il ne s'éteigne pas en plein milieu.
+=== 16-stall 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        
+  › téléchargement   312 / 840 MB
+    assemblage       
+    terminé          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%
+  Téléchargement : 312 sur 840 Mo
+
+  La connexion est très lente ou interrompue ; ça reprend tout seul.
+=== 17-build 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        Wi-Fi «Casa»
+  · téléchargement   840 / 840 MB
+  › assemblage       
+    terminé          
+
+  ██████████████████████████████████████░░░░    91%
+  Assemblage de votre système
+
+  C'est plus long que d'habitude ; ça continue tout seul.
+  Batterie faible (6 %). Branchez-le pour continuer.
+=== 18-lock 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        
+  › téléchargement   
+    assemblage       
+    terminé          
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%
+  Assemblage de votre système
+
+  En attente d'une autre tâche du système : seam-update
+=== 19-battery 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        
+  › téléchargement   312 / 840 MB
+    assemblage       
+    terminé          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Batterie faible (6 %). Branchez-le pour continuer.
+=== 20-wait-net 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        
+  › téléchargement   312 / 840 MB
+    assemblage       
+    terminé          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  En attente d'Internet… ça reprend tout seul
+
+  ESC  Utiliser l'ordinateur maintenant — il terminera la prochaine fois
+       qu'Internet sera là
+=== 21-finish 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        
+  · téléchargement   840 / 840 MB
+  · assemblage       
+  › terminé          
+
+  ██████████████████████████████████████████   100%   Terminé. Redémarrage…
+
+  Retirez la clé USB pour qu'il démarre sur son propre disque.
+  Au redémarrage, il redemandera le mot de passe du disque.
+=== 22-reboot 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  · connexion        
+  · téléchargement   840 / 840 MB
+  · assemblage       
+  › terminé          
+
+  ██████████████████████████████████████████   100%   Terminé. Redémarrage…
+
+  Au redémarrage, il redemandera le mot de passe du disque.
+=== 23-handover 80x25
+
+  Fin de l'installation
+
+  · connexion        
+  › téléchargement   
+    assemblage       
+    terminé          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  L'installation n'a pas pu se terminer maintenant. Elle se terminera toute
+  seule plus tard.
+=== 24-deferred 80x25
+
+  Fin de l'installation
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Utiliser l'ordinateur maintenant — il terminera la prochaine fois qu'Internet
+  sera là
+=== 25-shutdown 80x25
+
+  Fin de l'installation
+
+  · connexion        
+  · téléchargement   
+  › assemblage       
+    terminé          
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Extinction — au prochain démarrage, il reprend là où il s'était arrêté.
+=== 26-poweroff 80x25
+
+  Fin de l'installation
+
+  · connexion        
+  · téléchargement   
+  › assemblage       
+    terminé          
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Extinction pour protéger la batterie ; au prochain démarrage, il reprend là
+  où il s'était arrêté.

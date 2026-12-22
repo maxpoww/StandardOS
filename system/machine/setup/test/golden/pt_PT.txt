@@ -1,0 +1,419 @@
+=== 01-checking 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  A verificar a ligação
+=== 02-no-device 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Nenhuma rede Wi-Fi encontrada. Ligue um cabo de rede, ou o seu telemóvel por
+  USB com «Partilhar internet» ativado.
+=== 03-offer 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Nenhuma rede Wi-Fi encontrada. Ligue um cabo de rede, ou o seu telemóvel por
+  USB com «Partilhar internet» ativado.
+
+  ESC  Usar o computador agora — termina da próxima vez que houver internet
+=== 04-hardblock 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ligue o Wi-Fi no interruptor ou na tecla respetiva
+=== 05-wifi 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Ligue um cabo de rede ou escolha uma rede Wi-Fi:
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Outra rede…
+
+  escreva para filtrar  ·  ↑↓ mover  ·  ENTER liga
+=== 06-no-internet 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ligado a «Casa», mas sem internet: escolha outra rede ou ligue um cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Outra rede…
+
+  escreva para filtrar  ·  ↑↓ mover  ·  ENTER liga
+=== 07-portal 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Esta rede pede para iniciar sessão numa página web: escolha outra rede ou
+  ligue um cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escreva para filtrar  ·  ↑↓ mover  ·  ENTER liga
+=== 08-enterprise 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Ligue um cabo de rede ou escolha uma rede Wi-Fi:
+  Esta rede precisa de um utilizador: escolha outra ou ligue um cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escreva para filtrar  ·  ↑↓ mover  ·  ENTER liga
+=== 09-password 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Ligue um cabo de rede ou escolha uma rede Wi-Fi:
+
+  Palavra-passe de «Casa»
+
+  › *******
+
+  ENTER liga  ·  ESC voltar
+=== 10-wrong 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Ligue um cabo de rede ou escolha uma rede Wi-Fi:
+
+  Palavra-passe de «Casa»
+
+  › 
+
+  Essa palavra-passe não funcionou. Tente novamente.
+=== 11-hidden 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Ligue um cabo de rede ou escolha uma rede Wi-Fi:
+
+  Nome da rede
+
+  › Escondida
+
+  ENTER liga  ·  ESC voltar
+=== 12-connecting 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Sem internet. Ligue um cabo de rede ou escolha uma rede Wi-Fi:
+
+  A ligar a «Casa»…
+=== 13-clock 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   A acertar o relógio
+
+=== 14-prepare 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         Wi-Fi «Casa»
+  › transferência   
+    montagem        
+    pronto          
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   A preparar  ·  1:30
+
+=== 15-download 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         Wi-Fi «Casa»
+  › transferência   312 / 840 MB
+    montagem        
+    pronto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   A transferir 312 de 840 MB
+
+  A continuar onde ficou
+  Na bateria (41 %). Ligue-o à corrente para que não se desligue a meio.
+=== 16-stall 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         
+  › transferência   312 / 840 MB
+    montagem        
+    pronto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   A transferir 312 de 840 MB
+
+  A ligação está muito lenta ou parada; continua sozinho.
+=== 17-build 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         Wi-Fi «Casa»
+  · transferência   840 / 840 MB
+  › montagem        
+    pronto          
+
+  ██████████████████████████████████████░░░░    91%   A montar o seu sistema
+
+  Está a demorar mais do que o normal; continua sozinho.
+  Bateria fraca (6 %). Ligue-o à corrente para continuar.
+=== 18-lock 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         
+  › transferência   
+    montagem        
+    pronto          
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   A montar o seu sistema
+
+  À espera de outra tarefa do sistema: seam-update
+=== 19-battery 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         
+  › transferência   312 / 840 MB
+    montagem        
+    pronto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Bateria fraca (6 %). Ligue-o à corrente para continuar.
+=== 20-wait-net 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         
+  › transferência   312 / 840 MB
+    montagem        
+    pronto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  À espera da internet… continua sozinho quando voltar
+
+  ESC  Usar o computador agora — termina da próxima vez que houver internet
+=== 21-finish 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         
+  · transferência   840 / 840 MB
+  · montagem        
+  › pronto          
+
+  ██████████████████████████████████████████   100%   Pronto. A reiniciar…
+
+  Retire a pen USB para que arranque pelo próprio disco.
+  Ao reiniciar, pede a palavra-passe do disco mais uma vez.
+=== 22-reboot 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  · ligação         
+  · transferência   840 / 840 MB
+  · montagem        
+  › pronto          
+
+  ██████████████████████████████████████████   100%   Pronto. A reiniciar…
+
+  Ao reiniciar, pede a palavra-passe do disco mais uma vez.
+=== 23-handover 80x25
+
+  A concluir a instalação
+
+  · ligação         
+  › transferência   
+    montagem        
+    pronto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Não foi possível concluir a instalação agora. Termina sozinho mais tarde.
+=== 24-deferred 80x25
+
+  A concluir a instalação
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Usar o computador agora — termina da próxima vez que houver internet
+=== 25-shutdown 80x25
+
+  A concluir a instalação
+
+  · ligação         
+  · transferência   
+  › montagem        
+    pronto          
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  A desligar — quando o ligar, continua onde ficou.
+=== 26-poweroff 80x25
+
+  A concluir a instalação
+
+  · ligação         
+  · transferência   
+  › montagem        
+    pronto          
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  A desligar para proteger a bateria; quando o ligar, continua onde ficou.

@@ -1,0 +1,423 @@
+=== 01-checking 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Controllo della connessione
+=== 02-no-device 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Nessuna rete Wi-Fi trovata. Collega un cavo di rete, o il telefono via USB
+  con «Tethering USB» attivo.
+=== 03-offer 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Nessuna rete Wi-Fi trovata. Collega un cavo di rete, o il telefono via USB
+  con «Tethering USB» attivo.
+
+  ESC  Usa il computer ora — finirà la prossima volta che ci sarà Internet
+=== 04-hardblock 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Accendi il Wi-Fi con il suo interruttore o il suo tasto
+=== 05-wifi 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Niente Internet. Collega un cavo di rete o scegli una rete Wi-Fi:
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Altra rete…
+
+  scrivi per filtrare  ·  ↑↓ muovi  ·  ENTER connette
+=== 06-no-internet 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connesso a «Casa», ma senza Internet: scegli un'altra rete o collega un cavo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+      Altra rete…
+
+  scrivi per filtrare  ·  ↑↓ muovi  ·  ENTER connette
+=== 07-portal 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Questa rete chiede di accedere da una pagina web: scegli un'altra rete o
+  collega un cavo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  scrivi per filtrare  ·  ↑↓ muovi  ·  ENTER connette
+=== 08-enterprise 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Niente Internet. Collega un cavo di rete o scegli una rete Wi-Fi:
+  Questa rete richiede un nome utente: scegline un'altra o collega un cavo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  scrivi per filtrare  ·  ↑↓ muovi  ·  ENTER connette
+=== 09-password 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Niente Internet. Collega un cavo di rete o scegli una rete Wi-Fi:
+
+  Password di «Casa»
+
+  › *******
+
+  ENTER connette  ·  ESC indietro
+=== 10-wrong 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Niente Internet. Collega un cavo di rete o scegli una rete Wi-Fi:
+
+  Password di «Casa»
+
+  › 
+
+  Questa password non ha funzionato. Riprova.
+=== 11-hidden 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Niente Internet. Collega un cavo di rete o scegli una rete Wi-Fi:
+
+  Nome della rete
+
+  › Escondida
+
+  ENTER connette  ·  ESC indietro
+=== 12-connecting 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Niente Internet. Collega un cavo di rete o scegli una rete Wi-Fi:
+
+  Connessione a «Casa»…
+=== 13-clock 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   Regolazione dell'ora
+
+=== 14-prepare 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    Wi-Fi «Casa»
+  › download       
+    assemblaggio   
+    fatto          
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%   Preparazione  ·  1:30
+
+=== 15-download 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    Wi-Fi «Casa»
+  › download       312 / 840 MB
+    assemblaggio   
+    fatto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Download di 312 su 840 MB
+
+  Riprende da dove si era fermato
+  A batteria (41 %). Collegalo alla corrente perché non si spenga a metà.
+=== 16-stall 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    
+  › download       312 / 840 MB
+    assemblaggio   
+    fatto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   Download di 312 su 840 MB
+
+  La connessione è molto lenta o ferma; riprende da sola.
+=== 17-build 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    Wi-Fi «Casa»
+  · download       840 / 840 MB
+  › assemblaggio   
+    fatto          
+
+  ██████████████████████████████████████░░░░    91%
+  Assemblaggio del tuo sistema
+
+  Ci sta mettendo più del solito; continua da solo.
+  Batteria scarica (6 %). Collegalo alla corrente per continuare.
+=== 18-lock 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    
+  › download       
+    assemblaggio   
+    fatto          
+
+  ██░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     5%
+  Assemblaggio del tuo sistema
+
+  In attesa di un'altra attività del sistema: seam-update
+=== 19-battery 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    
+  › download       312 / 840 MB
+    assemblaggio   
+    fatto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Batteria scarica (6 %). Collegalo alla corrente per continuare.
+=== 20-wait-net 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    
+  › download       312 / 840 MB
+    assemblaggio   
+    fatto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  In attesa di Internet… riprende da solo
+
+  ESC  Usa il computer ora — finirà la prossima volta che ci sarà Internet
+=== 21-finish 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    
+  · download       840 / 840 MB
+  · assemblaggio   
+  › fatto          
+
+  ██████████████████████████████████████████   100%   Fatto. Riavvio…
+
+  Togli la chiavetta USB perché si avvii dal proprio disco.
+  Al riavvio chiederà di nuovo la password del disco.
+=== 22-reboot 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  · connessione    
+  · download       840 / 840 MB
+  · assemblaggio   
+  › fatto          
+
+  ██████████████████████████████████████████   100%   Fatto. Riavvio…
+
+  Al riavvio chiederà di nuovo la password del disco.
+=== 23-handover 80x25
+
+  Completamento dell'installazione
+
+  · connessione    
+  › download       
+    assemblaggio   
+    fatto          
+
+  █████████████████░░░░░░░░░░░░░░░░░░░░░░░░░    41%   
+
+  Non è stato possibile completare l'installazione ora. Finirà da sola più
+  tardi.
+=== 24-deferred 80x25
+
+  Completamento dell'installazione
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Usa il computer ora — finirà la prossima volta che ci sarà Internet
+=== 25-shutdown 80x25
+
+  Completamento dell'installazione
+
+  · connessione    
+  · download       
+  › assemblaggio   
+    fatto          
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Spegnimento — alla riaccensione riprende da dove si era fermato.
+=== 26-poweroff 80x25
+
+  Completamento dell'installazione
+
+  · connessione    
+  · download       
+  › assemblaggio   
+    fatto          
+
+  ████████████████████████████████████░░░░░░    88%   
+
+  Spegnimento per proteggere la batteria; alla riaccensione riprende da dove si
+  era fermato.
