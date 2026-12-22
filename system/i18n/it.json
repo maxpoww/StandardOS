@@ -90,5 +90,8 @@
  "The new version did not start": "La nuova versione non si è avviata",
  "The new version did not start, so Golem started the version before it. It will update again when a newer version is out.": "La nuova versione non si è avviata, quindi Golem è ripartito con la versione precedente. Si aggiornerà di nuovo quando uscirà una versione più recente.",
  "Golem turned the computer off": "Golem ha spento il computer",
- "It was asleep with the battery nearly empty, and this computer cannot hibernate, so Golem turned it off cleanly before the battery ran out. What was open could not be kept.": "Era in stop con la batteria quasi scarica e questo computer non può andare in ibernazione, quindi Golem l'ha spento in modo ordinato prima che la batteria si esaurisse. Quello che era aperto non si è potuto conservare."
+ "It was asleep with the battery nearly empty, and this computer cannot hibernate, so Golem turned it off cleanly before the battery ran out. What was open could not be kept.": "Era in stop con la batteria quasi scarica e questo computer non può andare in ibernazione, quindi Golem l'ha spento in modo ordinato prima che la batteria si esaurisse. Quello che era aperto non si è potuto conservare.",
+ "Could not finish setting up this computer yet": "La preparazione di questo computer non è ancora finita",
+ "It finishes by itself in the background": "Finisce da sola in background",
+ "You chose to use the computer now": "Hai scelto di usare il computer ora"
 }
