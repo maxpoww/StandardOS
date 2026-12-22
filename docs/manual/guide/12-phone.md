@@ -1,6 +1,6 @@
 # Your phone
 
-Plug an Android phone in with its cable and StandardOS recognises it: a phone pill appears on the top bar and its icon on the desktop. From there you can open its files, import its photos, see its screen on the computer, use its camera as a webcam, share its internet, and keep its photos and files in sync over Wi-Fi.
+Plug an Android phone in with its cable and StandardOS recognises it: a phone pill appears on the top bar and its icon on the desktop. From there you can open its files, import its photos, see its screen on the computer, use its camera as a webcam, share its internet, and keep its photos and files in sync each time you plug it in.
 
 ## The first time
 
@@ -21,15 +21,18 @@ Right-click the phone's icon on the desktop (or in Files' sidebar), or scroll do
 | **Mirror screen** | The phone's screen in a window, controlled with your mouse and keyboard |
 | **Use as camera** | The phone becomes a webcam for video calls; choose the lens: ultra wide, main, telephoto or front |
 | **Use phone's internet** | The computer connects through the phone's mobile data (over the cable) |
-| **Configure…** | A name for the phone, its folder, and Wi-Fi sync (below) |
+| **Configure…** | A name for the phone, its folder, and sync when plugged in (below) |
 | **Properties** | Model, Android version, battery and storage |
 | **Eject** | Before unplugging |
 
 Dropping files on the phone's icon copies them into its **Download** folder. Clicking the phone pill also ejects the phone.
 
-## Sync over Wi-Fi
+## Sync when plugged in
 
-In **Configure…**, give the phone a name: everything from it goes to one folder, **Phones → <name>**, with Photos, Music, Downloads, Documents, Recordings and WhatsApp inside. Then switch on **Sync over Wi-Fi** and **Apply** while the phone is plugged in. From then on, whenever the phone is on the same Wi-Fi, StandardOS copies what is new — at the interval you chose, when the phone arrives, or only while it charges.
+In **Configure…**, give the phone a name: everything from it goes to one folder, **Phones → <name>**, with Photos, Music, Downloads, Documents, Recordings and WhatsApp inside. Then switch on **Sync when plugged in** and **Apply**. From then on, each time the phone is plugged in, StandardOS copies what is new, and again every hour while it stays plugged in. USB debugging has to be on, and this computer allowed on the phone.
+
+!!! note "Not over Wi-Fi, for now"
+    Earlier versions synced over Wi-Fi by opening the phone to connections on every network it joined, until it restarted. That is gone: a phone opened that way is closed again the next time it is plugged in. Sync over the home Wi-Fi comes back with a new link that is encrypted, paired with your computer, and works only on your home network.
 
 **Clean the phone** moves what you choose off the phone: each file is deleted from the phone only after its copy on the computer has been checked.
 
