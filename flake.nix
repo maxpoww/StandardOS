@@ -761,12 +761,45 @@
         # network that fails, the nightly wave, going back. The machine's
         # own commands, the rebuild alone replaced by a stand-in
         # (system/machine/test).
+        # …and golem-rebuild's own rules for the first start's screen (a
+        # progress log, the published-cache rule): the real golem-rebuild of
+        # a machine, its two programs stood in for (test/rebuild.sh).
         machine-update =
-          let cmds = import ./system/machine/test/commands.nix { inherit machine; }; in
+          let
+            cmds = import ./system/machine/test/commands.nix { inherit machine; };
+            c = (machine ./system/machine/fixtures/qemu).system.config;
+            stubs = pkgs.runCommand "golem-rebuild-stubs" { } ''
+              mkdir -p $out/bin
+              cat > $out/bin/nixos-rebuild <<'EOF'
+              #!${pkgs.bash}/bin/bash
+              echo "$*" >> "$T/calls"
+              echo '@nix {"action":"start","id":1,"level":0,"parent":0,"text":"","type":102}' >&2
+              rc=$(cat "$T/rc")
+              if [ "$rc" != 0 ]; then echo '@nix {"action":"msg","level":0,"msg":"error: the stand-in failed"}' >&2; fi
+              exit "$rc"
+              EOF
+              cat > $out/bin/golem-cache-args <<'EOF'
+              #!${pkgs.bash}/bin/bash
+              case "$(cat "$T/cache")" in
+                args) printf '%s\n' --option extra-substituters https://cache.example ;;
+                75) exit 75 ;;
+              esac
+              exit 0
+              EOF
+              chmod +x $out/bin/*
+            '';
+            rebuild = pkgs.writeScript "golem-rebuild-under-test"
+              (builtins.replaceStrings
+                [ "${c.system.build.nixos-rebuild}" "${c.standard.update.cacheArgs}" ]
+                [ "${stubs}" "${stubs}" ]
+                c.standard.rebuild.text);
+          in
           pkgs.runCommand "golem-machine-update" { } ''
             ${cmds}/bin/bash ${./system/machine/test/update.sh} ${cmds} > log 2>&1 || { cat log; exit 1; }
             tail -n 1 log >&2
-            cp log $out
+            PATH=${cmds}/bin ${cmds}/bin/bash ${./system/machine/test/rebuild.sh} ${rebuild} > log2 2>&1 || { cat log2; exit 1; }
+            tail -n 1 log2 >&2
+            cat log log2 > $out
           '';
 
         # A NEW VERSION ON TRIAL (boot/trial.nix; IN-3): armed after a rebuild,

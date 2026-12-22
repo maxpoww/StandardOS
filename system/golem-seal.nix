@@ -201,11 +201,21 @@ let
           # that must not compile blind (the nightly update) stops here and
           # tries again later; any other build goes on without it, as before
           # (a dock install builds the version the machine already runs).
-          if [ "$crc" = 75 ] && [ "''${GOLEM_REBUILD_NEED_CACHE:-}" = 1 ]; then
+          if [ "$crc" = 75 ] && { [ "''${GOLEM_REBUILD_NEED_CACHE:-}" = 1 ] || [ "''${GOLEM_REBUILD_NEED_CACHE:-}" = published ]; }; then
             echo "golem-rebuild: not building — whether this version's published cache exists is unknown (no network, or no GitHub), and without it the build would compile what the lane already built" >&2
             exit 75
           fi
           if [ -n "$cargs" ]; then mapfile -t extra <<< "$cargs"; fi
+          # 76: THIS VERSION HAS NO PUBLISHED CACHE (GitHub said so, or the
+          # version is not one the lane knows). GOLEM_REBUILD_NEED_CACHE=
+          # published is the first start's newest version (the "Finishing
+          # the installation" screen, machine/setup): a 2 GB laptop never
+          # sets out to compile a whole system the lane did not publish —
+          # its caller builds the version it was installed with instead.
+          if [ -z "$cargs" ] && [ "''${GOLEM_REBUILD_NEED_CACHE:-}" = published ]; then
+            echo "golem-rebuild: not building — this version has no published cache, and the build would compile what the lane builds" >&2
+            exit 76
+          fi
         fi
       ''}
       rm -f /run/golem-owner-waits /run/golem-rebuild-staged
@@ -244,8 +254,19 @@ let
         :   # no trial on this system (boot/trial.nix)
         ''}
       }
+      # A PROGRESS LOG (GOLEM_REBUILD_LOG=<file>; the "Finishing the
+      # installation" screen reads it: machine/setup/progress.jq). nix writes
+      # what it does as one JSON event a line (--log-format internal-json,
+      # which nixos-rebuild passes on to the toplevel's `nix build`), and its
+      # whole stderr goes to the file — not to the caller's too: the events
+      # are most of that stream (a path's unpacked bytes, every 8 KiB), and
+      # the caller says the errors from the file.
       rc=0
-      nixos-rebuild "''${args[@]}" "''${extra[@]}" || rc=$?
+      if [ -n "''${GOLEM_REBUILD_LOG:-}" ]; then
+        nixos-rebuild "''${args[@]}" "''${extra[@]}" --log-format internal-json 2>> "$GOLEM_REBUILD_LOG" || rc=$?
+      else
+        nixos-rebuild "''${args[@]}" "''${extra[@]}" || rc=$?
+      fi
       if [ "$rc" = 0 ] && [ -n "$waits" ]; then
         printf '%s\nupdate\n' "$(readlink -f /nix/var/nix/profiles/system)" > /run/golem-rebuild-staged
         arm_trial

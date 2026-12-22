@@ -576,6 +576,8 @@ let
           echo "update: the files in $co do not build here — the machine stays as it was" >&2
         elif [ "$rrc" = 75 ]; then
           echo "update: GitHub could not be asked for ''${new:0:12}'s published pieces — nothing compiled, the machine stays as it was" >&2
+        elif [ "$rrc" = 76 ]; then
+          echo "update: ''${new:0:12} has no published pieces — nothing compiled, the machine stays as it was" >&2
         else
           echo "update: ''${new:0:12} does not build here — the machine stays as it was" >&2
         fi
