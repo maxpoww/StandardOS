@@ -271,8 +271,9 @@ pkgs.testers.runNixOSTest {
       after = [ "network-pre.target" "firewall.service" ];
       serviceConfig.Type = "oneshot";
       path = [ pkgs.iptables ];
+      # (NTP is cut at the upstream instead — its chronyd stopped: timesyncd
+      # starts long before this unit could, and would win the race.)
       script = ''
-        if [ -e /var/lib/golem-test/block-ntp ]; then iptables -I OUTPUT -p udp --dport 123 -j REJECT; fi
         if [ -e /var/lib/golem-test/block-github ]; then iptables -I OUTPUT -p tcp --dport 8443 -j REJECT --reject-with tcp-reset; fi
       '';
     };
@@ -314,11 +315,13 @@ pkgs.testers.runNixOSTest {
         os.environ["QEMU_OPTS"] = ""
 
     def again(mode="ok", cut=()):
-        """From a running machine: back to "just installed", then off."""
+        """From a running machine: back to "just installed", then off. (A new
+        install has no date saved by timesyncd either.)"""
         new_paths(mode)
         machine.succeed(
             "rm -rf /var/lib/golem/first-boot.built /var/lib/golem/setup.* /var/lib/golem/setup "
-            "/var/lib/golem-test/block-* /var/lib/golem-test/calls /var/lib/golem-test/profile; "
+            "/var/lib/golem-test/block-* /var/lib/golem-test/calls /var/lib/golem-test/profile "
+            "/var/lib/systemd/timesync/clock /var/lib/private/systemd/timesync/clock; "
             ": > /var/lib/golem/first-boot.pending"
         )
         for c in cut:
@@ -521,18 +524,26 @@ pkgs.testers.runNixOSTest {
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
 
     with subtest("clock-ntp: a clock in 2009: set by NTP, then done"):
+        # NTP answers once the screen is waiting for it (answering from the
+        # start, timesyncd would set the clock before the screen looked).
         again()
+        upstream.succeed("systemctl stop chronyd.service")
         boot(qemu_opts="-rtc base=2009-06-01")
         screen("Poniendo la hora", timeout=300)
+        upstream.succeed("systemctl start chronyd.service")
         finishes()
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
         assert int(machine.succeed("date +%Y")) >= 2026
+        out = machine.succeed("journalctl -b -1 -u golem-setup --no-pager")
+        assert "the clock: set by NTP" in out, out[-2000:]
 
     with subtest("clock-http: a clock in 2009 with NTP blocked: a plain HTTP Date, forward only"):
-        again(cut=("ntp",))
+        again()
+        upstream.succeed("systemctl stop chronyd.service")
         boot(qemu_opts="-rtc base=2009-06-01")
         screen("Poniendo la hora", timeout=300)
         finishes()
+        upstream.succeed("systemctl start chronyd.service")
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
         out = machine.succeed("journalctl -b -1 -u golem-setup --no-pager")
         assert "from an HTTP Date" in out, out[-2000:]
