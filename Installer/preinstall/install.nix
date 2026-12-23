@@ -61,7 +61,7 @@
 # DESTRUCTIVE (unless --rehearse). The named disk is repartitioned without
 # recovery. --yes is required for a non-interactive run precisely so that
 # a mistyped device in a script cannot quietly eat a machine.
-{ pkgs, standardSrc, overrideArgs, standardRev ? "", dockSrc ? null }:
+{ pkgs, standardSrc, overrideArgs, standardRev ? "", dockSrc ? null, notBefore ? 0 }:
 
 let
   lib = pkgs.lib;
@@ -110,11 +110,15 @@ pkgs.writeShellApplication {
     nix nixos-install-tools gnused gnugrep jq git
     cryptsetup lvm2
     diffutils gnutar gzip
+    # 5d, this machine's own system (system/machine/setup/install-build.sh):
+    # the probe, the unit it runs in, the clock, the bar's reader.
+    curl systemd gawk
   ];
   text = ''
     disk=""; owner="max"; fullname=""; hostname="Standard"
     system=""; labkey=""; labwifi=""; assume_yes=false
     prepare_only=false; skip_prepare=false; rehearse=false; force_floor=false
+    own_off=false
     src="${standardSrc}"
 
     # The keyboard step's answer, already derived into its four values by
@@ -196,6 +200,11 @@ pkgs.writeShellApplication {
         # hardware. Also `golem.floor` on the medium's kernel command line
         # (the boot menu's edit key), for an install from the screen.
         --floor)        force_floor=true; shift ;;
+        # THE LAB'S WAY TO THE FIRST START'S SCREEN (U1, 2026-12-23): leave
+        # this machine's own system to the first start, as before the one
+        # restart existed (step 5d). Also `golem.later` on the medium's
+        # kernel command line, for an install from the screen.
+        --no-own-build) own_off=true; shift ;;
         -h|--help)
           echo "usage: golem-install --disk DEV [--owner NAME] [--full-name STR]"
           echo "                     [--hostname NAME] [--system PATH] [--lab-ssh KEY] [--lab-wifi SSID] [--yes]"
@@ -1442,6 +1451,41 @@ pkgs.writeShellApplication {
     # trigger (#118) — the verify below runs, then the surface waits for ENTER.
     echo "##golem 100/100 done"
 
+    # ── 5d. THIS MACHINE'S OWN SYSTEM, BEFORE THE ONE RESTART (U1; Max,
+    # 2026-12-23: "¿no podemos hacer todo reiniciando una sola vez?" —
+    # "antes del ISO"). Everything above made the copied system (gen-1)
+    # whole; it is on the disk now (sync). With internet, the installer
+    # builds what the first start's screen would build — the same program,
+    # golem-setup-build, inside the new system — and the first start is
+    # already the owner's own system: their account, their language, one
+    # disk password. Fallback BY CONSTRUCTION: only a finished build removes
+    # first-boot.pending, so every other end (no internet, too little
+    # memory, the battery, ESC, a stall, the cap, a power cut, a stick
+    # pulled) leaves exactly the disk of before, and the screen finishes at
+    # the first start. It never fails the install: it always exits 0.
+    #
+    # The network the person chose in the installer's Wi-Fi step goes with
+    # the machine first, built or not (gen-1 and gen-2 start online). The
+    # surface leaves its name in /run/golem-install/wifi-profile.
+    if [[ -r /run/golem-install/wifi-profile ]]; then
+      wprof=$(head -n 1 /run/golem-install/wifi-profile)
+      if [[ "$wprof" == /etc/NetworkManager/system-connections/*.nmconnection && -f "$wprof" ]] \
+         && install -D -m 600 -o root -g root "$wprof" "$mnt/etc/NetworkManager/system-connections/''${wprof##*/}"; then
+        check_ok "network: the Wi-Fi network chosen here is the new system's too (''${wprof##*/})"
+      else
+        check_warn "network: could not give the new system the Wi-Fi network chosen here"
+      fi
+    fi
+    sync
+    own_result="later none"
+    if [[ "$rehearse" != true ]]; then
+      own_env=(GOLEM_OWN_MNT="$mnt" GOLEM_OWN_NOT_BEFORE=${toString notBefore})
+      [[ "$own_off" == true ]] && own_env+=(GOLEM_OWN_OFF=1)
+      # (Its markers, ##own, go to the surface; its own words to its log.)
+      env "''${own_env[@]}" bash "$src/system/machine/setup/install-build.sh" 2>>"$logdir/own-system.log" || true
+      own_result=$(head -n 1 /run/golem-install-own/result 2>/dev/null || echo "later none")
+    fi
+
     # ── #118 — VERIFY the install: the second bar, a real offline pre-flight ──
     # "will this boot?" asked on /mnt BEFORE the reboot, not hoped for after it.
     # Results go to the LOG; the surface shows only the bar and, at the end, the
@@ -1450,7 +1494,19 @@ pkgs.writeShellApplication {
     # /mnt is still mounted here (the script never unmounts).
     vlog="$logdir/verify.txt"; : > "$vlog"
     vfail=0
-    sys=$(readlink -f /mnt/nix/var/nix/profiles/system 2>/dev/null || true)
+    # The new system's paths are read INSIDE the new disk (/mnt), their links
+    # followed there: a system built here (5d) is only in /mnt's store, not in
+    # the medium's, where readlink -f would look and find nothing.
+    in_mnt() {
+      local p=$1 i=0 l
+      while [ -L "/mnt$p" ] && [ "$i" -lt 40 ]; do
+        l=$(readlink "/mnt$p")
+        case $l in /*) p=$l ;; *) p=''${p%/*}/$l ;; esac
+        i=$(( i + 1 ))
+      done
+      printf '%s' "$p"
+    }
+    sys=$(in_mnt /nix/var/nix/profiles/system)
 
     echo "##verify 12/100 bootloader"
     if [ -e /mnt/boot/EFI/BOOT/BOOTX64.EFI ] || [ -d /mnt/boot/grub ] || [ -d /mnt/boot/loader ]; then
@@ -1481,13 +1537,13 @@ pkgs.writeShellApplication {
     sleep 1
 
     echo "##verify 28/100 system"
-    if [ -n "$sys" ] && [ -e "$sys" ]; then
+    if [[ "$sys" == /nix/store/* ]] && [ -e "/mnt$sys" ]; then
       echo "ok   system profile → $sys" >> "$vlog"
     else echo "FAIL system profile missing" >> "$vlog"; vfail=$(( vfail + 1 )); fi
     sleep 1
 
     echo "##verify 44/100 kernel"
-    if [ -n "$sys" ] && [ -e "$sys/kernel" ] && [ -e "$sys/initrd" ]; then
+    if [[ "$sys" == /nix/store/* ]] && [ -e "/mnt$(in_mnt "$sys/kernel")" ] && [ -e "/mnt$(in_mnt "$sys/initrd")" ]; then
       echo "ok   kernel + initrd present" >> "$vlog"
     else echo "FAIL kernel/initrd missing" >> "$vlog"; vfail=$(( vfail + 1 )); fi
     sleep 1
@@ -1511,6 +1567,13 @@ pkgs.writeShellApplication {
       echo "ok   owner is loginable (password and/or key)" >> "$vlog"
     else echo "FAIL owner not loginable" >> "$vlog"; vfail=$(( vfail + 1 )); fi
     sleep 1
+
+    # 5d's outcome, a NOTE and never a failure: a machine that builds its
+    # own system at the first start is a healthy install (the road of before).
+    case $own_result in
+      built) echo "note this machine's own system was built here: the first start is it ($sys)" >> "$vlog" ;;
+      *)     echo "note this machine's own system is built at the first start (''${own_result#later })" >> "$vlog" ;;
+    esac
 
     echo "##verify 100/100 done"
     if [ "$vfail" -eq 0 ]; then

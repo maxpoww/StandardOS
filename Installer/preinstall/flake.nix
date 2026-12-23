@@ -115,6 +115,10 @@
         # first update starts from. "" when the medium is built from files
         # that are in no commit.
         standardRev = nixpkgs.lib.removeSuffix "-dirty" (self.rev or self.dirtyRev or "");
+        # A clock earlier than this is wrong (the commit's own time): the
+        # installer's own build sets it right first, as the first start's
+        # screen does with the baked systems' standard.setup.notBefore.
+        notBefore = self.lastModified or 0;
       };
 
       # The surface. Its keyboard table is rendered from the parent's
