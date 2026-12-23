@@ -774,6 +774,11 @@ pkgs.writeShellApplication {
       run partprobe "$disk" 2>/dev/null || true
       run udevadm settle
 
+      # The BIOS-boot partition starts empty (2026-12-23): wiping a disk
+      # clears its tables, not its sectors, and an earlier Standard on this
+      # disk had its GRUB core in this very megabyte. Zeroed, whatever the
+      # check finds there after the install is this install's.
+      run dd if=/dev/zero of="$(part 1)" bs=1M count=1 conv=fsync status=none
       run mkswap -L swap "$(part 2)"
       run mkfs.ext4 -F -L standard "$(part 3)"
     fi
@@ -1452,14 +1457,25 @@ pkgs.writeShellApplication {
       echo "ok   bootloader on the ESP" >> "$vlog"
     else echo "FAIL no bootloader on /mnt/boot" >> "$vlog"; vfail=$(( vfail + 1 )); fi
     # ON BIOS THE BOOT CODE IS ON THE DISK ITSELF, NOT IN A FILE (2026-12-23):
-    # the firmware runs the chosen disk's first sector, and GRUB's boot.img
-    # there carries the word "GRUB". Read back from the disk that was chosen:
-    # boot code on another disk, or none, is a machine that does not start.
+    # the firmware runs the chosen disk's first sector (GRUB's boot.img),
+    # which loads GRUB's core from the 1 MiB BIOS-boot partition. Both are
+    # read back from the disk that was chosen: boot code on another disk, or
+    # none, is a machine that does not start. boot.img is known by its own
+    # error words ("Hard Disk", "Geom"): the word "GRUB" is not in Standard's
+    # (grub-quiet.patch takes the greeting out; the first try of this check
+    # looked for it and called a good install failed). The partition was
+    # zeroed when it was made (step 2), so anything in its first sector is
+    # this install's core.
     if [[ "$firmware" == "bios" ]]; then
-      if dd if="$disk" bs=440 count=1 2>/dev/null | grep -qa GRUB; then
-        echo "ok   GRUB's boot code is on $disk" >> "$vlog"
+      if dd if="$disk" bs=440 count=1 2>/dev/null | grep -qa 'Hard Disk'; then
+        echo "ok   GRUB's boot code is in the first sector of $disk" >> "$vlog"
       else
         echo "FAIL no GRUB boot code in the first sector of $disk" >> "$vlog"; vfail=$(( vfail + 1 ))
+      fi
+      if [[ "$(dd if="$(part 1)" bs=512 count=1 2>/dev/null | tr -d '\0' | wc -c)" -gt 0 ]]; then
+        echo "ok   GRUB's core is in the BIOS-boot partition ($(part 1))" >> "$vlog"
+      else
+        echo "FAIL the BIOS-boot partition $(part 1) is empty: no GRUB core" >> "$vlog"; vfail=$(( vfail + 1 ))
       fi
     fi
     sleep 1
