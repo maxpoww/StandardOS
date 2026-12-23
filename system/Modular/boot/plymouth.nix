@@ -18,6 +18,26 @@
 { config, lib, pkgs, ... }:
 
 let
+  # THE ONE WORD THE BAR SAYS, IN THE MACHINE'S LANGUAGE (2026-12-23): under
+  # the bar an encrypted disk's password is asked with one dim word, and it
+  # said "Password" in every language (seen on a Spanish install, test 5).
+  # The splash runs before any catalogue can be read, so the word is put
+  # into the theme when the system is built: a machine's own system says it
+  # in its language. The medium's baked systems are English, so the very
+  # first start of an encrypted install still says "Password".
+  passwordWords = {
+    de = "Passwort";
+    es = "Contraseña";
+    fr = "Mot de passe";
+    it = "Password";
+    pt = "Senha";
+    pt_PT = "Palavra-passe";
+  };
+  localeTag = builtins.head (lib.splitString "." config.standard.locale.defaultLocale);   # pt_PT
+  passwordWord = passwordWords.${localeTag}
+    or passwordWords.${builtins.head (lib.splitString "_" localeTag)}
+    or "Password";
+
   # The theme: a script module drawing the bar. Two 1px colour tiles the script
   # scales — the bar (white) and a dim track.
   # (Named golem until 2026-11-22; the bar itself is the same.)
@@ -26,7 +46,13 @@ let
     ''
       d=$out/share/plymouth/themes/standard
       mkdir -p "$d"
-      cp ${./golem-plymouth/golem.script} "$d/standard.script"
+      substitute ${./golem-plymouth/golem.script} "$d/standard.script" \
+        --subst-var-by passwordWord ${lib.escapeShellArg passwordWord}
+      # (The word really went in: a script that still holds the placeholder
+      # would ask for "@passwordWord@".)
+      if grep -q '@passwordWord@' "$d/standard.script"; then
+        echo "the password word did not go into the theme" >&2; exit 1
+      fi
       # WHITE ON BLACK (THE STANDARD, D6, 2026-12-05): before a person has
       # chosen anything there is no colour — macOS and Windows start with a
       # white mark on black. The installer's bar is white too, so the boot bar

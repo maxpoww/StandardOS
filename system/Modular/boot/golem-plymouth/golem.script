@@ -85,7 +85,8 @@ Plymouth.SetRefreshFunction(
 # a theme with no password function draws nothing: the bar just stood there
 # and nobody knew to type (VM, 2026-10-28). Under the bar while it is asked:
 # one dim word, and a dot in the bar's orange for each character typed. Gone
-# once the passphrase is taken.
+# once the passphrase is taken. (The word is put in when the theme is built,
+# in the machine's language: boot/plymouth.nix.)
 pw_label = Sprite();
 pw_dots  = Sprite();
 pw_y = bar_y + bar_height + Math.Int(bar_height * 1.2);
@@ -98,7 +99,7 @@ fun place_centred(sprite, image, y) {
 
 Plymouth.SetDisplayPasswordFunction(
   fun (prompt, bullets) {
-    place_centred(pw_label, Image.Text("Password", 0.6, 0.6, 0.6, 1, "Sans 15"), pw_y);
+    place_centred(pw_label, Image.Text("@passwordWord@", 0.6, 0.6, 0.6, 1, "Sans 15"), pw_y);
     dots = "";
     i = 0;
     while (i < bullets) {
