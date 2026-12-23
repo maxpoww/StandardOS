@@ -72,14 +72,14 @@ built_file=$VAR/first-boot.built
 log=$VAR/setup/nix.log
 
 say_log() { echo "golem-setup: $*" >&2; }
-# Seconds that only go forward (/proc/uptime): every wait and every "for how
-# long" is measured with these. The wall clock is what this screen may put
-# right — from 2009 to today in one step — and a wait measured with it ended
-# the moment NTP set the clock (fix_clock never saw NTP's answer, and every
-# timer here, "taking longer than usual" too, ran out at once: checks.setup-vm,
-# clock-ntp). The wall clock (wall) is only asked whether it is wrong.
-now() { local up; { read -r up _ < /proc/uptime; } 2>/dev/null && [ -n "$up" ] && { echo "${up%.*}"; return; }; date +%s; }
-wall() { date +%s; }
+# The clock, the network and a Wi-Fi network chosen: shared with the
+# installer's build of this machine's own system (setup/clock.sh, net.sh,
+# wifi.sh) — one code, sourced. Next to this file, or where the unit says.
+lib=${GOLEM_SETUP_LIB:-${BASH_SOURCE[0]%/*}}
+for lib_f in clock net wifi; do
+  # shellcheck source=/dev/null
+  . "$lib/$lib_f.sh" || { echo "golem-setup: $lib/$lib_f.sh is missing" >&2; exit 1; }
+done
 # A file the next start must find after a power cut (the tries, the bar
 # kept): written whole and flushed, the file and then its folder. Without it
 # a cut in a try's first seconds lost them — ext4 holds a new file's data up
@@ -173,40 +173,7 @@ inhibit() {
 }
 
 # ── the network ───────────────────────────────────────────────────────────
-# The probe: cache.nixos.org must answer as the cache it is (client.nix's
-# test), and GitHub must answer (the newest version's pieces are there).
-# curl's code names the cause: 6 DNS, 7/28 unreachable, a TLS error the clock
-# or an interception; an http:// answer that is not the cache, a portal.
-probe_cache=fail; probe_github=fail; probe_why=""
-probe() {
-  local body code rc=0
-  body=$(mktemp "$RUN/probe.XXXXXX")
-  code=$(curl -sS --max-time 8 -o "$body" -w '%{http_code}' "$CACHE_URL/nix-cache-info" 2>/dev/null) || rc=$?
-  if [ "$rc" = 0 ] && [ "$code" = 200 ] && grep -q '^StoreDir: /nix/store$' "$body"; then
-    probe_cache=ok; probe_why=""
-  else
-    probe_cache=fail
-    case $rc in
-      6) probe_why=dns ;;
-      7 | 28 | 56 | 52) probe_why=unreachable ;;
-      35 | 51 | 53 | 54 | 58 | 59 | 60 | 77 | 80 | 82 | 83 | 90 | 91) probe_why=tls ;;
-      *) probe_why=other ;;
-    esac
-    if [ "$probe_why" = tls ] || [ "$probe_why" = other ]; then
-      : > "$body"; rc=0
-      code=$(curl -s --max-time 8 -o "$body" -w '%{http_code}' "$CACHE_HTTP/nix-cache-info" 2>/dev/null) || rc=$?
-      if [ "$rc" = 0 ] && { [ "$code" != 200 ] || ! grep -q '^StoreDir: /nix/store$' "$body"; }; then
-        probe_why=portal
-      fi
-    fi
-  fi
-  rm -f "$body"
-  rc=0
-  code=$(curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$GITHUB_URL" 2>/dev/null) || rc=$?
-  if [ "$rc" = 0 ] && [[ "$code" =~ ^[23] ]]; then probe_github=ok; else probe_github=fail; fi
-  return 0
-}
-online() { [ "$probe_cache" = ok ]; }
+# The probe: setup/net.sh (probe, online).
 
 # What NetworkManager has: a device that works, Wi-Fi, its radio. A
 # connection that is not Wi-Fi is a cable (a phone's USB tethering is one
@@ -261,59 +228,7 @@ radio_on() {   # the radio was switched off in software: on again, and a scan at
   rescan_until=$(( $(now) + RESCAN_GRACE )); scan_at=0
 }
 
-# A NETWORK THE PERSON CHOSE, made by root as NetworkManager's own file: the
-# password is never on a command line (/proc/*/cmdline is anyone's to read).
-# Named after the network, kept for the owner's own system (gen-2 starts
-# online).
-kf_escape() {   # a keyfile string value
-  local v=$1
-  v=${v//\\/\\\\}; v=${v//$'\n'/\\n}; v=${v//$'\t'/\\t}; v=${v//$'\r'/\\r}
-  [[ $v == ' '* ]] && v="\\s${v# }"
-  printf '%s' "$v"
-}
-kf_ssid() {   # a name with nothing but plain characters as itself; else its bytes
-  local s=$1
-  if [[ $s =~ ^[A-Za-z0-9\ _.@+-]+$ ]] && [[ $s != ' '* ]] && [[ $s != *' ' ]]; then printf '%s' "$s"; return; fi
-  printf '%s' "$s" | od -An -tu1 -v | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /;/g; s/$/;/'
-}
-wifi_connect() {   # ssid psk security hidden → 0 connected, 1 refused (the password), 2 other
-  local ssid=$1 psk=$2 sec=$3 hidden=$4 uuid name file mgmt=""
-  if [[ $sec == *802.1X* ]]; then return 3; fi
-  if [ -n "$psk" ]; then
-    if [[ $sec == *WPA3* ]] && [[ $sec != *WPA2* ]] && [[ $sec != *WPA1* ]]; then mgmt=sae
-    elif [[ $sec == *WEP* ]]; then mgmt=wep
-    else mgmt=wpa-psk; fi
-  fi
-  uuid=$(cat /proc/sys/kernel/random/uuid 2>/dev/null || od -An -tx1 -N16 /dev/urandom | tr -d ' \n' | sed 's/^\(.\{8\}\)\(.\{4\}\)\(.\{4\}\)\(.\{4\}\)/\1-\2-\3-\4-/')
-  name=$(printf '%s' "$ssid" | tr -c 'A-Za-z0-9_.-' '_' | cut -c1-40)
-  file=$NMDIR/${name:-wifi}-${uuid:0:8}.nmconnection
-  install -d -m 700 "$NMDIR"
-  (
-    umask 077
-    {
-      printf '[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=true\n\n' "$(kf_escape "$ssid")" "$uuid"
-      printf '[wifi]\nmode=infrastructure\nssid=%s\n' "$(kf_ssid "$ssid")"
-      [ "$hidden" = 1 ] && printf 'hidden=true\n'
-      case $mgmt in
-        wpa-psk | sae) printf '\n[wifi-security]\nkey-mgmt=%s\npsk=%s\n' "$mgmt" "$(kf_escape "$psk")" ;;
-        wep) printf '\n[wifi-security]\nkey-mgmt=none\nwep-key-type=2\nwep-key0=%s\n' "$(kf_escape "$psk")" ;;
-      esac
-      printf '\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
-    } > "$file.tmp"
-  )
-  chmod 600 "$file.tmp" && mv -f "$file.tmp" "$file"
-  nmcli connection load "$file" >/dev/null 2>&1 || nmcli connection reload >/dev/null 2>&1
-  if nmcli --wait 45 connection up uuid "$uuid" >/dev/null 2>"$RUN/nmcli.err"; then
-    return 0
-  fi
-  say_log "the network '$ssid' did not come up: $(head -c 300 "$RUN/nmcli.err")"
-  # A profile that did not work does not stay (nor reach the owner's system).
-  nmcli connection delete uuid "$uuid" >/dev/null 2>&1
-  rm -f "$file"
-  if [ -n "$psk" ] && grep -qiE 'secrets were required|password|802-11-wireless-security|psk|auth' "$RUN/nmcli.err"; then return 1; fi
-  [ -n "$psk" ] && return 1
-  return 2
-}
+# A network the person chose: setup/wifi.sh (wifi_connect).
 
 # The person's answers, from the screen.
 handle_request() {
@@ -346,35 +261,10 @@ handle_request() {
 }
 
 # ── the clock ─────────────────────────────────────────────────────────────
-# A dead CMOS battery starts the machine in 2009, 2000 or 2020, and HTTPS then
-# fails as "not yet valid". NTP first (it needs no TLS); else the Date of a
-# plain HTTP answer — only ever FORWARD, and never earlier than the medium's
-# own commit time (nix's signatures, not TLS, decide what is installed).
-clock_wrong() { [ "$(wall)" -lt "$NOT_BEFORE" ]; }
-fix_clock() {
-  local t0 d="" when
-  set_state clock clock; S[step]=1; publish
-  timedatectl set-ntp true >/dev/null 2>&1
-  t0=$(now)
-  while [ $(( $(now) - t0 )) -lt "$NTP_WAIT" ]; do
-    if [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && ! clock_wrong; then
-      say_log "the clock: set by NTP"
-      return 0
-    fi
-    sleep "$TICK"; tui_tick; power_tick
-  done
-  d=$(curl -sI --max-time 8 "$CACHE_HTTP/" 2>/dev/null | tr -d '\r' | sed -n 's/^[Dd]ate: *//p' | head -n1)
-  when=""
-  [ -n "$d" ] && when=$(date -d "$d" +%s 2>/dev/null)
-  [[ "$when" =~ ^[0-9]+$ ]] || when=0
-  [ "$when" -ge "$NOT_BEFORE" ] || when=$NOT_BEFORE
-  if [ "$when" -gt "$(wall)" ]; then
-    from="the time the medium was made"
-    [ -n "$d" ] && from="an HTTP Date"
-    date -s "@$when" >/dev/null 2>&1 && say_log "the clock: set forward to $(date -d "@$when" -u '+%F %T') UTC, from $from"
-  fi
-  return 0
-}
+# setup/clock.sh: clock_wrong, fix_clock — with the screen saying so, and
+# the screen and the power looked after while it waits for NTP.
+clock_begin() { set_state clock clock; S[step]=1; publish; }
+clock_tick() { tui_tick; power_tick; }
 
 # ── the rebuild lock: another of the system's jobs holding it ─────────────
 lock_holder() {   # the unit holding the rebuild lock, if it is not our build

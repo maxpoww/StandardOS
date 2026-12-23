@@ -451,10 +451,13 @@
           grubDevices = baked.config.boot.loader.grub.devices;
           grubPrepare = baked.config.boot.loader.grub.extraPrepareConfig;
           initrdList = baked.config.environment.etc."golem/initrd-modules".source;
-          # (For checks.bake-setup-screen: every baked system shows the screen.)
+          # (For checks.bake-setup-screen: every baked system shows the screen,
+          # and carries the build the installer runs before its one restart —
+          # without it the installer's step 5d would skip, unsaid.)
           setupScreen = baked.config.standard.setup.screen.enable
             && baked.config.systemd.services ? golem-setup
-            && !baked.config.systemd.timers.golem-first-boot.enable;
+            && !baked.config.systemd.timers.golem-first-boot.enable
+            && bakedLib.elem baked.config.standard.setup.buildCommand baked.config.environment.systemPackages;
         };
       # COVERAGE: every class in BOTH firmwares (firmware picks grub-bios vs
       # grub-efi → a different leaf-list), plus the floor in both. So any
@@ -815,7 +818,8 @@
         # the ladder to the desktop, the screen killed, the gates and the
         # inhibitor, a slow disk, the memory stick still in.
         # Every system the medium bakes shows the screen at its first start
-        # (and has no first-boot timer): the systems installs copy.
+        # (and has no first-boot timer), and has golem-setup-build for the
+        # installer's own build (install.nix 5d): the systems installs copy.
         bake-setup-screen =
           let without = builtins.filter (e: !e.setupScreen) bakedUnique; in
           if without != [ ] then

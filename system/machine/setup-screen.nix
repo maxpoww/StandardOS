@@ -55,6 +55,22 @@ let
     GOLEM_SETUP_VAR = "/var/lib/golem";
   };
   plymouth = "${config.boot.plymouth.package}/bin/plymouth";
+  # The code the screen shares with the installer (setup/clock.sh, net.sh,
+  # wifi.sh): run.sh is in the store as a file of its own, so it is told
+  # where they are.
+  setupLib = pkgs.linkFarm "golem-setup-lib"
+    (map (n: { name = "${n}.sh"; path = ./setup + "/${n}.sh"; }) [ "clock" "net" "wifi" ]);
+
+  # THE BUILD, ONE ENTRY FOR TWO CALLERS: golem-setup-build.service at the
+  # first start, and the installer, which runs it inside the new system
+  # before its one restart (Installer/preinstall/install.nix, 5d;
+  # setup/install-build.sh). The same program and the same PATH either way.
+  buildCommand = pkgs.writeShellScriptBin "golem-setup-build" ''
+    # (The unit's PATH as it was: its own entries and what NixOS adds to
+    # every unit — findutils, systemd.)
+    export PATH=${lib.makeBinPath [ config.standard.machine.updateCommand pkgs.jq pkgs.coreutils pkgs.findutils pkgs.gnugrep pkgs.gnused config.systemd.package ]}
+    exec ${pkgs.bash}/bin/bash ${./setup/worker.sh} "$@"
+  '';
 
   # R3'S NOTICE (the design's "a diary line and a notice"): the screen handed
   # the machine to the desktop (setup/run.sh later_notice, setup/after.sh);
@@ -84,6 +100,13 @@ in
       install, this machine's own system is built on tty1, before any
       desktop, and the machine restarts into it (the medium's bake turns it
       on; a machine's own systems never carry it)'';
+    buildCommand = lib.mkOption {
+      type = lib.types.package;
+      internal = true;
+      readOnly = true;
+      default = buildCommand;
+      description = "golem-setup-build: one try of the first start's build (setup/worker.sh), as the unit and the installer run it.";
+    };
     notBefore = lib.mkOption {
       type = lib.types.int;
       default = 0;
@@ -119,6 +142,7 @@ in
           GOLEM_SETUP_SCREEN = "${screen}";
           GOLEM_SETUP_PROGRESS = "${./setup/progress.jq}";
           GOLEM_SETUP_NOT_BEFORE = toString cfg.notBefore;
+          GOLEM_SETUP_LIB = "${setupLib}";
           TERM = "linux";
         };
         serviceConfig = {
@@ -153,7 +177,6 @@ in
         description = "Standard: finishing the installation (the build)";
         unitConfig.ConditionPathExists = pending;
         restartIfChanged = false;
-        path = [ config.standard.machine.updateCommand pkgs.jq pkgs.coreutils pkgs.gnugrep pkgs.gnused ];
         environment = places;
         serviceConfig = {
           Type = "oneshot";
@@ -169,9 +192,12 @@ in
           # (Result=oom-kill): the orchestrator tries once more, one build at
           # a time.
           OOMPolicy = "stop";
-          ExecStart = "${pkgs.bash}/bin/bash ${./setup/worker.sh}";
+          ExecStart = "${buildCommand}/bin/golem-setup-build";
         };
       };
+
+      # The installer finds it here, in the system it just installed.
+      environment.systemPackages = [ buildCommand ];
 
       # The background job of today is only the hand-over's (run.sh starts
       # it): no timer.
