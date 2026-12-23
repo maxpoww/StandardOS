@@ -417,3 +417,82 @@
   ████████████████████████████████████░░░░░░    88%   
 
   A desligar para proteger a bateria; quando o ligar, continua onde ficou.
+=== 27-cable-wifi 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ligado por cabo, mas sem internet: escolha uma rede Wi-Fi ou experimente
+  outro cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escreva para filtrar  ·  ↑↓ mover  ·  ENTER liga
+=== 28-cable 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ligado por cabo, mas sem internet: verifique o router, ou ligue o seu
+  telemóvel por USB com «Partilhar internet» ativado.
+=== 29-cable-portal-wifi 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ligado por cabo, mas a rede pede para iniciar sessão numa página web: escolha
+  uma rede Wi-Fi ou experimente outro cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escreva para filtrar  ·  ↑↓ mover  ·  ENTER liga
+=== 30-cable-portal 80x25
+
+  A concluir a instalação
+  Quase pronto. Não desligue o computador.
+  Costuma demorar entre 5 e 30 minutos. Reinicia-se sozinho quando terminar.
+
+  › ligação         
+    transferência   
+    montagem        
+    pronto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Ligado por cabo, mas a rede pede para iniciar sessão numa página web:
+  experimente outro cabo, ou ligue o seu telemóvel por USB com «Partilhar
+  internet» ativado.
+
+  ESC  Usar o computador agora — termina da próxima vez que houver internet

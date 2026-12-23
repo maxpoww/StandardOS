@@ -418,3 +418,81 @@
 
   Turning off to protect the battery; when you turn it on, it continues where
   it left off.
+=== 27-cable-wifi 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connected by cable, but no internet: choose a Wi-Fi network or try another
+  cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  type to narrow  ·  ↑↓ move  ·  ENTER connects
+=== 28-cable 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connected by cable, but no internet: check the router, or connect your phone
+  by USB with «Share internet» on.
+=== 29-cable-portal-wifi 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connected by cable, but the network asks you to sign in on a web page: choose
+  a Wi-Fi network or try another cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  type to narrow  ·  ↑↓ move  ·  ENTER connects
+=== 30-cable-portal 80x25
+
+  Finishing the installation
+  Almost there. Do not turn off the computer.
+  It usually takes 5 to 30 minutes. It restarts by itself when it is done.
+
+  › connection   
+    download     
+    building     
+    done         
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connected by cable, but the network asks you to sign in on a web page: try
+  another cable, or connect your phone by USB with «Share internet» on.
+
+  ESC  Use the computer now — it finishes the next time there is internet

@@ -417,3 +417,81 @@
   ████████████████████████████████████░░░░░░    88%   
 
   Se apaga para cuidar la batería; al encenderla, sigue donde quedó.
+=== 27-cable-wifi 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectada por cable, pero sin internet: elige una red Wi-Fi o prueba otro
+  cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 28-cable 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectada por cable, pero sin internet: revisa el router, o conecta tu
+  teléfono por USB con «Compartir internet» activado.
+=== 29-cable-portal-wifi 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectada por cable, pero la red pide entrar en una página web: elige una red
+  Wi-Fi o prueba otro cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 30-cable-portal 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues la computadora.
+  Suele tardar entre 5 y 30 minutos. Se reinicia sola cuando termina.
+
+  › conexión   
+    descarga   
+    armado     
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectada por cable, pero la red pide entrar en una página web: prueba otro
+  cable, o conecta tu teléfono por USB con «Compartir internet» activado.
+
+  ESC  Usar la computadora ahora — termina la próxima vez que haya internet

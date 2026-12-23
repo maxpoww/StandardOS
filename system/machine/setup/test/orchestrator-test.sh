@@ -109,8 +109,13 @@ echo "nmcli $*" >> "$T/calls"
 case "$*" in
   "-t -f TYPE,STATE,CONNECTION device") cat "$T/nm-devices" 2>/dev/null ;;
   "-t -f WIFI-HW,WIFI radio") cat "$T/nm-radio" 2>/dev/null || echo enabled:enabled ;;
-  "radio wifi on") echo enabled:enabled > "$T/nm-radio" ;;
-  *"device wifi list"*) cat "$T/nm-wifi" 2>/dev/null ;;
+  "radio wifi on") echo enabled:enabled > "$T/nm-radio"; : > "$T/nm-waking" ;;
+  # (A radio switched off finds nothing; one just turned back on, nothing
+  # the first time it is asked.)
+  *"device wifi list"*)
+    case $(cat "$T/nm-radio" 2>/dev/null) in *:disabled) exit 0 ;; esac
+    [ -e "$T/nm-waking" ] && { rm -f "$T/nm-waking"; exit 0; }
+    cat "$T/nm-wifi" 2>/dev/null ;;
   "connection load "*) ;;
   *"connection up uuid "*)
     f=$(grep -l "uuid=${@: -1}" "$NMDIR"/*.nmconnection | head -1)
@@ -195,7 +200,7 @@ pending() { [ -e "$T/var/first-boot.pending" ] && echo there || echo gone; }
 tries_of() { grep -c '^update ' <<< "$calls"; }
 
 # Every state written has a cause the screen has words for.
-CAUSES=" checking no-device choose no-internet portal enterprise hardblock waiting-net clock prepare download build finish battery-low lock handover deferred shutdown poweroff "
+CAUSES=" checking no-device choose no-internet portal enterprise hardblock waiting-net clock prepare download build finish battery-low lock handover deferred shutdown poweroff cable-wifi cable cable-portal-wifi cable-portal "
 every_state_has_its_words() {
   local bad_lines
   bad_lines=$(awk -v c="$CAUSES" '{ if ($2 == "" || index(c, " " $2 " ") == 0) print }' "$T/trace" 2>/dev/null | head -3)
@@ -355,6 +360,51 @@ echo ok > "$T/updates"
 run_orch
 has "a captive portal is named for what it is" "$trace" "wifi portal"
 is "…another network, then done" "$(pending) $asked" "gone reboot "
+
+# A CABLE WITH NO INTERNET BEHIND IT (a router offline, a login page): the
+# cable is said to be one — never «» — with the actions this machine has.
+case_setup cable
+echo down > "$T/net"; printf 'ethernet:connected:Wired connection 1\n' > "$T/nm-devices"
+later 2.5 'echo up > "$T/net"'
+echo ok > "$T/updates"
+run_orch
+has "a cable with no internet, no Wi-Fi card: the cable is named, the router and the phone are the actions" "$trace" "connect cable "
+hasnt "…never a Wi-Fi list, never an empty name" "$trace" "wifi "
+is "…the internet back: done" "$(pending) $asked" "gone reboot "
+every_state_has_its_words cable
+
+case_setup cable-wifi
+echo down > "$T/net"; printf 'ethernet:connected:Wired connection 1\nwifi:disconnected:\n' > "$T/nm-devices"
+printf ' :Casa:72:WPA2\n' > "$T/nm-wifi"
+later 2.5 'echo up > "$T/net"'
+echo ok > "$T/updates"
+run_orch
+has "a cable with no internet and a Wi-Fi card: the cable is named, with the Wi-Fi list" "$trace" "wifi cable-wifi"
+hasnt "…never an empty name" "$trace" "wifi no-internet"
+is "…the internet back: done" "$(pending) $asked" "gone reboot "
+
+case_setup cable-portal
+echo portal > "$T/net"; printf 'ethernet:connected:Wired connection 1\n' > "$T/nm-devices"
+later 2.5 'echo up > "$T/net"'
+echo ok > "$T/updates"
+run_orch
+has "a login page on the cable: said as the cable's" "$trace" "connect cable-portal"
+is "…then done" "$(pending) $asked" "gone reboot "
+
+# THE RADIO SWITCHED OFF: turned back on, its networks asked for at once, and
+# the list never emptied meanwhile — "No Wi-Fi found" is never said of a
+# machine that has Wi-Fi.
+case_setup radio-back
+echo down > "$T/net"; printf 'wifi:disconnected:\n' > "$T/nm-devices"; echo enabled:disabled > "$T/nm-radio"
+printf ' :Casa:72:WPA2\n' > "$T/nm-wifi"
+later 4 'echo up > "$T/net"'
+echo ok > "$T/updates"
+run_orch
+has "the radio switched off: turned back on" "$calls" "nmcli radio wifi on"
+has "…and its networks asked for at once" "$calls" "nmcli device wifi rescan"
+has "…the list shown" "$trace" "wifi choose"
+hasnt "…never \"no Wi-Fi found\"" "$trace" "connect no-device"
+is "…then done" "$(pending) $asked" "gone reboot "
 
 case_setup clock
 d=$($real_date +%s); echo $(( -20 * 365 * 86400 )) > "$T/clock-offset"; export GOLEM_SETUP_NOT_BEFORE=$((d - 86400))

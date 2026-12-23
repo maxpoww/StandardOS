@@ -417,3 +417,82 @@
   ████████████████████████████████████░░░░░░    88%   
 
   Se apaga para cuidar la batería; al encenderlo, sigue donde se quedó.
+=== 27-cable-wifi 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues el computador.
+  Suele tardar entre 5 y 30 minutos. Se reinicia solo cuando termina.
+
+  › conexión   
+    descarga   
+    montaje    
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cable, pero sin internet: elige una red Wi-Fi o prueba otro
+  cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 28-cable 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues el computador.
+  Suele tardar entre 5 y 30 minutos. Se reinicia solo cuando termina.
+
+  › conexión   
+    descarga   
+    montaje    
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cable, pero sin internet: revisa el router, o conecta tu móvil
+  por USB con «Compartir Internet» activado.
+=== 29-cable-portal-wifi 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues el computador.
+  Suele tardar entre 5 y 30 minutos. Se reinicia solo cuando termina.
+
+  › conexión   
+    descarga   
+    montaje    
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cable, pero la red pide iniciar sesión en una página web: elige
+  una red Wi-Fi o prueba otro cable.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  escribe para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 30-cable-portal 80x25
+
+  Terminando de instalar
+  Ya casi está. No apagues el computador.
+  Suele tardar entre 5 y 30 minutos. Se reinicia solo cuando termina.
+
+  › conexión   
+    descarga   
+    montaje    
+    listo      
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cable, pero la red pide iniciar sesión en una página web:
+  prueba otro cable, o conecta tu móvil por USB con «Compartir Internet»
+  activado.
+
+  ESC  Usar el computador ahora — termina la próxima vez que haya internet

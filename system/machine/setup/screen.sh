@@ -177,6 +177,12 @@ words() {
   w no-device  "$(say "No Wi-Fi found. Connect a network cable, or your phone by USB with «Share internet» on.")"
   w no-internet "$(say "Connected to «{0}», but no internet: choose another network or connect a cable.")"
   w portal     "$(say "This network asks you to sign in on a web page: choose another network or connect a cable.")"
+  # A cable with no internet behind it: it has no name, and the actions are
+  # the ones the machine has (a Wi-Fi network only where a card can use one).
+  w cable-wifi "$(say "Connected by cable, but no internet: choose a Wi-Fi network or try another cable.")"
+  w cable      "$(say "Connected by cable, but no internet: check the router, or connect your phone by USB with «Share internet» on.")"
+  w cable-portal-wifi "$(say "Connected by cable, but the network asks you to sign in on a web page: choose a Wi-Fi network or try another cable.")"
+  w cable-portal "$(say "Connected by cable, but the network asks you to sign in on a web page: try another cable, or connect your phone by USB with «Share internet» on.")"
   w enterprise "$(say "This network needs a user name: choose another one or connect a cable.")"
   w hardblock  "$(say "Turn Wi-Fi on with its switch or its key")"
   w password   "$(say "Password for «{0}»")"
@@ -342,7 +348,8 @@ frame() {
 
   # The cause and its action (a state without words does not exist).
   case $cause in
-    choose | no-device | portal | hardblock | waiting-net | handover | deferred | shutdown | poweroff)
+    choose | no-device | portal | hardblock | waiting-net | handover | deferred | shutdown | poweroff | \
+    cable-wifi | cable | cable-portal-wifi | cable-portal)
       para "$C_VALUE" "${W[$cause]}" ;;
     no-internet) fill "${W[no-internet]}" "$arg"; para "$C_VALUE" "$FILLED" ;;
     battery-low) fill "${W[battery-low]}" "${S[battery]:-$arg}"; para "$C_RED" "$FILLED" ;;

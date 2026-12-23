@@ -59,11 +59,17 @@ mk 23-handover    state=handover cause=handover step=2 pct=41
 mk 24-deferred    state=handover cause=deferred step=1 pct=0
 mk 25-shutdown    state=shutdown cause=shutdown step=3 pct=88
 mk 26-poweroff    state=poweroff cause=poweroff step=3 pct=88 power=critical battery=5
+# A cable with no internet behind it: named as a cable (never «»), with the
+# Wi-Fi list only where there is a card to use it.
+mk 27-cable-wifi  state=wifi cause=cable-wifi step=1 pct=0
+mk 28-cable       state=connect cause=cable step=1 pct=0
+mk 29-cable-portal-wifi state=wifi cause=cable-portal-wifi step=1 pct=0
+mk 30-cable-portal state=connect cause=cable-portal step=1 pct=0 offer=1
 states=("$T"/st/[0-9]*)
 dumps=(); for s in "${states[@]}"; do dumps+=(--dump "$s"); done
 
 LANGS="en:en_US es:es_MX es_ES:es_ES pt:pt_BR pt_PT:pt_PT fr:fr_FR de:de_DE it:it_IT"
-CAUSES="checking no-device choose no-internet portal enterprise hardblock waiting-net clock prepare download build finish battery-low lock handover deferred shutdown poweroff"
+CAUSES="checking no-device choose no-internet portal enterprise hardblock waiting-net clock prepare download build finish battery-low lock handover deferred shutdown poweroff cable-wifi cable cable-portal-wifi cable-portal"
 for lt in $LANGS; do
   lang=${lt%%:*}; loc=${lt#*:}
   printf '{ "language": "%s.UTF-8" }\n' "$loc" > "$T/$lang.json"
@@ -97,6 +103,10 @@ for lt in $LANGS; do
     [ -n "$v" ] || missing+=" $c"
   done
   [ -z "$missing" ] && ok "$lang: every cause has its words" || bad "$lang: no words for:$missing"
+
+  # A name in quotes is never empty (a cable has none: it is said to be one).
+  empty=$(grep -m1 -e '«»' -e '»«' -e '«  »' "$o")
+  [ -z "$empty" ] && ok "$lang: no empty «» name" || bad "$lang: an empty name: $empty"
 
   # On the console: only letters its font draws.
   undrawable=$(sed '/^=== /d; s/[ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜáíóúñÑßªº¿¡«»°±²·█░▒▓›]//g' "$o.console" | LC_ALL=C grep -m1 '[^ -~]')

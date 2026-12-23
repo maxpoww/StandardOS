@@ -58,6 +58,9 @@ DONE_HOLD=${GOLEM_SETUP_DONE_HOLD:-5}
 BACKOFF=(${GOLEM_SETUP_BACKOFF:-10 30 60 120})
 PROBE_EVERY=${GOLEM_SETUP_PROBE_EVERY:-5}
 SCAN_EVERY=${GOLEM_SETUP_SCAN_EVERY:-15}
+RESCAN_EVERY=${GOLEM_SETUP_RESCAN_EVERY:-2}    # the radio just back on: the list asked for this often…
+RESCAN_GRACE=${GOLEM_SETUP_RESCAN_GRACE:-30}   # …this long, or until it finds a network
+NOTICES=${GOLEM_SETUP_NOTICES:-/var/lib/golem-notices}   # what the owner's desktop reads (a hand-over's notice)
 POWER_EVERY=${GOLEM_SETUP_POWER_EVERY:-5}
 
 pending=$VAR/first-boot.pending
@@ -205,20 +208,26 @@ probe() {
 }
 online() { [ "$probe_cache" = ok ]; }
 
-# What NetworkManager has: a device that works, Wi-Fi, its radio.
-wifi_dev=0; connected_ssid=""; connected=0; radio=on
+# What NetworkManager has: a device that works, Wi-Fi, its radio. A
+# connection that is not Wi-Fi is a cable (a phone's USB tethering is one
+# too): it has no name to say — the screen says "by cable".
+wifi_dev=0; connected_ssid=""; connected=0; wired=0; radio=on
 read_devices() {
   local line t st con
-  wifi_dev=0; connected=0; connected_ssid=""
+  wifi_dev=0; connected=0; wired=0; connected_ssid=""
   while IFS= read -r line; do
     t=${line%%:*}; line=${line#*:}; st=${line%%:*}; con=${line#*:}
     case $t in
       wifi) wifi_dev=1
             case $st in connected | 'connected '*) connected=1; connected_ssid=$con ;; esac ;;
       loopback | bridge | tun | wireguard | dummy | wifi-p2p) ;;
-      *) case $st in connected | 'connected '*) connected=1 ;; esac ;;
+      *) case $st in connected | 'connected '*) connected=1; wired=1 ;; esac ;;
     esac
   done < <(nmcli -t -f TYPE,STATE,CONNECTION device 2>/dev/null)
+  read_radio
+}
+read_radio() {
+  local line
   radio=on
   line=$(nmcli -t -f WIFI-HW,WIFI radio 2>/dev/null) || line=""
   case $line in
@@ -226,13 +235,30 @@ read_devices() {
     *:disabled) radio=soft ;;
   esac
 }
-scan_at=0
+# THE WI-FI LIST. A radio switched off finds nothing, and a radio just turned
+# back on finds nothing for a moment: neither empties the list the screen
+# shows (a scan then once left "No Wi-Fi found" on a machine that has it,
+# checks.setup-vm-wifi). Just after the radio is back, the list is asked for
+# every RESCAN_EVERY seconds until networks are found or RESCAN_GRACE is up.
+scan_at=0; rescan_until=0
 scan() {
+  scan_at=$(now)
+  read_radio
+  [ "$radio" = on ] || return 0
   # in-use:ssid:signal:security, as the screen lists them (strongest first,
   # one line a network; nmcli escapes a ':' in a name as '\:').
   nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan auto 2>/dev/null \
-    | awk -F'\n' 'length($0) > 0' > "$RUN/wifi.tmp" && mv -f "$RUN/wifi.tmp" "$RUN/wifi"
-  scan_at=$(now)
+    | awk -F'\n' 'length($0) > 0' > "$RUN/wifi.tmp"
+  if [ ! -s "$RUN/wifi.tmp" ] && [ "$(now)" -lt "$rescan_until" ]; then rm -f "$RUN/wifi.tmp"; return 0; fi
+  mv -f "$RUN/wifi.tmp" "$RUN/wifi"
+  [ ! -s "$RUN/wifi" ] || rescan_until=0
+}
+radio_on() {   # the radio was switched off in software: on again, and a scan at once
+  say_log "the Wi-Fi radio was off: turned back on, and its networks asked for"
+  nmcli radio wifi on >/dev/null 2>&1
+  radio=on
+  nmcli device wifi rescan >/dev/null 2>&1   # (refused while the card wakes: the list below asks again)
+  rescan_until=$(( $(now) + RESCAN_GRACE )); scan_at=0
 }
 
 # A NETWORK THE PERSON CHOSE, made by root as NetworkManager's own file: the
@@ -691,16 +717,31 @@ while :; do
       if clock_wrong && { online || [ "$probe_why" = tls ] || [ "$probe_why" = portal ]; }; then
         fix_clock; probe_at=0; continue
       fi
-      # Why there is no internet, and what to do about it.
-      if [ "$radio" = soft ]; then nmcli radio wifi on >/dev/null 2>&1; radio=on; fi
-      if [ "$connected" = 1 ] && [ "$probe_why" = portal ]; then set_state wifi portal "$connected_ssid"
-      elif [ "$connected" = 1 ]; then set_state wifi no-internet "$connected_ssid"
+      # Why there is no internet, and what to do about it — with the actions
+      # this machine has: the Wi-Fi list only where a Wi-Fi card can use it.
+      # A Wi-Fi network is named; a cable is said to be one ("by cable").
+      if [ "$radio" = soft ]; then radio_on; fi
+      wifi_usable=0; [ "$wifi_dev" = 1 ] && [ "$radio" != hard ] && wifi_usable=1
+      if [ -n "$connected_ssid" ] && [ "$probe_why" = portal ]; then set_state wifi portal "$connected_ssid"
+      elif [ -n "$connected_ssid" ]; then set_state wifi no-internet "$connected_ssid"
+      elif [ "$wired" = 1 ] && [ "$wifi_usable" = 1 ]; then
+        if [ "$probe_why" = portal ]; then set_state wifi cable-portal-wifi; else set_state wifi cable-wifi; fi
+      elif [ "$wired" = 1 ]; then
+        if [ "$probe_why" = portal ]; then set_state connect cable-portal; else set_state connect cable; fi
       elif [ "$wifi_dev" = 1 ] && [ "$radio" = hard ]; then set_state connect hardblock
       elif [ "$wifi_dev" = 1 ]; then set_state wifi choose
       else set_state connect no-device; fi
-      if [ "${S[state]}" = wifi ] && [ $(( $(now) - scan_at )) -ge "$SCAN_EVERY" ]; then scan; fi
-      # (A Wi-Fi card that finds no network: the cable, or the phone.)
-      if [ "${S[cause]}" = choose ] && [ ! -s "$RUN/wifi" ]; then set_state connect no-device; fi
+      every=$SCAN_EVERY; [ "$(now)" -ge "$rescan_until" ] || every=$RESCAN_EVERY
+      if [ "${S[state]}" = wifi ] && [ $(( $(now) - scan_at )) -ge "$every" ]; then scan; fi
+      # (A Wi-Fi card that finds no network: the cable, or the phone — once a
+      # radio just turned back on has had its time to look.)
+      if [ ! -s "$RUN/wifi" ] && [ "$(now)" -ge "$rescan_until" ]; then
+        case ${S[cause]} in
+          choose) set_state connect no-device ;;
+          cable-wifi) set_state connect cable ;;
+          cable-portal-wifi) set_state connect cable-portal ;;
+        esac
+      fi
       if [ $(( $(now) - offline_since )) -ge "$OFFER_AFTER" ]; then S[offer]=1; fi
       ;;
     wait-net)

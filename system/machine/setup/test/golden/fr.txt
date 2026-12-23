@@ -426,3 +426,83 @@
 
   Extinction pour protéger la batterie ; au prochain démarrage, il reprend là
   où il s'était arrêté.
+=== 27-cable-wifi 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connecté par câble, mais sans Internet : choisissez un réseau Wi-Fi ou
+  essayez un autre câble.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  tapez pour filtrer  ·  ↑↓ déplacer  ·  ENTER connecte
+=== 28-cable 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connecté par câble, mais sans Internet : vérifiez le routeur, ou branchez
+  votre téléphone en USB avec « Partage de connexion » activé.
+=== 29-cable-portal-wifi 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connecté par câble, mais le réseau demande de se connecter sur une page web :
+  choisissez un réseau Wi-Fi ou essayez un autre câble.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  tapez pour filtrer  ·  ↑↓ déplacer  ·  ENTER connecte
+=== 30-cable-portal 80x25
+
+  Fin de l'installation
+  C'est presque fini. N'éteignez pas l'ordinateur.
+  Cela prend en général de 5 à 30 minutes. Il redémarre tout seul à la fin.
+
+  › connexion        
+    téléchargement   
+    assemblage       
+    terminé          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connecté par câble, mais le réseau demande de se connecter sur une page web :
+  essayez un autre câble, ou branchez votre téléphone en USB avec « Partage de
+  connexion » activé.
+
+  ESC  Utiliser l'ordinateur maintenant — il terminera la prochaine fois
+       qu'Internet sera là

@@ -418,3 +418,81 @@
 
   Desligando para proteger a bateria; ao ligar de novo, ele continua de onde
   parou.
+=== 27-cable-wifi 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cabo, mas sem internet: escolha uma rede Wi-Fi ou tente outro
+  cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  digite para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 28-cable 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cabo, mas sem internet: verifique o roteador, ou conecte seu
+  celular por USB com «Compartilhar internet» ativado.
+=== 29-cable-portal-wifi 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cabo, mas a rede pede login em uma página da web: escolha uma
+  rede Wi-Fi ou tente outro cabo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  digite para filtrar  ·  ↑↓ mover  ·  ENTER conecta
+=== 30-cable-portal 80x25
+
+  Concluindo a instalação
+  Quase lá. Não desligue o computador.
+  Costuma levar de 5 a 30 minutos. Ele reinicia sozinho quando terminar.
+
+  › conexão    
+    download   
+    montagem   
+    pronto     
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Conectado por cabo, mas a rede pede login em uma página da web: tente outro
+  cabo, ou conecte seu celular por USB com «Compartilhar internet» ativado.
+
+  ESC  Usar o computador agora — ele termina na próxima vez que houver internet

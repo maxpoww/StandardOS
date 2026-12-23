@@ -442,3 +442,85 @@
 
   Wird ausgeschaltet, um den Akku zu schonen; beim nächsten Einschalten geht es
   weiter, wo es aufgehört hat.
+=== 27-cable-wifi 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Per Kabel verbunden, aber kein Internet: Wähle ein WLAN oder versuch ein
+  anderes Kabel.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+
+  tippen zum Filtern  ·  ↑↓ bewegen  ·  ENTER verbindet
+=== 28-cable 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Per Kabel verbunden, aber kein Internet: Prüf den Router, oder schließ dein
+  Handy per USB mit eingeschaltetem »USB-Tethering« an.
+=== 29-cable-portal-wifi 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Per Kabel verbunden, aber das Netz verlangt eine Anmeldung auf einer
+  Webseite: Wähle ein WLAN oder versuch ein anderes Kabel.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+
+  tippen zum Filtern  ·  ↑↓ bewegen  ·  ENTER verbindet
+=== 30-cable-portal 80x25
+
+  Installation wird abgeschlossen
+  Fast geschafft. Schalte den Computer nicht aus.
+  Das dauert meist 5 bis 30 Minuten. Er startet von selbst neu, wenn er fertig
+  ist.
+
+  › Verbindung   
+    Download     
+    Aufbau       
+    fertig       
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Per Kabel verbunden, aber das Netz verlangt eine Anmeldung auf einer
+  Webseite: Versuch ein anderes Kabel, oder schließ dein Handy per USB mit
+  eingeschaltetem »USB-Tethering« an.
+
+  ESC  Den Computer jetzt benutzen — er wird fertig, sobald es wieder Internet
+       gibt

@@ -420,6 +420,13 @@ pkgs.testers.runNixOSTest {
         # neighbours' routers).
         own = machine.succeed("cat /sys/class/net/wlan1/phy80211/rfkill*/index").strip()
         machine.succeed(f"rfkill block {own}")
+        # …and "No Wi-Fi found" is never said of this machine meanwhile: the
+        # list stays, and the radio, back on, is asked for its networks at once.
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            text = tty()
+            assert "No se encontró Wi-Fi" not in text, text
+            time.sleep(0.5)
         machine.wait_until_fails(f"rfkill list {own} | grep -q 'Soft blocked: yes'", timeout=60)
         # (A scan while it was off empties the list, and the screen says "no
         # Wi-Fi" until the next one: keys typed then are not the list's.)
@@ -526,6 +533,22 @@ pkgs.testers.runNixOSTest {
         machine.sleep(130)
         screen("ESC")                                   # the offer (decision 2)
         assert "Terminando de instalar" in tty()
+        machine.unblock()
+        finishes()
+        machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)
+
+    with subtest("cable: a cable with no internet behind it: the cable is named (never «»), and it goes on when the internet is back"):
+        # A cable to a router with no way out: QEMU's user network (eth0:
+        # DHCP, nothing behind it), given to NetworkManager for this start
+        # only; the test's own cable to the upstream (eth1) is pulled. This
+        # machine has no Wi-Fi card: the router and the phone are the actions.
+        machine.succeed("mkdir -p /etc/NetworkManager/conf.d && printf '[keyfile]\\nunmanaged-devices=interface-name:eth1\\n' > /etc/NetworkManager/conf.d/99-golem-test-cable.conf")
+        again()
+        machine.start()
+        machine.block()
+        text = screen("Conectada por cable, pero sin internet: revisa el router", timeout=300)
+        assert "«»" not in text and "Wi-Fi «" not in text and "escribe para filtrar" not in text, text
+        machine.succeed("rm -f /etc/NetworkManager/conf.d/99-golem-test-cable.conf")
         machine.unblock()
         finishes()
         machine.start(); machine.wait_for_unit("multi-user.target", timeout=300)

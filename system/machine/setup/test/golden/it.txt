@@ -421,3 +421,81 @@
 
   Spegnimento per proteggere la batteria; alla riaccensione riprende da dove si
   era fermato.
+=== 27-cable-wifi 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connesso via cavo, ma senza Internet: scegli una rete Wi-Fi o prova un altro
+  cavo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  scrivi per filtrare  ·  ↑↓ muovi  ·  ENTER connette
+=== 28-cable 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connesso via cavo, ma senza Internet: controlla il router, o collega il
+  telefono via USB con «Tethering USB» attivo.
+=== 29-cable-portal-wifi 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connesso via cavo, ma la rete chiede di accedere da una pagina web: scegli
+  una rete Wi-Fi o prova un altro cavo.
+
+  › 
+    › Casa                              ███░
+      Vecino del quinto piso, el de...  ██░░
+      Biblioteca                        █░░░
+      Oficina                           ███░
+
+  scrivi per filtrare  ·  ↑↓ muovi  ·  ENTER connette
+=== 30-cable-portal 80x25
+
+  Completamento dell'installazione
+  Ci siamo quasi. Non spegnere il computer.
+  Di solito ci vogliono da 5 a 30 minuti. Si riavvia da solo quando ha finito.
+
+  › connessione    
+    download       
+    assemblaggio   
+    fatto          
+
+  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░     0%   
+
+  Connesso via cavo, ma la rete chiede di accedere da una pagina web: prova un
+  altro cavo, o collega il telefono via USB con «Tethering USB» attivo.
+
+  ESC  Usa il computer ora — finirà la prossima volta che ci sarà Internet
