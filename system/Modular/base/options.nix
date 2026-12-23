@@ -113,6 +113,7 @@
       default = "unknown";
     };
     intelBusId = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
+    amdBusId = lib.mkOption { type = lib.types.nullOr lib.types.str; default = null; };
     gpu2 = lib.mkOption {
       type = lib.types.enum [ "none" "intel" "amd" "nvidia" "virtio" "other" ];
       default = "none";

@@ -112,6 +112,31 @@ let
       ];
     }
     {
+      name = "an AMD laptop with an NVIDIA card beside it (synthetic: no lab machine is one)";
+      facts = (import ../../Installer/preinstall/fixtures/synthetic-amd-nvidia-laptop/facts.nix { }).standard.hardware;
+      expect = c: [
+        (ex "amd microcode" c.hardware.cpu.amd.updateMicrocode)
+        (ex "nvidia driver on (offload)" (lib.elem "nvidia" c.services.xserver.videoDrivers))
+        (ex "turing+: open module" (c.hardware.nvidia.open == true))
+        (ex "PRIME offload enabled" c.hardware.nvidia.prime.offload.enable)
+        (ex "PRIME: the AMD card's bus id from facts" (c.hardware.nvidia.prime.amdgpuBusId == "PCI:5:0:0"))
+        (ex "PRIME: no Intel bus id invented" (c.hardware.nvidia.prime.intelBusId == ""))
+        (ex "PRIME nvidia bus id from facts" (c.hardware.nvidia.prime.nvidiaBusId == "PCI:1:0:0"))
+        (ex "no thermald on an AMD laptop" (!c.services.thermald.enable))
+      ];
+    }
+    {
+      # The same machine as a census that could not read the addresses
+      # wrote it (and as every census did before 2026-12-23): no offload
+      # leaf, and a system that evaluates.
+      name = "an AMD laptop with an NVIDIA card, no bus ids in the facts (the open driver, and it composes)";
+      facts = removeAttrs (import ../../Installer/preinstall/fixtures/synthetic-amd-nvidia-laptop/facts.nix { }).standard.hardware [ "nvidiaBusId" "amdBusId" ];
+      expect = c: [
+        (ex "no nvidia driver" (!(lib.elem "nvidia" c.services.xserver.videoDrivers)))
+        (ex "no PRIME offload" (!c.hardware.nvidia.prime.offload.enable))
+      ];
+    }
+    {
       name = "hp Pavilion dm4 (FAILING amd Radeon gpu2 — the #33 hold default)";
       facts = (import ../../Installer/preinstall/fixtures/hp-pavilion-dm4/facts.nix { }).standard.hardware;
       expect = c: [

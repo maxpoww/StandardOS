@@ -570,6 +570,7 @@
           synthetic = [
             { name = "nvidia-turing";     path = ./Installer/preinstall/fixtures/synthetic-nvidia-desktop-turing/facts.nix; }
             { name = "nvidia-pre-turing"; path = ./Installer/preinstall/fixtures/synthetic-nvidia-desktop-pre-turing/facts.nix; }
+            { name = "amd-nvidia-laptop"; path = ./Installer/preinstall/fixtures/synthetic-amd-nvidia-laptop/facts.nix; }
           ];
         };
 

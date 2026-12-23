@@ -19,7 +19,13 @@ in
       enable = lib.mkOverride 900 true;
       enableOffloadCmd = lib.mkOverride 900 true;
     };
-    intelBusId = lib.mkDefault cfg.intelBusId;
-    nvidiaBusId = lib.mkDefault cfg.nvidiaBusId;
+    # The partner is the Intel card or the AMD one (a laptop with an AMD
+    # processor): each only where the census wrote its address. A `null`
+    # is not a value these options take (2026-12-23: the AMD laptops had no
+    # Intel address, and their own system did not evaluate). The chooser
+    # points here only with the NVIDIA address and one partner's.
+    intelBusId = lib.mkIf (cfg.intelBusId != null) (lib.mkDefault cfg.intelBusId);
+    amdgpuBusId = lib.mkIf (cfg.amdBusId != null) (lib.mkDefault cfg.amdBusId);
+    nvidiaBusId = lib.mkIf (cfg.nvidiaBusId != null) (lib.mkDefault cfg.nvidiaBusId);
   };
 }

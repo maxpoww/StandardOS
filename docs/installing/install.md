@@ -187,7 +187,7 @@ which stage failed. The facts:
 | `ramMB` | the memory; picks the zram tier and the swap size |
 | `gpu`, `intelLegacy`, `nvidiaGen` | the main GPU, an Intel GPU older than Broadwell, the NVIDIA generation |
 | `gpu2`, `gpu2BusAddr`, `gpu2Health` | a second GPU and the result of its sleep and wake test |
-| `nvidiaBusId`, `intelBusId` | PCI slots, only on hybrid laptops |
+| `nvidiaBusId`, `intelBusId` or `amdBusId` | PCI slots, only on hybrid laptops: the NVIDIA card and its partner, the Intel card or (a laptop with an AMD processor) the AMD one |
 | `firmware` | `bios` or `uefi`; picks the boot leaf and the disk layout |
 | `chassis` | `laptop`, `desktop` or `unknown`; picks the power leaves |
 | `vmGuest` | the hypervisor, if any |

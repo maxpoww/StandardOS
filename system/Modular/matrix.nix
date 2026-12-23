@@ -67,6 +67,16 @@ let
       ];
     }
     {
+      name = "an AMD laptop with an NVIDIA card beside it (synthetic; PRIME offload with the AMD card's bus id)";
+      kind = "resolve";
+      path = ../../Installer/preinstall/fixtures/synthetic-amd-nvidia-laptop/facts.nix;
+      expect = [
+        "boot/grub-efi.nix" "cpu/amd-microcode.nix" "gpu/amd.nix"
+        "gpu2/nvidia-offload-turing.nix" "memory/zram-tier2.nix"
+        "swap/hibernation.nix" "disk/policy.nix" "power/laptop.nix"
+      ];
+    }
+    {
       name = "comodore GM45 (BIOS, GMA 4500 → i965 legacy, 1931 MB tier1)";
       kind = "resolve";
       path = ../../Installer/preinstall/fixtures/comodore-gm45/facts.nix;

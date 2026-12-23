@@ -104,6 +104,15 @@ in
       example = "PCI:0:2:0";
       description = "iGPU bus id for PRIME offload (null = no offload).";
     };
+    # (Declared here too: the installer's census and its post-install
+    # questions evaluate THIS profile, and a fact it does not declare is an
+    # evaluation error — see lightSensor below.)
+    amdBusId = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "PCI:5:0:0";
+      description = "The AMD card's bus id on a laptop with an AMD processor and an NVIDIA card beside it, for PRIME offload.";
+    };
     gpu2 = lib.mkOption {
       type = lib.types.enum [ "none" "intel" "amd" "nvidia" "virtio" "other" ];
       default = "none";

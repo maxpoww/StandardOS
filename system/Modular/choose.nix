@@ -29,6 +29,13 @@ let
     nvidiaGen = facts.nvidiaGen or "unknown";
     gpu2 = facts.gpu2 or "none";
     gpu2Health = facts.gpu2Health or "unknown";
+    # PRIME offload needs the NVIDIA card's address and its partner's (the
+    # Intel card, or the AMD one on a laptop with an AMD processor). A
+    # census that could not read them gets no offload leaf: a leaf that
+    # does not evaluate is worse than an NVIDIA card left to the open
+    # driver (2026-12-23).
+    primeIds = (facts.nvidiaBusId or null) != null
+      && ((facts.intelBusId or null) != null || (facts.amdBusId or null) != null);
     cpuVendor = facts.cpuVendor or "unknown";
     firmware = facts.firmware or "uefi";
     broadcomWifi = facts.broadcomWifi or false;
@@ -88,18 +95,18 @@ let
     then [ ]
     else if f.gpu2Health == "failing"
     then [ { group = "gpu2"; leaf = "gpu2/failing.nix"; why = "gpu2=${f.gpu2}, gpu2Health=failing (#33 hold/off)"; } ]
-    else if f.gpu2 == "nvidia" && f.gpu2Health == "working" && f.nvidiaGen == "turing+"
+    else if f.gpu2 == "nvidia" && f.gpu2Health == "working" && f.nvidiaGen == "turing+" && f.primeIds
     then [ { group = "gpu2"; leaf = "gpu2/nvidia-offload-turing.nix"; why = "gpu2=nvidia working, turing+ (PRIME offload)"; } ]
-    else if f.gpu2 == "nvidia" && f.gpu2Health == "working" && f.nvidiaGen == "pre-turing"
+    else if f.gpu2 == "nvidia" && f.gpu2Health == "working" && f.nvidiaGen == "pre-turing" && f.primeIds
     then [ { group = "gpu2"; leaf = "gpu2/nvidia-offload-preturing.nix"; why = "gpu2=nvidia working, pre-turing (PRIME offload)"; } ]
     else if f.gpu2 == "amd" && f.gpu2Health == "working"
     then [ { group = "gpu2"; leaf = "gpu2/amd-offload.nix"; why = "gpu2=amd working (mesa handles offload)"; } ]
-    else [ ];  # working nvidia of unknown gen (iron law → no offload driver), or unknown health
+    else [ ];  # working nvidia of unknown gen (iron law → no offload driver), unknown health, or no bus ids
   gpu2Skip =
     if f.gpu2 == "none"
     then [ { group = "gpu2"; why = "gpu2=none — single-GPU machine"; } ]
     else if gpu2 == [ ]
-    then [ { group = "gpu2"; why = "gpu2=${f.gpu2}/${f.gpu2Health}, nvidiaGen=${f.nvidiaGen} — no offload driver (iron law / verdict discipline)"; } ]
+    then [ { group = "gpu2"; why = "gpu2=${f.gpu2}/${f.gpu2Health}, nvidiaGen=${f.nvidiaGen}${if f.gpu2 == "nvidia" && !f.primeIds then ", no bus ids" else ""} — no offload driver (iron law / verdict discipline)"; } ]
     else [ ];
 
   memory =

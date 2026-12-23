@@ -80,8 +80,10 @@ let
     {
       name = "intel-legacy"; # the 2013-Air class (Haswell and older)
       # (lightSensor: the Air has one, and every fact golem-hw-detect can
-      # write must evaluate here — this one did not, 2026-11-17.)
-      facts.standard.hardware = { gpu = "intel"; intelLegacy = true; ramMB = 4096; cores = 4; cpuVendor = "intel"; chassis = "laptop"; lightSensor = true; };
+      # write must evaluate here — this one did not, 2026-11-17. amdBusId:
+      # the same rule, for a fact the census writes since 2026-12-23; no
+      # real machine has both, the row only asks that each evaluates.)
+      facts.standard.hardware = { gpu = "intel"; intelLegacy = true; ramMB = 4096; cores = 4; cpuVendor = "intel"; chassis = "laptop"; lightSensor = true; amdBusId = "PCI:5:0:0"; };
       expect = cfg: [
         (ex "legacy picks i965" (cfg.environment.sessionVariables.LIBVA_DRIVER_NAME or "" == "i965"))
         (ex "H.264 fallback policy shipped"
