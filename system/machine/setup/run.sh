@@ -594,6 +594,17 @@ ask_power() {
   exit 0
 }
 
+# R3's word on the desktop (the design's "a diary line and a notice"): a note
+# the owner's session reads and says once (setup-screen.nix,
+# golem-setup-later-notice), gone when the machine's own system starts
+# (finished.sh). Not after "use it now": the person chose it, and the screen
+# said what follows.
+later_notice() {
+  install -d -m 755 "$NOTICES" 2>/dev/null
+  date +%s > "$NOTICES/setup-later.tmp" && chmod 644 "$NOTICES/setup-later.tmp" && mv -f "$NOTICES/setup-later.tmp" "$NOTICES/setup-later"
+  return 0
+}
+
 # R3, or the person's "use it now": the desktop of today, and the build
 # finishing in the background (first-boot.nix's job: when the desktop is
 # up, three tries, again every hour).
@@ -607,6 +618,7 @@ hand_over() {   # failed | deferred
     : > "$handed"
     rm -f "$deferred"
     golem-diary "Could not finish setting up this computer yet" -- job=setup ok=no why="It finishes by itself in the background"
+    later_notice
   fi
   [ "$building" = 1 ] && worker_active && systemctl stop --no-block golem-setup-build.service
   reader_stop

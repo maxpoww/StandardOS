@@ -674,6 +674,10 @@ pkgs.testers.runNixOSTest {
         machine.wait_for_unit("greetd.service", timeout=300)
         machine.succeed("test -e /var/lib/golem/setup.handed-over")
         machine.succeed("test -e /var/lib/golem/first-boot.pending")
+        # …and the owner's desktop says so: the hand-over's notice, taken by
+        # the session's notification server (its id, kept as "seen").
+        machine.succeed("test -e /var/lib/golem-notices/setup-later")
+        machine.wait_until_succeeds("grep -qxE '[0-9]+' ${home}/.local/state/golem/setup-later-seen", timeout=240)
         # The screen's tries (its worker's NIX_CONFIG): r1 twice, r2 twice. (The
         # background job the hand-over starts calls the stand-in too.)
         tries = [c for c in calls().splitlines() if "stalled-download-timeout = 90" in c]

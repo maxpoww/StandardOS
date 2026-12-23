@@ -24,6 +24,7 @@ set -u
 VAR=${GOLEM_SETUP_VAR:-/var/lib/golem}
 PROFILE=${GOLEM_SETUP_PROFILE:-/nix/var/nix/profiles/system}
 BOOTED=${GOLEM_SETUP_BOOTED:-/run/booted-system}
+NOTICES=${GOLEM_SETUP_NOTICES:-/var/lib/golem-notices}
 built=$VAR/first-boot.built
 
 if [ "${1:-}" = --built ]; then
@@ -47,7 +48,8 @@ if [ -n "$from" ] && [ "$now" = "$from" ] && [ "$now" != "$sys" ]; then
 fi
 
 golem-diary "Finished setting up this computer" -- job=setup why="Your own system started" || true
-rm -f "$built" "$VAR/first-boot.pending" "$VAR/setup.tries" "$VAR/setup.progress" "$VAR/setup.deferred" "$VAR/setup.handed-over"
+rm -f "$built" "$VAR/first-boot.pending" "$VAR/setup.tries" "$VAR/setup.progress" "$VAR/setup.deferred" "$VAR/setup.handed-over" \
+  "$NOTICES/setup-later"   # (a hand-over's notice: there is nothing left to finish)
 rm -rf "$VAR/setup"
 echo "golem-setup-finished: this machine's own system started ($now)" >&2
 exit 0

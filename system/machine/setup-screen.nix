@@ -55,6 +55,27 @@ let
     GOLEM_SETUP_VAR = "/var/lib/golem";
   };
   plymouth = "${config.boot.plymouth.package}/bin/plymouth";
+
+  # R3'S NOTICE (the design's "a diary line and a notice"): the screen handed
+  # the machine to the desktop (setup/run.sh later_notice, setup/after.sh);
+  # the owner's session says so once, in the diary's own words. The
+  # notification server's id of it is kept as "seen" (checks.setup-vm, ladder).
+  # Said once someone is there to show it: the dock's notification server
+  # comes up after the session does (greeter.nix's return notice).
+  laterNote = "/var/lib/golem-notices/setup-later";
+  laterNotice = pkgs.writeShellScript "golem-setup-later-notice" ''
+    [ -f ${laterNote} ] || exit 0
+    seen="''${XDG_STATE_HOME:-$HOME/.local/state}/golem/setup-later-seen"
+    if [ -f "$seen" ] && [ "$seen" -nt ${laterNote} ]; then exit 0; fi
+    for _ in $(${pkgs.coreutils}/bin/seq 1 60); do
+      ${config.systemd.package}/bin/busctl --user status org.freedesktop.Notifications >/dev/null 2>&1 && break
+      ${pkgs.coreutils}/bin/sleep 1
+    done
+    id=$(${pkgs.libnotify}/bin/notify-send -p -a Golem "$(${golemSay}/bin/golem-say "Could not finish setting up this computer yet")" \
+      "$(${golemSay}/bin/golem-say "It finishes by itself in the background")") || exit 1
+    ${pkgs.coreutils}/bin/mkdir -p "''${seen%/*}"
+    printf '%s\n' "$id" > "$seen"
+  '';
 in
 {
   options.standard.setup = {
@@ -168,6 +189,13 @@ in
       systemd.services.greetd.after = [ "golem-setup.service" ];
       # Seam's lane rebuilds and switches, 10 min after the start.
       systemd.services.seam-update.unitConfig.ConditionPathExists = [ active ];
+      # The hand-over's notice, in the owner's session.
+      systemd.user.services.golem-setup-later-notice = {
+        description = "Standard: say that the installation finishes in the background";
+        wantedBy = [ "graphical-session.target" ];
+        after = [ "graphical-session.target" ];
+        serviceConfig = { Type = "oneshot"; ExecStartPre = "${pkgs.coreutils}/bin/sleep 15"; ExecStart = "${laterNotice}"; };
+      };
     })
   ]);
 }

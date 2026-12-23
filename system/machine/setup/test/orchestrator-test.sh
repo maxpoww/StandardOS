@@ -172,7 +172,7 @@ case_setup() {
   echo Battery > "$T/power/BAT0/type"; echo 80 > "$T/power/BAT0/capacity"; echo Charging > "$T/power/BAT0/status"
   export NMDIR=$T/nm
   export GOLEM_SETUP_RUN=$T/run GOLEM_SETUP_VAR=$T/var GOLEM_SETUP_POWER=$T/power \
-    GOLEM_SETUP_PROFILE=$T/profile GOLEM_SETUP_BOOTED=$T/booted GOLEM_SETUP_NM_DIR=$T/nm \
+    GOLEM_SETUP_PROFILE=$T/profile GOLEM_SETUP_BOOTED=$T/booted GOLEM_SETUP_NM_DIR=$T/nm GOLEM_SETUP_NOTICES=$T/notices \
     GOLEM_SETUP_LOCK=$T/run/rebuild.lock GOLEM_SETUP_PROC_LOCKS=$T/locks GOLEM_SETUP_STORE=$T/store \
     GOLEM_SETUP_PROGRESS=$setup/progress.jq GOLEM_SETUP_NOT_BEFORE=0 \
     GOLEM_SETUP_MEDIUM=$T/medium GOLEM_SETUP_CRYPT=$T/crypt GOLEM_SETUP_TRACE=$T/trace \
@@ -253,6 +253,7 @@ is "use it now: the screen ends, no restart, the build stays pending" "$orc $(pe
 is "…not handed over for good (the next start looks for the internet)" "$([ -e "$T/var/setup.deferred" ] && echo deferred) $([ -e "$T/var/setup.handed-over" ] && echo handed)" "deferred "
 has "…the build in the background" "$calls" "start --no-block golem-first-boot.service"
 has "…the diary says the person chose it" "$calls" "who=you"
+is "…no notice for a choice the person made" "$([ -e "$T/notices/setup-later" ] && echo there || echo none)" none
 is "…the background jobs are let go" "$([ -e "$T/run/active" ] && echo held || echo open)" open
 # The next start, still offline: straight to the desktop.
 : > "$T/calls"; rm -f "$T/trace"
@@ -293,6 +294,7 @@ is "…handed over for good" "$([ -e "$T/var/setup.handed-over" ] && echo yes)" 
 has "…the build in the background" "$calls" "start --no-block golem-first-boot.service"
 has "…the diary says it finishes later" "$calls" 'diary Could not finish setting up this computer yet -- job=setup ok=no'
 has "…and the screen said so" "$trace" "handover handover"
+is "…and the owner's desktop has its notice to say (readable by the owner)" "$(stat -c %a "$T/notices/setup-later" 2>/dev/null)" 644
 every_state_has_its_words r3
 
 case_setup enospc
@@ -465,6 +467,7 @@ SERVICE_RESULT=exit-code EXIT_CODE=killed EXIT_STATUS=SEGV PATH="$B:$PATH" bash 
 calls=$(cat "$T/calls")
 is "the orchestrator crashed: the desktop (r3), the build in the background" "$([ -e "$T/var/setup.handed-over" ] && echo handed) $(grep -c 'start --no-block golem-first-boot.service' <<< "$calls")" "handed 1"
 is "…the background jobs let go" "$([ -e "$T/run/active" ] && echo held || echo open)" open
+is "…and the owner's desktop has its notice to say" "$(stat -c %a "$T/notices/setup-later" 2>/dev/null)" 644
 case_setup after-shutdown
 : > "$T/run/stopping"
 SERVICE_RESULT=signal PATH="$B:$PATH" bash "$setup/after.sh"
