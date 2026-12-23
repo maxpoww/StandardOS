@@ -382,7 +382,7 @@ If nothing here helps, ask for help.
 Whoever helps you needs a few facts. Collect them first:
 
 1. Write down what you did, what you expected, and what happened instead.
-2. Note the version. **Controls → About StandardOS** shows it under the computer's name, for example *StandardOS 26.12 test 5*. In a terminal (<kbd>Super</kbd>+<kbd>E</kbd> opens one), `status` gives its exact code: the twelve letters and digits after *Standard* on its first line. When an update is waiting for a restart, that first line is the next version, and the one running is on the line that starts *Running now:*.
+2. Note the version. **Controls → About StandardOS** shows it under the computer's name, for example *StandardOS 26.12 test 6*. In a terminal (<kbd>Super</kbd>+<kbd>E</kbd> opens one), `status` gives its exact code: the twelve letters and digits after *Standard* on its first line. When an update is waiting for a restart, that first line is the next version, and the one running is on the line that starts *Running now:*.
 3. Type `diary` in a terminal and copy what it shows: the last twenty things done on this computer, by Golem, by you or by the AI, oldest first, with when and why. **Controls → Golem** shows the same diary, newest first.
 4. Take a photo of any message on the screen.
 

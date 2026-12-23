@@ -1,5 +1,5 @@
 # THE VERSION A PERSON READS (Max's decision 13, 2026-12-08: "StandardOS
-# 26.12"; December's test ISOs, "26.12 prueba 1" to "prueba 5").
+# 26.12"; December's test ISOs, "26.12 prueba 1" to "prueba 6").
 #
 # Standard counts its own versions by the year and the month they are cut —
 # not by the NixOS release under it (26.11 today), which tools go on reading
@@ -14,6 +14,6 @@
 #   note     what kind of cut it is, said after the number; "" for a release
 rec {
   version = "26.12";
-  note = "test 5";
+  note = "test 6";
   name = "StandardOS ${version}" + (if note == "" then "" else " ${note}");
 }
