@@ -127,6 +127,7 @@
       setup = import ./setup.nix {
         inherit pkgs;
         keyboardsTable = standard.lib.standard.keyboards.table;
+        standardSrc = standard;
       };
 
       # THE PINS ARE STANDARD'S OWN, OR NOTHING EVALUATES. `follows` makes this

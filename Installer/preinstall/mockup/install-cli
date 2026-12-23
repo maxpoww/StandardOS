@@ -1067,6 +1067,48 @@ t() {
   printf '%s' "$v"
 }
 
+# ══ THE FIRST START'S OWN WORDS (U1, 2026-12-23) ═════════════════════════
+#
+# The Wi-Fi step and the third bar — this machine's own system, built before
+# the one restart (install.nix 5d) — say what the first start's screen says,
+# from the same catalogues (system/i18n/*.json, golem-say): one wording,
+# never a copy, and system/i18n/check.sh holds this file's `say "…"` lines to
+# them too. The installer's language tags are not the catalogues': its es is
+# Spain (es_ES) and its pt Portugal (pt_PT); es-419 and pt-BR are the
+# catalogues' es and pt (golem-say tries es_419, then es). A language with
+# no catalogue says English, as t() does.
+SETUP_LIB=${GOLEM_SETUP_LIB:-$(cd "${BASH_SOURCE[0]%/*}/../../../system/machine/setup" 2>/dev/null && pwd)}
+if ! command -v golem-say >/dev/null 2>&1 && [ -r "$SETUP_LIB/../../i18n/golem-say.sh" ]; then
+  # (A run from the repository: the catalogues beside golem-say.sh.)
+  golem-say() { bash "$SETUP_LIB/../../i18n/golem-say.sh" "$@"; }
+fi
+say_tag() { case $UI in es) printf es_ES ;; pt) printf pt_PT ;; *) printf '%s' "${UI//-/_}" ;; esac; }
+# The language goes to golem-say as an owner's settings file would say it —
+# not as LC_ALL, which bash would try to make its own locale (a warning on the
+# screen where the locale is not there, as on the medium).
+SAY_SETTINGS=${TMPDIR:-/tmp}/golem-install-say.$$.json
+say() { printf '{"language": "%s"}\n' "$(say_tag)" > "$SAY_SETTINGS" 2>/dev/null; GOLEM_SETTINGS=$SAY_SETTINGS golem-say "$@" 2>/dev/null || printf '%s' "$1"; }
+
+# THE CONSOLE'S LETTERS for those words (setup/screen.sh's console_text):
+# fbcon draws code page 437, and a letter it lacks (Portuguese ã õ, the
+# one-glyph … and the dash —) is written the nearest way it has.
+CP437_TEXT='ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜáíóúñÑßªº¿¡«»°±²·█░▒▓↑↓'
+declare -A NEAR=( [ã]=a [õ]=o [Ã]=A [Õ]=O [Á]=A [Í]=I [Ó]=O [Ú]=U [À]=A [È]=E [Ì]=I [Ò]=O [Ù]=U
+  [Â]=A [Ê]=E [Î]=I [Ô]=O [Û]=U [Ë]=E [Ï]=I [œ]=oe [Œ]=OE ['…']=... ['—']=- ['–']=- ['„']='"'
+  ['“']='"' ['”']='"' ['‘']="'" ['’']="'" ['‹']='<' [ẽ]=e [ũ]=u [ĩ]=i )
+ctext() {                        # $1 text → as the console can draw it
+  local s=$1 out='' i c cp
+  if [ "$ASCII" != yes ]; then printf '%s' "$s"; return 0; fi
+  for (( i = 0; i < ${#s}; i++ )); do
+    c=${s:i:1}
+    printf -v cp '%d' "'$c" 2>/dev/null || cp=63
+    if (( cp < 128 )) || [[ $CP437_TEXT == *"$c"* ]]; then out+=$c
+    elif [ -n "${NEAR[$c]+x}" ]; then out+=${NEAR[$c]}
+    else out+='?'; fi
+  done
+  printf '%s' "$out"
+}
+
 # ══ THE INVITATION ═══════════════════════════════════════════════════════
 #
 # THE ATTRACT LOOP, kept whole from census-mock and now doing more work.
@@ -1438,7 +1480,7 @@ paint_pick() {
   # With nothing highlighted yet ENTER takes nothing, so the line says how to
   # choose instead (the same rule as the no-match line above).
   local keys
-  if [ "$NONE" = yes ]; then keys=$(t pick_none); else keys=$(t pick_keys); fi
+  if [ "$NONE" = yes ]; then keys=$(t pick_none); else keys=${PICK_KEYS:-$(t pick_keys)}; fi
   printf '\r%s[2K%s%s%s  ·  %s%s\n' "$esc" "$IND" "$C_DIM" \
     "$( (( ${#MATCH[@]} > VIEW )) \
         && printf '%s  ·  %d %s' "$keys" "$(( ${#MATCH[@]} - VIEW ))" "$(t more)" \
@@ -3134,8 +3176,8 @@ paint_field() {
   if [ -n "$FIELD_ERR" ]; then
     printf '\r%s[2K%s%s%s%s\n' "$esc" "$IND" "$C_RED" "$FIELD_ERR" "$NORM"
   else
-    printf '\r%s[2K%s%s%s  ·  %s%s\n' "$esc" "$IND" "$C_DIM" \
-      "$(t f_keys)" "$(t key_back)" "$NORM"
+    printf '\r%s[2K%s%s%s%s\n' "$esc" "$IND" "$C_DIM" \
+      "${FIELD_KEYS:-$(t f_keys)  ·  $(t key_back)}" "$NORM"
   fi
   printf '\r%s[2K\n' "$esc"
   printf '\r%s[2K%s%s%s%s\n' "$esc" "$IND" "$C_DIM" "$FIELD_FOOT" "$NORM"
@@ -3290,6 +3332,177 @@ step_you() {
   show_cursor
   settle "$(t l_host)" "$HOSTNAME_V"
   settle "$(t l_name)" "$OWNER"
+}
+
+# ══ STEP 6 — THE INTERNET (U1, 2026-12-23) ═══════════════════════════════
+#
+# WITH INTERNET THE INSTALL ENDS IN THE OWNER'S OWN SYSTEM, ONE RESTART (Max:
+# "¿no podemos hacer todo reiniciando una sola vez?"): install.nix's step 5d
+# builds it before the restart. Without internet it is built at the first
+# start, by the "Finishing the installation" screen — the road of before.
+#
+# So this step is shown ONLY to a machine that has no internet AND has a
+# Wi-Fi card: a cable, a network already up (the lab medium's), or no card at
+# all, and nothing is asked. It comes after the password and before the
+# summary, so everything after ENTER runs by itself.
+#
+# It is the first start's own Wi-Fi step brought forward: the same code
+# (setup/net.sh's probe, setup/wifi.sh's list and connection — the password
+# written by root into NetworkManager's own file, never on a command line),
+# the same words, the installer's own pick list and masked field. The
+# network chosen goes with the machine (install.nix copies its file).
+# "Continue without internet" is always the last row: the first start
+# finishes it, and a cable plugged in meanwhile is found by step 5d anyway.
+NET_RUN=${GOLEM_INSTALL_RUN:-/run/golem-install}
+OWN_RUN=${GOLEM_OWN_RUN:-/run/golem-install-own}
+net_libs() {
+  [ -n "$SETUP_LIB" ] || return 1
+  local f
+  for f in clock net wifi; do
+    # shellcheck source=/dev/null
+    . "$SETUP_LIB/$f.sh" 2>/dev/null || return 1
+  done
+  return 0
+}
+# The networks found: in-use:ssid:signal:security (setup/screen.sh's read_nets).
+NETS=(); NSIG=(); NSEC=()
+net_list() {
+  local line rest ssid sig sec dup x
+  NETS=(); NSIG=(); NSEC=()
+  [ -r "$RUN/wifi" ] || return 0
+  while IFS= read -r line; do
+    rest=${line#*:}
+    sec=${rest##*:}; rest=${rest%:*}
+    sig=${rest##*:}; ssid=${rest%:*}
+    ssid=${ssid//\\:/:}
+    [ -n "$ssid" ] || continue
+    dup=no
+    for x in "${NETS[@]}"; do [ "$x" = "$ssid" ] && dup=yes; done
+    [ "$dup" = yes ] && continue
+    NETS+=("$ssid"); NSIG+=("${sig:-0}"); NSEC+=("$sec")
+  done < "$RUN/wifi"
+}
+# A network's row: its name, its signal in four cells (setup/screen.sh's net_row).
+net_row() {
+  local name=${NETS[$1]} sig=${NSIG[$1]:-0} n cells rest
+  [[ $sig =~ ^[0-9]+$ ]] || sig=0
+  n=$(( (sig + 24) / 25 )); (( n > 4 )) && n=4; (( n < 1 )) && n=1
+  cells=$(printf "%${n}s" ''); cells=${cells// /█}
+  rest=$(printf "%$(( 4 - n ))s" ''); rest=${rest// /░}
+  printf '%s  %s%s' "$(pad_to "$(fit_to "$name" 32)" 32)" "$cells" "$rest"
+}
+valid_any() { return 0; }
+valid_ssid() { [ -n "$FIELD_VALUE" ]; }
+# Connect, then wait for the internet behind it (20 s at most): 0 online,
+# 1 the password, 2 it did not come up, 3 it needs a user name, 4 connected
+# but no internet, 5 a sign-in page.
+net_connect() {                  # $1 ssid  $2 password  $3 security  $4 hidden
+  local rc=0 t0
+  screen; stack
+  printf '%s%s%s%s\n' "$IND" "$C_DIM" "$(ctext "$(say "Connecting to «{0}»…" "$1")")" "$NORM"
+  wifi_file=''
+  wifi_connect "$1" "$2" "$3" "$4" || rc=$?
+  (( rc == 0 )) || return "$rc"
+  # Connected: its file goes with the machine, internet or not (it may
+  # well have some at the first start).
+  [ -n "$wifi_file" ] && printf '%s\n' "$wifi_file" > "$NET_RUN/wifi-profile"
+  t0=$(now)
+  while :; do
+    probe
+    online && return 0
+    [ "$probe_why" = portal ] && return 5
+    (( $(now) - t0 < 20 )) || return 4
+    sleep 2
+  done
+}
+step_network() {
+  # The demo (--fake-disks) has no network of its own to set up: no step.
+  # (Its pty test brings stand-ins for nmcli and curl: GOLEM_NET_TEST=1.)
+  if [ "$FAKE_DISKS" = yes ] && [ "${GOLEM_NET_TEST:-0}" != 1 ]; then return 0; fi
+  RUN=$NET_RUN
+  NMDIR=${GOLEM_INSTALL_NM_DIR:-/etc/NetworkManager/system-connections}
+  CACHE_URL=https://cache.nixos.org; CACHE_HTTP=http://cache.nixos.org; GITHUB_URL=https://github.com
+  RESCAN_GRACE=30
+  mkdir -p "$RUN" 2>/dev/null || return 0
+  rm -f "$RUN/wifi-profile"
+  net_libs || return 0
+  say_log() { printf '%s\n' "$*" >> "$RUN/network.log"; }
+  screen; stack
+  printf '%s%s%s%s' "$IND" "$C_DIM" "$(ctext "$(say "Checking the connection")")" "$NORM"
+  probe
+  printf '\r%s[2K' "$esc"
+  online && return 0
+  read_devices
+  [ "$wifi_dev" = 1 ] || return 0
+
+  local msg='' title n ssid sec hidden rc i got
+  while :; do
+    [ "$radio" = soft ] && radio_on
+    scan
+    # (A card just woken finds nothing for a moment: a few seconds' grace.)
+    for (( i = 0; i < 6; i++ )); do
+      { [ -s "$RUN/wifi" ] || [ "$radio" = hard ]; } && break
+      sleep 1; scan
+    done
+    net_list
+    n=${#NETS[@]}
+    PICK_NAME=(); PICK_HAY=()
+    for (( i = 0; i < n; i++ )); do PICK_NAME+=("$(net_row "$i")"); PICK_HAY+=(" ${NETS[$i],,}"); done
+    PICK_NAME+=("$(ctext "$(say "Other network…")")"); PICK_HAY+=(" ")
+    PICK_NAME+=("$(ctext "$(say "Continue without internet — it finishes at the first start")")"); PICK_HAY+=(" ")
+    if [ "$radio" = hard ]; then title=$(say "Turn Wi-Fi on with its switch or its key")
+    elif (( n == 0 )); then title=$(say "No Wi-Fi found. Connect a network cable, or your phone by USB with «Share internet» on.")
+    elif [ -n "$msg" ]; then title=$msg
+    else title=$(say "No internet. Connect a network cable or choose a Wi-Fi network:"); fi
+    screen; stack
+    hide_cursor
+    PICK_TITLE=$(ctext "$title"); PICK_NOUN=Wi-Fi
+    PICK_KEYS=$(ctext "$(say "type to narrow  ·  ↑↓ move  ·  ENTER connects")")
+    QUERY=''; SEED=0
+    got=0; pick || got=1
+    PICK_KEYS=''
+    if (( got != 0 )); then show_cursor; return 1; fi
+    # The last row: without internet. The first start's screen finishes it.
+    if (( PICKED == n + 1 )); then show_cursor; return 0; fi
+    hidden=0
+    if (( PICKED == n )); then
+      screen; stack; show_cursor
+      FIELD_KEYS=$(ctext "$(say "ENTER connects  ·  ESC back")")
+      if ! ask_field "$(ctext "$(say "Network name")")" "" "" valid_ssid; then FIELD_KEYS=''; msg=''; continue; fi
+      ssid=$FIELD_VALUE; sec=WPA2; hidden=1
+    else
+      ssid=${NETS[$PICKED]}; sec=${NSEC[$PICKED]}
+    fi
+    rc=0
+    if [ "$hidden" = 1 ] || { [ -n "$sec" ] && [ "$sec" != -- ]; }; then
+      while :; do
+        screen; stack; show_cursor
+        FIELD_SECRET=yes
+        FIELD_KEYS=$(ctext "$(say "ENTER connects  ·  ESC back")")
+        # (A network not in the list may have no password at all.)
+        if ! ask_field "$(ctext "$(say "Password for «{0}»" "$ssid")")" "" "" \
+             "$([ "$hidden" = 1 ] && echo valid_any || echo valid_pass)"; then
+          FIELD_SECRET=no; FIELD_VALUE=''; rc=-1; break
+        fi
+        FIELD_SECRET=no
+        rc=0; net_connect "$ssid" "$FIELD_VALUE" "$sec" "$hidden" || rc=$?
+        FIELD_VALUE=''
+        if (( rc == 1 )); then FIELD_ERR_INIT=$(ctext "$(say "That password did not work. Try again.")"); continue; fi
+        break
+      done
+    else
+      net_connect "$ssid" "" "" 0 || rc=$?
+    fi
+    FIELD_KEYS=''
+    case $rc in
+      0)  show_cursor; settle "$(t hw_wifi)" "$ssid"; return 0 ;;
+      3)  msg=$(say "This network needs a user name: choose another one or connect a cable.") ;;
+      4)  msg=$(say "Connected to «{0}», but no internet: choose another network or connect a cable." "$ssid") ;;
+      5)  msg=$(say "This network asks you to sign in on a web page: choose another network or connect a cable.") ;;
+      *)  msg='' ;;
+    esac
+    read_devices
+  done
 }
 
 # ══ STEP 7 — CONFIRM · PROGRESS · DONE, ONE SCREEN ═══════════════════════
@@ -3927,6 +4140,31 @@ paint_bar() {                    # $1 cur  $2 max  $3 label  $4 bright tail (opt
   return 0
 }
 
+# The third bar's phase, in the first start's own words.
+own_label() {                    # $1 key  [$2 $3: MB done, MB in all]
+  case $1 in
+    check)    ctext "$(say "Checking the connection")" ;;
+    clock)    ctext "$(say "Setting the clock")" ;;
+    download) ctext "$(say "Downloading {0} of {1} MB" "${2:-0}" "${3:-0}")" ;;
+    build | done) ctext "$(say "Building your system")" ;;
+    *)        ctext "$(say "Preparing")" ;;
+  esac
+}
+# ESC while the third bar runs: the engine's build stops, and the first
+# start's screen finishes it (install-build.sh reads $OWN_RUN/skip). An arrow
+# is not an ESC (its bytes come with it).
+own_esc() {
+  [ "$own_on" = yes ] || return 0
+  local k rest=''
+  IFS= read -rsn1 -t 0.01 k < /dev/tty 2>/dev/null || return 0
+  [ "$k" = $'\e' ] || return 0
+  IFS= read -rsn2 -t 0.05 rest < /dev/tty 2>/dev/null
+  [ -z "$rest" ] || return 0
+  mkdir -p "$OWN_RUN" 2>/dev/null; : > "$OWN_RUN/skip" 2>/dev/null
+  own_on=esc
+  paint_bar "$own_pct" 100 "$(ctext "$(say "It finishes at the first start")")"
+}
+
 step_go() {
   # The answers are written BEFORE the question is asked: ENTER hands them
   # straight to golem-install, and someone who backs out of the confirm
@@ -3985,6 +4223,10 @@ step_go() {
   # terminada. The reboot no longer fires at 100% — it waits for ENTER on the
   # verdict, so an unattended install HOLDS instead of looping back into the USB.
   local installed=no verify_started=no verdict="" vrest vfrac vcur vmax vname
+  # THE THIRD BAR (U1, 2026-12-23): this machine's own system, built before
+  # the one restart (install.nix 5d, ##own markers). own_on: its bar is up and
+  # ESC is watched; own_result: what the engine said at its end.
+  local own_shown=no own_on=no own_result="" own_pct=0 own_lbl="" orest ofrac okey oargs part chunk rr
   # The engine's last word that is not a marker: on a failure, the reason
   # (`golem-install: …`) is shown rather than lost off the screen. And its
   # whole output goes into its log folder, which the engine copies onto the
@@ -3997,7 +4239,16 @@ step_go() {
   if [ "$FAKE_FAIL" = yes ]; then
     cmd='for p in "5/100 format" "10/100 fs"; do echo "##golem $p"; sleep 0.4; done; echo "nix: some noise"; echo "golem-install: encryption on a BIOS/legacy machine is not supported yet" >&2; exit 2'
   elif [ "$FAKE_INSTALL" = yes ]; then
-    cmd='for p in "5/100 format" "10/100 fs" "14/100 seed" "18/100 probe" "20/100 eval" "60/100 copying glibc-2.40" "90/100 copying python3-3.11" "100/100 done"; do echo "##golem $p"; sleep 0.4; done; for v in "12/100 bootloader" "28/100 system" "44/100 kernel" "60/100 fstab" "76/100 seed" "92/100 account" "100/100 done"; do echo "##verify $v"; sleep 0.7; done; echo "##verify-verdict sana"'
+    # (The third bar, faked as the engine draws it — GOLEM_FAKE_OWN: built,
+    # later (no internet), slow (a download ESC can stop).)
+    local fake_own
+    case ${GOLEM_FAKE_OWN:-built} in
+      later) fake_own='echo "##own 0/100 check"; sleep 0.5; echo "##own-result later offline"' ;;
+      slow)  fake_own='echo "##own 0/100 check"; for i in $(seq 1 300); do echo "##own 20/100 download $i 400"; sleep 0.2; [ -e "$OWN_RUN/skip" ] && { echo "##own-result later user"; break; }; done' ;;
+      *)     fake_own='for o in "0/100 check" "5/100 prepare" "30/100 download 60 210" "70/100 download 160 210" "90/100 build 2 3" "100/100 done"; do echo "##own $o"; sleep 0.4; done; echo "##own-result built"' ;;
+    esac
+    export OWN_RUN
+    cmd='for p in "5/100 format" "10/100 fs" "14/100 seed" "18/100 probe" "20/100 eval" "60/100 copying glibc-2.40" "90/100 copying python3-3.11" "100/100 done"; do echo "##golem $p"; sleep 0.4; done; '"$fake_own"'; for v in "12/100 bootloader" "28/100 system" "44/100 kernel" "60/100 fstab" "76/100 seed" "92/100 account" "100/100 done"; do echo "##verify $v"; sleep 0.7; done; echo "##verify-verdict sana"'
   else
     # The surface runs as root on the medium (helpLine says sudo); the
     # answers file already carries every choice, including the LUKS
@@ -4030,8 +4281,42 @@ step_go() {
     fi
   fi
   INSTALL_LAUNCHED=yes
-  while IFS= read -r line; do
+  rm -f "$OWN_RUN/skip" 2>/dev/null
+  part=''
+  while :; do
+    # (A line cut by the timeout is kept, and joined with the rest of it.)
+    if IFS= read -r -t 0.25 chunk; then
+      line=$part$chunk; part=''
+    else
+      rr=$?
+      if (( rr > 128 )); then part+=$chunk; own_esc; continue; fi
+      break
+    fi
     case $line in
+      # The third bar: "##own <cur>/100 <key> [args]", under the copy bar,
+      # with its ESC line under it while it runs.
+      '##own-result '*)
+        own_result=${line#\#\#own-result }
+        if [ "$own_shown" = yes ]; then
+          if [ "$own_result" = built ]; then paint_bar 100 100 "$(own_label build)"
+          else paint_bar "$own_pct" 100 "$(ctext "$(say "It finishes at the first start")")"; fi
+          # (The ESC line goes; the verify bar takes its place.)
+          printf '\n\r%s[2K%s[1A\r' "$esc" "$esc"
+        fi
+        own_on=no ;;
+      '##own '*)
+        orest=${line#\#\#own }
+        ofrac=${orest%% *}; own_pct=${ofrac%%/*}; okey=${orest#* }; oargs=''
+        [[ $okey == *' '* ]] && { oargs=${okey#* }; okey=${okey%% *}; }
+        [[ $own_pct =~ ^[0-9]+$ ]] || own_pct=0
+        if [ "$own_shown" = no ]; then
+          own_shown=yes; own_on=yes
+          # Keys pressed before the bar was up are not its ESC.
+          while IFS= read -rsn1 -t 0.05 _ < /dev/tty 2>/dev/null; do :; done
+          printf '\n\n\r%s[2K%s%s%s%s%s[1A\r' "$esc" "$IND" "$C_DIM" \
+            "$(ctext "$(say "ESC — finish it at the first start")")" "$NORM" "$esc"
+        fi
+        [ "$own_on" = esc ] || paint_bar "$own_pct" 100 "$(own_label "$okey" $oargs)" ;;
       '##golem prepared')
         prepared=yes ;;
       # BEFORE the generic arm, load-bearing: "rehearsed 0" parsed as a
@@ -4089,6 +4374,7 @@ step_go() {
       golem-install:*) reason=$line ;;
       ?*) said=$line ;;
     esac
+    own_esc
   done < <(eval "$cmd" 2>&1 | tee -a "$tee_to") || rc=1
 
   printf '\n'
@@ -4104,11 +4390,20 @@ step_go() {
     # its own beat, not a third bar-row (Max, 2026-09-23, on the asus I3 install).
     printf '\n'
     printf '%s%s%s%s  —  %s%s%s\n' "$IND" "$C_VALUE" "${vline^}" "$NORM" "$C_DIM" "$(t v_remove)" "$NORM"
+    # Not built here (no internet, too little memory, ESC…): the first
+    # start's screen finishes it, and the person is told before the restart.
+    local later_line=no
+    if [ "${own_result%% *}" = later ] && [ "$own_result" != "later none" ] && [ "$own_result" != "later unsupported" ]; then
+      printf '%s%s%s%s\n' "$IND" "$C_DIM" "$(ctext "$(say "When it restarts it finishes installing by itself; it usually takes 5 to 30 minutes.")")" "$NORM"
+      later_line=yes
+    fi
     # What was happening is done (Max, 2026-12-13: "Instalado en esta
-    # computadora"): up to that line — it, a blank, the two bars, a blank, the
-    # verdict — rewritten, and back down.
+    # computadora"): up to that line — it, a blank, the bars, a blank, the
+    # verdict (and the line after it) — rewritten, and back down.
     local up=6
     [ "$verify_started" = yes ] || up=5
+    [ "$own_shown" = yes ] && up=$(( up + 1 ))
+    [ "$later_line" = yes ] && up=$(( up + 1 ))
     printf '%s[%dA\r%s[2K%s%s%s%s' "$esc" "$up" "$esc" "$IND" "$C_ASK" "$(t t_done)" "$NORM"
     printf '%s[%dB\r' "$esc" "$up"
     show_cursor
@@ -4456,6 +4751,7 @@ cleanup() {
   [ -n "$KB_ORIG" ] && rm -f "$KB_ORIG"
   [ -n "$DRV_FILE" ] && rm -f "$DRV_FILE"
   rm -f /run/golem-setup.owns-console 2>/dev/null || true
+  rm -f "$SAY_SETTINGS" 2>/dev/null || true
 }
 trap cleanup EXIT
 trap cancel_install INT TERM
@@ -4478,8 +4774,8 @@ esac
 # stack stops claiming a thing that is about to be decided again.
 #
 # Step 0 cannot go back to anywhere, so a 1 from it simply re-runs it.
-STEPS=(step_language step_timezone step_keyboard step_disk step_you step_go)
-[ -n "$PRESET" ] && { take_language; STEPS=(step_timezone step_keyboard step_disk step_you step_go); }
+STEPS=(step_language step_timezone step_keyboard step_disk step_you step_network step_go)
+[ -n "$PRESET" ] && { take_language; STEPS=(step_timezone step_keyboard step_disk step_you step_network step_go); }
 
 # The height BEFORE step 0 runs — not zero. With --lang, take_language has
 # already put the language on the stack, and starting the depths at 0 made

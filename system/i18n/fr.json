@@ -134,5 +134,9 @@
  "It could not finish installing now. It finishes by itself later.": "L'installation n'a pas pu se terminer maintenant. Elle se terminera toute seule plus tard.",
  "Shutting down — when you turn it on, it continues where it left off.": "Extinction — au prochain démarrage, il reprend là où il s'était arrêté.",
  "Turning off to protect the battery; when you turn it on, it continues where it left off.": "Extinction pour protéger la batterie ; au prochain démarrage, il reprend là où il s'était arrêté.",
- "Your own system started": "Votre propre système a démarré"
+ "Your own system started": "Votre propre système a démarré",
+ "Continue without internet — it finishes at the first start": "Continuer sans Internet — l'installation se terminera au premier démarrage",
+ "ESC — finish it at the first start": "ESC — terminer au premier démarrage",
+ "It finishes at the first start": "Se terminera au premier démarrage",
+ "When it restarts it finishes installing by itself; it usually takes 5 to 30 minutes.": "Au redémarrage, il termine l'installation tout seul ; cela prend en général de 5 à 30 minutes."
 }

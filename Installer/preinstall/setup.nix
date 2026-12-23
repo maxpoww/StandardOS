@@ -20,10 +20,16 @@
 # package must not trust them: GOLEM_KEYBOARDS is baked into the wrapper
 # pointing at a table rendered from the SAME nix data CI verifies
 # (keyboard-table check), so the stick and the checks cannot drift.
-{ pkgs, keyboardsTable }:
+{ pkgs, keyboardsTable, standardSrc }:
 
 let
   tableFile = pkgs.writeText "golem-keyboards.table" keyboardsTable;
+  # THE FIRST START'S OWN WORDS AND CODE (U1, 2026-12-23): the Wi-Fi step and
+  # the third bar say the "Finishing the installation" screen's words
+  # (golem-say, its catalogues) and connect with its code (setup/net.sh,
+  # wifi.sh, clock.sh), sourced from Standard's own files on the medium.
+  golemSay = pkgs.callPackage "${standardSrc}/system/i18n/golem-say.nix" { };
+  setupLib = "${standardSrc}/system/machine/setup";
   # The surface's runtime tools, shared by both wrappers so they cannot drift.
   runtimePath = pkgs.lib.makeBinPath (with pkgs; [
     coreutils gnugrep gnused gawk findutils
@@ -34,7 +40,9 @@ let
     mkpasswd     # the password is hashed the moment it is typed
     pciutils     # lspci -k — the hardware reveal names GPU/Wi-Fi/audio
     usbutils     # lsusb — the reveal's Bluetooth/fingerprint rows
-  ]);
+    curl         # the Wi-Fi step's probe (setup/net.sh): is there internet
+    networkmanager  # nmcli — the Wi-Fi step's list and connection (setup/wifi.sh)
+  ] ++ [ golemSay ]);
 in
 pkgs.runCommand "golem-setup"
   {
@@ -66,6 +74,7 @@ pkgs.runCommand "golem-setup"
       --set GOLEM_REHEARSE 1 \
       --set GOLEM_LAB 1 \
       --set GOLEM_KEYBOARDS ${tableFile} \
+      --set GOLEM_SETUP_LIB ${setupLib} \
       --prefix PATH : ${runtimePath}
 
     # golem-setup-install — THE PRODUCT (8e autostart). Neither GOLEM_REHEARSE
@@ -78,5 +87,6 @@ pkgs.runCommand "golem-setup"
     makeWrapper $out/libexec/golem-setup-unwrapped $out/bin/golem-setup-install \
       --add-flags "--out /tmp/golem-answers --write /tmp/golem-machine.nix" \
       --set GOLEM_KEYBOARDS ${tableFile} \
+      --set GOLEM_SETUP_LIB ${setupLib} \
       --prefix PATH : ${runtimePath}
   ''

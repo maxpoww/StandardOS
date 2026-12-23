@@ -29,8 +29,11 @@ bad() { echo "FAIL $*"; fails=$((fails + 1)); }
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
-mapfile -t files < <(grep -rlE --include='*.nix' --include='*.sh' 'golem-say|golemSay|golem-diary' \
-  "$root/system" "$root/seam" | grep -vF "$here/" | grep -v -- '-test\.nix$' | sort)
+# (And the installer's surface, whose Wi-Fi step and third bar say the first
+# start's screen's words: Installer/preinstall/mockup/install-cli.)
+mapfile -t files < <({ grep -rlE --include='*.nix' --include='*.sh' 'golem-say|golemSay|golem-diary' \
+  "$root/system" "$root/seam"; echo "$root/Installer/preinstall/mockup/install-cli"; } \
+  | grep -vF "$here/" | grep -v -- '-test\.nix$' | sort)
 
 : > "$scratch/sites"
 for f in "${files[@]}"; do

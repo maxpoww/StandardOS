@@ -824,6 +824,30 @@
           cp log $out
         '';
 
+        # …and the installer's own Wi-Fi step and third bar, driven in a
+        # pseudo-terminal from the first question to the last line, with
+        # nmcli and curl stood in for: no card or internet already → no step;
+        # the list, a wrong password asked again (masked, never on a command
+        # line), the right one kept for the new system (600), "continue
+        # without internet", ESC on the list and during the build, Spanish
+        # (Installer/preinstall/mockup/test/network-step-test.py).
+        installer-network-step = pkgs.runCommand "golem-installer-network-step"
+          { nativeBuildInputs = with pkgs; [ python3 bash jq coreutils gnugrep gnused gawk findutils util-linux ncurses procps ]; } ''
+          mkdir -p Installer/preinstall system/machine
+          cp -r ${./Installer/preinstall/mockup} Installer/preinstall/mockup
+          cp -r ${./system/machine/setup} system/machine/setup
+          cp -r ${./system/i18n} system/i18n
+          chmod -R u+w .
+          export TZDIR=${pkgs.tzdata}/share/zoneinfo BASH_FOR_TEST=${pkgs.bash}/bin/bash HOME=$TMPDIR
+          for c in nocard online wifi without esclist escbuild es; do
+            echo "-- $c" >> log
+            python3 Installer/preinstall/mockup/test/network-step-test.py Installer/preinstall/mockup/install-cli $c >> log 2>&1 \
+              || { cat log; exit 1; }
+          done
+          grep -c '^ok' log >&2
+          cp log $out
+        '';
+
         # …and the screen run for real (system/machine/test/setup-vm.nix): a
         # Standard desktop with the screen on and an upstream that is its
         # internet (a slowed binary cache of paths built at test time, HTTPS
