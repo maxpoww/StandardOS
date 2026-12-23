@@ -107,14 +107,14 @@ pkgs.writeShellApplication {
   name = "golem-install";
   runtimeInputs = with pkgs; [
     coreutils gptfdisk dosfstools e2fsprogs util-linux
-    nix nixos-install-tools gnused jq git
+    nix nixos-install-tools gnused gnugrep jq git
     cryptsetup lvm2
     diffutils gnutar gzip
   ];
   text = ''
     disk=""; owner="max"; fullname=""; hostname="Standard"
     system=""; labkey=""; labwifi=""; assume_yes=false
-    prepare_only=false; skip_prepare=false; rehearse=false
+    prepare_only=false; skip_prepare=false; rehearse=false; force_floor=false
     src="${standardSrc}"
 
     # The keyboard step's answer, already derived into its four values by
@@ -189,6 +189,13 @@ pkgs.writeShellApplication {
         --prepare-only) prepare_only=true; shift ;;
         --skip-prepare) skip_prepare=true; shift ;;
         --rehearse)     rehearse=true; shift ;;
+        # THE LAB'S WAY TO THE FLOOR (2026-12-23): install the generic system
+        # even on a machine a baked one matches. The floor is what most
+        # strangers' machines get, and the lab's own machines all match, so
+        # without this the road most people take is never driven on real
+        # hardware. Also `golem.floor` on the medium's kernel command line
+        # (the boot menu's edit key), for an install from the screen.
+        --floor)        force_floor=true; shift ;;
         -h|--help)
           echo "usage: golem-install --disk DEV [--owner NAME] [--full-name STR]"
           echo "                     [--hostname NAME] [--system PATH] [--lab-ssh KEY] [--lab-wifi SSID] [--yes]"
@@ -197,7 +204,7 @@ pkgs.writeShellApplication {
           echo "                     [--kb-model M] [--kb-console KEYMAP] [--kb-font F]"
           echo "                     [--answers FILE]   (install-cli --out)"
           echo "                     [--luks --luks-key FILE]"
-          echo "                     [--prepare-only | --skip-prepare]"
+          echo "                     [--prepare-only | --skip-prepare] [--floor]"
           echo "                     [--rehearse]       (record, evaluate, write nothing)"
           exit 0 ;;
         *) echo "golem-install: unknown argument '$1'" >&2; exit 2 ;;
@@ -313,20 +320,15 @@ pkgs.writeShellApplication {
       echo "golem-install: encryption on a BIOS/legacy machine is not supported yet" >&2
       exit 2
     fi
-    # BIOS ONTO ANOTHER DISK THAN THE FIRST (2026-11-18, the install
-    # document's finding): the baked systems install GRUB to /dev/sda
-    # (system/Modular/boot/grub-bios.nix's default; machine.nix's by-id disk
-    # takes over only at the first-boot rebuild). Onto any other disk that
-    # writes GRUB into the FIRST disk's boot code — another system's, on a
-    # machine with two — or, with no /dev/sda at all (virtio, NVMe), fails
-    # at the very end, after the wipe. Refuse before anything is written.
-    # Only the COPY of a baked system has this: a system built here (no
-    # manifest on the medium, standard-minimal from the seed) reads machine.nix
-    # and installs GRUB on the chosen disk.
-    if [[ "$firmware" == "bios" && -z "$system" && -r /etc/golem/baked-manifest.json ]] \
-       && [[ "$(readlink -f "$disk")" != /dev/sda ]]; then
-      check_fail "on a BIOS machine this release installs only to the first disk (/dev/sda); $disk is another"
-    fi
+    # BIOS ONTO ANY DISK (2026-12-23). Until this date a baked system put
+    # GRUB on /dev/sda, whatever disk was chosen, so a BIOS install onto any
+    # other disk was refused here (2026-11-18): a virtio disk (GNOME Boxes,
+    # virt-manager), NVMe, the second of two disks. Now a baked BIOS system's
+    # GRUB device is /dev/standard-boot-disk, a name its bootloader install
+    # points at the disk under `/` (system/Modular/boot/grub-bios.nix). The
+    # engine makes the same name itself before nixos-install (step 5a) and
+    # reads the chosen disk's boot code back after it: nothing is left to
+    # the first start to find out.
 
     # R5-2: the --skip-prepare resume never gets --answers, so this header
     # printed the DEFAULT hostname ("Standard") while the seed's machine.nix
@@ -406,6 +408,60 @@ pkgs.writeShellApplication {
       fi
     else
       check_ok "target: no /iso mount (not on the medium) — self-install check has nothing to say"
+    fi
+
+    # CAN THE FIRST SYSTEM REACH THIS DISK? (2026-12-23.) A baked system is
+    # copied as it is: its initrd holds a fixed set of drivers (flake.nix
+    # bakedFakeDisk) and measures nothing. A disk behind a controller that
+    # set lacks installs fine from here, because this medium loads any driver
+    # after it has started, and then the first start cannot find it: emergency
+    # mode, in English, with the old system already erased. So before any
+    # write: every driver the running kernel bound along this disk's own
+    # device chain (the disk, its controller, whatever that sits behind) must
+    # be built into the kernel or be in the first system's initrd, which says
+    # what it holds in etc/golem/initrd-modules. The baked systems share one
+    # initrd list, so the first one speaks for all. A medium with no such
+    # list (an older bake) is not judged.
+    disk_drivers() {
+      local d m seen=" "
+      d=$(readlink -f "/sys/class/block/$(basename "$(readlink -f "$1")")" 2>/dev/null) || return 0
+      while [[ -n "$d" && "$d" == /sys/devices/* ]]; do
+        if [[ -L "$d/driver/module" ]]; then
+          m=$(basename "$(readlink -f "$d/driver/module")")
+          # Only a LOADABLE module can be missing: one built into the kernel
+          # has no initstate file.
+          if [[ -e "/sys/module/$m/initstate" && "$seen" != *" $m "* ]]; then
+            seen+="$m "
+            printf '%s\n' "$m"
+          fi
+        fi
+        d=$(dirname "$d")
+      done
+    }
+    initrd_list=""
+    if [[ -z "$system" && -r /etc/golem/baked-manifest.json ]]; then
+      first_baked=$(jq -r '.[0].toplevel // empty' /etc/golem/baked-manifest.json 2>/dev/null || true)
+      if [[ -n "$first_baked" && -r "$first_baked/etc/golem/initrd-modules" ]]; then
+        initrd_list="$first_baked/etc/golem/initrd-modules"
+      fi
+    elif [[ -n "$system" && -r "$system/etc/golem/initrd-modules" ]]; then
+      initrd_list="$system/etc/golem/initrd-modules"
+    fi
+    if [[ -n "$initrd_list" ]]; then
+      missing_drivers=""
+      needed_drivers=""
+      while IFS= read -r m; do
+        [[ -n "$m" ]] || continue
+        needed_drivers+="$m "
+        if ! grep -qxF -- "''${m//-/_}" "$initrd_list"; then missing_drivers+="$m "; fi
+      done < <(disk_drivers "$disk")
+      if [[ -n "$missing_drivers" ]]; then
+        check_fail "disk: the first start could not reach $disk: its controller needs a driver the installed system does not start with (''${missing_drivers% }); nothing was written"
+      else
+        check_ok "disk: the first system's initrd holds every driver $disk needs (''${needed_drivers% })"
+      fi
+    else
+      check_warn "disk: this medium's systems do not say what their initrd holds; the first start's reach of $disk is not checked"
     fi
 
     # NAMES ANOTHER DISK ALREADY WEARS (IN-2; Max, 2026-12-18: "detect and
@@ -1036,6 +1092,12 @@ pkgs.writeShellApplication {
       leaves_json=$(nix eval --impure --no-write-lock-file --json \
         --expr "(import $seed/system/Modular/choose.nix { facts = (import $seed/hosts/target/golem-hardware.nix { }).standard.hardware; }).leaves" \
         2>/dev/null || true)
+      if grep -qw 'golem\.floor' /proc/cmdline 2>/dev/null; then force_floor=true; fi
+      if [[ "$force_floor" == true ]]; then
+        note "floor: asked for (--floor / golem.floor): the exact match is not looked for"
+        echo "the generic FLOOR was asked for: this machine's exact match is not looked for"
+        leaves_json=""
+      fi
       if [[ -r /etc/golem/baked-manifest.json ]]; then
         # exact leaf-list match → the IDEAL baked toplevel for this hardware.
         # Only ATTEMPTED when the chooser actually produced a leaf-list; if it
@@ -1070,17 +1132,29 @@ pkgs.writeShellApplication {
         # machine. Now unknown/unresolvable hardware installs+boots on generic
         # drivers and can rebuild to its ideal config later.
         if [[ -z "$system" || "$system" == "null" ]]; then
-          # Floor for this firmware, in the chosen language, else the en_US floor.
-          system=$(jq -r --arg fw "$firmware" --arg loc "$locale" \
-            '.[] | select(.isFloor == true and .firmware == $fw and .locale == $loc) | .toplevel' \
-            /etc/golem/baked-manifest.json 2>/dev/null | head -1)
-          if [[ -z "$system" || "$system" == "null" ]]; then
-            system=$(jq -r --arg fw "$firmware" \
-              '.[] | select(.isFloor == true and .firmware == $fw and .locale == "en_US.UTF-8") | .toplevel' \
-              /etc/golem/baked-manifest.json 2>/dev/null | head -1)
+          # WHICH FLOOR (2026-12-23): the first start has to go online to
+          # build this machine's own system, and the plain floor has no
+          # driver for a Broadcom Wi-Fi only `wl` drives. Where the census
+          # saw that card, the floor that carries `wl` (flake.nix
+          # bakedFloorVariants, `floorFor`) comes first; the plain one stays
+          # the answer when there is none. The fact is read from the facts
+          # FILE, as text: the chooser may be what failed.
+          floor_for=""
+          if grep -qE '^[[:space:]]*broadcomWifi[[:space:]]*=[[:space:]]*true;' \
+               "$seed/hosts/target/golem-hardware.nix" 2>/dev/null; then
+            floor_for="broadcomWifi"
           fi
+          # Floor for this firmware, in the chosen language, else the en_US floor.
+          for want_for in "$floor_for" ""; do
+            for want_loc in "$locale" "en_US.UTF-8"; do
+              system=$(jq -r --arg fw "$firmware" --arg loc "$want_loc" --arg for "$want_for" \
+                '.[] | select(.isFloor == true and .firmware == $fw and .locale == $loc and ((.floorFor // "") == $for)) | .toplevel' \
+                /etc/golem/baked-manifest.json 2>/dev/null | head -1 || true)
+              if [[ -n "$system" && "$system" != "null" ]]; then break 2; fi
+            done
+          done
           [[ -n "$system" && "$system" != "null" ]] && \
-            echo "no exact baked match — using the generic FLOOR (firmware=$firmware, boots on anything)"
+            echo "no exact baked match — using the generic FLOOR (firmware=$firmware''${want_for:+, with $want_for}, boots on anything)"
         fi
       fi
       if [[ -n "$system" && "$system" != "null" && -e "$system" ]]; then
@@ -1123,6 +1197,21 @@ pkgs.writeShellApplication {
       check_ok "keyboard: the first start's initrd reads keys as '$kb_console' (/etc/golem/initrd-vconsole.conf)"
     else
       check_fail "keyboard: could not write $mnt/etc/golem/initrd-vconsole.conf (the bootloader install needs it)"
+    fi
+
+    # THE DISK GRUB GOES TO, ON BIOS (2026-12-23): a baked system installs
+    # GRUB on /dev/standard-boot-disk (system/Modular/boot/grub-bios.nix),
+    # and its bootloader install points that name at the disk under `/`.
+    # Made here as well, for the disk this run was told: nixos-install's
+    # chroot shares /dev, so the name is there even if that search finds
+    # nothing. A stale name from an earlier run on this medium goes first.
+    if [[ "$firmware" == "bios" ]]; then
+      rm -f /dev/standard-boot-disk
+      if ln -sfn "$(readlink -f "$disk")" /dev/standard-boot-disk; then
+        note "bios: /dev/standard-boot-disk -> $(readlink -f "$disk") (where a baked system installs GRUB)"
+      else
+        check_fail "bios: could not name the disk GRUB goes to (/dev/standard-boot-disk)"
+      fi
     fi
 
     # Stream the copy (Max, 2026-09-23, on metal: the bar froze here for 2m30s
@@ -1362,6 +1451,17 @@ pkgs.writeShellApplication {
     if [ -e /mnt/boot/EFI/BOOT/BOOTX64.EFI ] || [ -d /mnt/boot/grub ] || [ -d /mnt/boot/loader ]; then
       echo "ok   bootloader on the ESP" >> "$vlog"
     else echo "FAIL no bootloader on /mnt/boot" >> "$vlog"; vfail=$(( vfail + 1 )); fi
+    # ON BIOS THE BOOT CODE IS ON THE DISK ITSELF, NOT IN A FILE (2026-12-23):
+    # the firmware runs the chosen disk's first sector, and GRUB's boot.img
+    # there carries the word "GRUB". Read back from the disk that was chosen:
+    # boot code on another disk, or none, is a machine that does not start.
+    if [[ "$firmware" == "bios" ]]; then
+      if dd if="$disk" bs=440 count=1 2>/dev/null | grep -qa GRUB; then
+        echo "ok   GRUB's boot code is on $disk" >> "$vlog"
+      else
+        echo "FAIL no GRUB boot code in the first sector of $disk" >> "$vlog"; vfail=$(( vfail + 1 ))
+      fi
+    fi
     sleep 1
 
     echo "##verify 28/100 system"

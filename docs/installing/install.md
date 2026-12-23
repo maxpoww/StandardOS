@@ -98,7 +98,7 @@ finished systems, made when the ISO is built (`bakedMatrix` and
 |---|---|
 | Hardware classes | the lab fixtures: acer, asus, comodore, hp, lenovo, macbook, thinkpad, qemu (`Installer/preinstall/fixtures/`) |
 | Firmware | BIOS and UEFI, for every class |
-| The floor | one per firmware, for a machine nothing was detected on with confidence: GPU `auto` (boots on any GPU) |
+| The floor | one per firmware, for a machine nothing was detected on with confidence: GPU `auto` (boots on any GPU). A second one per firmware adds the Broadcom `wl` driver, for a machine whose Wi-Fi needs it |
 | Language | `en_US.UTF-8` only |
 | Content | the full desktop: Hyprland, the dock and OPTIONS, Seam, the apps. It rebuilds itself as `standard-desktop`. |
 | Account | the default owner in the code (`standard.owner`, today `max`) |
@@ -294,6 +294,7 @@ screen runs it as
 | Fit | the root partition gets at least 20 GiB after the boot partition and the swap |
 | RAM | under 3300 MB is only a warning on a medium with baked systems, because nothing is evaluated or built on the machine. It refuses only an install that would build locally. |
 | Encryption on BIOS | refused ("encryption on a BIOS/legacy machine is not supported yet"); nothing is written |
+| The first start can reach the disk | Every driver the running medium bound along the chosen disk's device chain (the disk, its controller, what that sits behind) must be built into the kernel or be in the baked systems' initrd, which says what it holds in `etc/golem/initrd-modules`. A copied system measures nothing: a disk behind a controller its initrd lacks would install and then not be found at the first start. Refused with the driver's name; nothing is written (23-Dec-2026). |
 
 Then the engine frees the disk (unmounts, closes LVM and LUKS, kills what
 holds it, up to 4 tries) and wipes it.
@@ -590,8 +591,8 @@ The script runs from `Installer/preinstall` and boots
 `result/iso/golem-installer.iso`, or the file given with `--iso PATH`. The VM
 gets 4096 MB of RAM on purpose: the weak class. The target disk is virtio
 with a serial number, so it has a `/dev/disk/by-id` name like a real disk.
-`--sata` puts it on the IDE bus instead, where it is `/dev/sda`: what a BIOS
-install needs (section 8).
+`--sata` puts it on the IDE bus instead, where it is `/dev/sda`. (Until
+23-Dec-2026 a BIOS install needed that; now it goes onto any disk.)
 
 ```
 cd Installer/preinstall
@@ -599,7 +600,7 @@ cd Installer/preinstall
 ./run-vm.sh                                       # look at the medium, in a window
 ./run-vm.sh --uefi --disk ~/VMs/golem/t1.qcow2:40G   # install on UEFI (disk made if absent)
 ./run-vm.sh --uefi --no-cd --disk ~/VMs/golem/t1.qcow2  # boot the installed disk
-./run-vm.sh --disk ~/VMs/golem/b1.qcow2:40G          # BIOS on /dev/vda: refused (the BIOS limit, section 8)
+./run-vm.sh --disk ~/VMs/golem/b1.qcow2:40G          # BIOS on /dev/vda: installs and boots
 ./run-vm.sh --sata --disk ~/VMs/golem/b1.qcow2:40G   # BIOS on /dev/sda: installs and boots
 ./run-vm.sh --headless --uefi --disk ...             # no window; a virtio GPU so the census still sees one
 
@@ -668,16 +669,15 @@ awk '{print $5}' /sys/block/sdX/stat      # writes completed: must not move
 | A failed install | The screen shows the engine's reason (its `golem-install: …` line, in English) and where the whole log is, and waits for ENTER before starting over at the language screen (18-Nov; it used to restart after a moment, the reason only on tty2). |
 | Secure Boot must be off | the medium and the system are not signed |
 | English is the only baked language | Another language installs the English system. The desktop speaks the chosen language from the first session; the system language arrives with the first-boot rebuild, after a restart. |
-| Unknown hardware gets the floor | A machine whose leaf list matches no baked class installs the floor: GPU `auto`, no microcode, the lowest zram tier, no laptop power leaves, Bluetooth off. Its own leaves arrive with the first-boot rebuild. |
+| Unknown hardware gets the floor | A machine whose leaf list matches no baked class installs the floor: GPU `auto`, no microcode, the lowest zram tier, no laptop power leaves, Bluetooth off. Its own leaves arrive with the first-boot rebuild. An exact match needs the same list as a lab machine, down to the memory tier, so the floor is what most machines outside the lab install. Where the census saw a Broadcom Wi-Fi (`broadcomWifi`), the floor that also carries the `wl` driver is taken (23-Dec-2026): the first start has to go online, and the plain floor cannot drive that card. `golem-install --floor`, or `golem.floor` on the medium's kernel command line, installs the floor even where a baked class matches: the lab's way to drive this road on its own machines. |
 | First boot needs the internet | Offline, the machine stays on the generic system and tries again at every boot. |
 | The account name | Until the first restart after the first-boot step, the account is the baked one (`max`): its home is `/home/max` and that name shows in paths. |
 | First boot moves to GitHub | The first-boot step stays at the installed revision only when GitHub has that commit. Otherwise it builds the head of `stable`, which can differ from what was installed (an old `stable` can bring back what the medium removed). Build media only from a pushed commit, best one already on `stable`. |
 | Updates only fast-forward | A machine follows `stable` only while its checkout is part of `stable`'s history. A machine installed from a commit that never becomes part of `stable` stops updating, and says so after 7 days. |
 | Post-install questions | Asked since 18-Nov on the modular system too (`system/Modular/desktop/default.nix` imports `postinstall.nix`; the answers are read as data and root builds its own copy, `seal-data-1118`). Until the owner answers, a second GPU that failed its wake test stays on the safe default, `hold`: available, never autosuspended. |
 | The confirm screen's decisions come from the old profile | `golem-hw-decide` evaluates `lib.standard.mkTarget`, the all-in-one composition, not the modular system that is copied. Its rows can drift from what is installed. |
-| A light sensor (suspected, not yet seen) | `golem-hw-detect` writes `lightSensor = true` when it finds an ambient light sensor. The old profile (`system/hardware.nix`) does not declare that fact, and both `golem-hw-decide` and `golem-postinstall-questions` evaluate the old profile. On such a machine the census should report `FAILED at: golem-hw-decide`, and the install should stop at the hardware profile phase, after the disk was wiped. No fixture carries the fact, so the flake checks never met it. |
 | The logs of a FAILED install die with the medium | A finished install copies `/var/log/golem-install/` into the new system (18-Nov, below). A failed one keeps them only in the medium's RAM: read them on tty2 before pressing ENTER. |
-| The BIOS GRUB disk | The baked BIOS systems install GRUB to `/dev/sda`, the default in `system/Modular/boot/grub-bios.nix`; the chosen disk's `by-id` name in `machine.nix` takes effect only with the first-boot rebuild. So since 18-Nov a BIOS install that COPIES a baked system onto any other disk is REFUSED before anything is written (a system built on the machine, with no manifest on the medium, reads `machine.nix` and is not refused) (it would have put GRUB into the first disk's boot code, or failed after the wipe where there is no `/dev/sda`); the screen shows the reason. Both cases were installed in VMs on 18-Nov from a test medium of the branch: on a virtio disk the install stopped with that reason and the disk stayed empty; on `run-vm.sh --sata` (`/dev/sda`) it installed and booted. The real fix is a baked BIOS system that installs GRUB where it is told (`nodev` plus the engine's own `grub-install` on the chosen disk), tested on a BIOS VM install. |
+| A BIOS machine, any disk | Since 23-Dec-2026 a BIOS install goes onto whichever disk was chosen (`/dev/vda`, NVMe, the second of two): a baked BIOS system's GRUB device is `/dev/standard-boot-disk`, a name its bootloader install points at the disk under `/` (`system/Modular/boot/grub-bios.nix`); the engine makes the same name before `nixos-install` and reads the chosen disk's boot code back afterwards. Before that date the baked systems said `/dev/sda` and any other disk was refused. |
 | The lab Wi-Fi name | The installed door always joins the open network named in `lab-door.nix`. A lab medium built for another network does not change that. |
 | The public Start console | Fixed 18-Nov: the `ssh nixos@<address>` line shows only on a medium that runs SSH (a lab medium); the public one no longer offers it. |
 

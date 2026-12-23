@@ -95,7 +95,7 @@ That writes a folder exactly like an installed machine's, and nothing else.
 | (none) | A window, booting `result/iso/standardos-installer.iso` |
 | `--iso PATH` | Another image |
 | `--disk FILE[:SIZE]` | A target disk (created at `SIZE`, default 40G) |
-| `--sata` | The target as `/dev/sda` (needed for a BIOS install) |
+| `--sata` | The target as `/dev/sda`, on the IDE bus |
 | `--uefi` | UEFI firmware (OVMF), with its own variables file |
 | `--no-cd` | Boot the installed disk |
 | `--headless` | No window; the census still sees a GPU |

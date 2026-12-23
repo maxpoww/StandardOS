@@ -84,7 +84,7 @@ The installer stops, before touching the drive, when:
 - the drive is the medium it started from;
 - the root partition would get less than 20 GiB after the boot partition and swap (the system needs about 19 GiB);
 - encryption is asked on a BIOS machine;
-- on a BIOS machine, the drive is not the first one (`/dev/sda`): the finished BIOS systems put GRUB there.
+- the drive sits behind a controller whose driver the finished systems do not start with: the first start could not find it. The message names the driver.
 
 Less than about 4 GB of memory is only a warning: a 2 GB computer installs, because the system is copied, not built.
 
@@ -107,10 +107,12 @@ The medium carries finished systems, one for each combination of hardware leaves
 
 1. runs the [chooser](#expert-hardware--the-chooser) on the fresh facts;
 2. takes the finished system with exactly those leaves;
-3. if there is none, takes the floor for the firmware ("boots on anything");
+3. if there is none, takes the floor for the firmware ("boots on anything"); where a Broadcom Wi-Fi was found, the floor that also carries its driver, so the first start can go online;
 4. copies it with `nixos-install --system <system> --no-root-password`, in the background, while the bar shows each piece copied.
 
-The floor is not a lesser install: at the first start, Golem builds this machine's own system from its folder (see below).
+The floor is not a lesser install: at the first start, Golem builds this machine's own system from its folder (see below). Most computers take this road: an exact match needs the same leaves as one of the machines the medium was built for, down to the amount of memory.
+
+On a BIOS machine GRUB goes onto the drive that was chosen, whatever its name.
 
 ## What is written where
 

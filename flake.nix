@@ -262,6 +262,23 @@
           "sdhci_pci" "mmc_block"
           # common SAS/RAID HBAs
           "mptspi" "megaraid_sas" "mpt3sas"
+          # THE CONTROLLERS A STRANGER'S MACHINE HAS (2026-12-23; none is in
+          # the lab, so none was ever missed there). On its own machine NixOS
+          # finds these by measuring it (nixos-generate-config adds whatever
+          # driver holds a storage controller); a copied system measures
+          # nothing, so the first start could not find the disk it was just
+          # installed on: emergency mode, in English, on a wiped disk.
+          # Intel VMD: the NVMe disk sits behind it wherever the firmware has
+          # "RST"/"VMD" on, as most Intel laptops from 2020 on ship.
+          "vmd"
+          # eMMC on Intel Atom/Celeron boards (an ACPI device, not PCI), and
+          # UFS, the eMMC of newer small machines.
+          "sdhci_acpi" "ufshcd_pci"
+          # Hyper-V and VMware guests: their own disk controllers.
+          "hv_vmbus" "hv_storvsc" "vmw_pvscsi" "mptsas"
+          # Older AMD, VIA, JMicron and Silicon Image boards with the disk
+          # controller in IDE mode.
+          "pata_atiixp" "pata_amd" "pata_jmicron" "pata_via" "sata_sil" "sata_sil24"
         ];
         # AN ENCRYPTED INSTALL BOOTS AT GEN-1 (2026-10-28, VM: it did not).
         # Encryption is a UEFI-only branch of install.nix: partition 2 is
@@ -302,6 +319,23 @@
         boot.initrd.secrets."/etc/vconsole.conf" = "/etc/golem/initrd-vconsole.conf";
         boot.initrd.systemd.services.systemd-vconsole-setup.after = [ "initrd-nixos-copy-secrets.service" ];
       };
+      # WHAT THE FIRST SYSTEM'S INITRD CAN DRIVE, AS A LIST THE INSTALLER READS
+      # (2026-12-23). The list above is a guess at "any common machine", and a
+      # wrong guess shows only at the first start, after the disk was wiped.
+      # So every baked system says which kernel modules its initrd really
+      # holds (the closure NixOS packs, dependencies included), and
+      # golem-install compares that with the drivers the running medium bound
+      # along the chosen disk's own device chain, BEFORE any write: a disk
+      # the first system could not reach is refused with its driver's name.
+      bakedInitrdList = { config, pkgs, ... }: {
+        environment.etc."golem/initrd-modules".source =
+          pkgs.runCommand "golem-initrd-modules" { } ''
+            find ${config.system.build.modulesClosure}/lib/modules -name '*.ko*' -printf '%f\n' \
+              | sed -E 's/\.ko(\..*)?$//; s/-/_/g' | sort -u > $out
+            # An empty list would refuse every disk: better no system at all.
+            [ "$(wc -l < $out)" -gt 20 ]
+          '';
+      };
       bakedLib = nixpkgs.lib;
       bakedFirmwares = [ "bios" "uefi" ];
       # The generic FLOOR (Max's never-fail L3): nothing confidently detected →
@@ -312,6 +346,20 @@
         gpu = "auto"; cpuVendor = "unknown"; ramMB = 0;
         chassis = "unknown"; firmware = fw; vmGuest = "none"; hasBluetooth = false;
       };
+      # THE FLOOR, FOR A MACHINE WHOSE ONLY WAY ONLINE IS A BROADCOM WI-FI
+      # (2026-12-23). The floor is what most strangers' machines install: an
+      # exact match needs the same leaf list as a lab machine, down to the
+      # memory tier (a MacBook Air like the lab's, with 8 GB instead of 4,
+      # already misses). The first start then builds the machine's own system,
+      # and needs the internet for it. The plain floor has no driver for the
+      # Broadcom cards only `wl` drives (quirks/broadcom-wl.nix: the BCM4360 of
+      # the Intel Macs), so such a machine could not go online to fetch the
+      # very driver it lacked. This floor is the plain one plus that leaf, and
+      # golem-install takes it when the census saw the card (`floorFor`).
+      bakedFloorVariants = [
+        { tag = ""; floorFor = ""; extra = { }; }
+        { tag = "-broadcom"; floorFor = "broadcomWifi"; extra = { broadcomWifi = true; }; }
+      ];
       # THE LANGUAGE DIMENSION (2026-09-25). A baked toplevel is installed by
       # DIRECT COPY — no rebuild — so the chosen language has to be BAKED IN, not
       # applied by a target-side `nixos-rebuild` (that convergence ran a full
@@ -341,11 +389,12 @@
       bakeLocales = if bakeDesktop
         then [ "en_US.UTF-8" ]
         else (import ./system/golem-locales.nix).baked;   # memory-safe core; `.all` is the archive
-      mkBakedEntry = { name, firmware, isFloor, facts, locale }:
+      mkBakedEntry = { name, firmware, isFloor, facts, locale, floorFor ? "" }:
         let
           leaves = (import ./system/Modular/choose.nix { inherit facts; }).leaves;
           baked = mkMinimal facts ([
             (bakedFakeDisk firmware)
+            bakedInitrdList
             { standard.locale.defaultLocale = locale; }
           ]
           # THE /etc/nixos LAYOUT FROM THE FIRST GENERATION (2026-11-19,
@@ -393,9 +442,15 @@
             }
           ]);
         in {
-          inherit name firmware isFloor leaves locale;
+          inherit name firmware isFloor leaves locale floorFor;
           key = bakedLib.concatStringsSep ":" (leaves ++ [ locale ]);
           toplevel = baked.config.system.build.toplevel;
+          # (For checks.baked-initrd: what this system's initrd is asked to hold.)
+          initrdModules = baked.config.boot.initrd.availableKernelModules
+            ++ baked.config.boot.initrd.kernelModules;
+          grubDevices = baked.config.boot.loader.grub.devices;
+          grubPrepare = baked.config.boot.loader.grub.extraPrepareConfig;
+          initrdList = baked.config.environment.etc."golem/initrd-modules".source;
           # (For checks.bake-setup-screen: every baked system shows the screen.)
           setupScreen = baked.config.standard.setup.screen.enable
             && baked.config.systemd.services ? golem-setup
@@ -413,10 +468,12 @@
               facts = (bakedFacts f.path) // { firmware = fw; }; locale = loc;
             }) bakeLocales) bakedFirmwares) bakedFixtures)
         ++ bakedLib.concatMap (fw:
-             map (loc: mkBakedEntry {
-               name = "floor-${fw}-${loc}"; firmware = fw; isFloor = true;
-               facts = bakedFloorFacts fw; locale = loc;
-             }) bakeLocales) bakedFirmwares;
+             bakedLib.concatMap (v:
+               map (loc: mkBakedEntry {
+                 name = "floor${v.tag}-${fw}-${loc}"; firmware = fw; isFloor = true;
+                 facts = bakedFloorFacts fw // v.extra; locale = loc;
+                 inherit (v) floorFor;
+               }) bakeLocales) bakedFloorVariants) bakedFirmwares;
       # Dedupe by leaf-list KEY for the linkFarm (many collapse — intel-legacy-
       # bios recurs across hp/comodore/etc.); its CLOSURE is what
       # system.extraDependencies bakes onto the medium. The MANIFEST keeps every
@@ -429,7 +486,7 @@
         (map (e: { name = e.key; path = e.toplevel; }) bakedUnique);
       bakedManifest = nixpkgs.legacyPackages.${system}.writeText "golem-baked-manifest.json"
         (builtins.toJSON (map (e: {
-          inherit (e) name firmware isFloor leaves locale;
+          inherit (e) name firmware isFloor leaves locale floorFor;
           toplevel = "${e.toplevel}";
         }) bakedRaw));
 
@@ -764,6 +821,56 @@
             throw "bake-setup-screen: baked without the first start's screen: ${bakedLib.concatMapStringsSep ", " (e: e.key) without}"
           else pkgs.writeText "golem-bake-setup-screen"
             (bakedLib.concatMapStringsSep "\n" (e: "ok ${e.key}") bakedUnique);
+
+        # WHAT A STRANGER'S MACHINE NEEDS OF THE SYSTEMS THE MEDIUM BAKES
+        # (2026-12-23), held here because no lab machine would notice:
+        # (1) every baked system's initrd is asked for the disk controllers
+        #     outside the lab (Intel VMD, eMMC as an ACPI device, Hyper-V,
+        #     VMware) beside the common ones, and the list it hands the
+        #     installer (etc/golem/initrd-modules, the closure really packed)
+        #     has them — a name the kernel lacks fails that build;
+        # (2) a baked BIOS system puts GRUB on the disk found at install time
+        #     (/dev/standard-boot-disk and the hook that makes it), never on a
+        #     fixed /dev/sda;
+        # (3) both firmwares have a floor for a machine whose Wi-Fi only `wl`
+        #     drives, the plain floor has no `wl`, and no two floors answer
+        #     the installer's one question the same way.
+        baked-reach =
+          let
+            lib = bakedLib;
+            wantInitrd = [
+              "ahci" "nvme" "sd_mod" "usb_storage" "uas" "xhci_pci"
+              "virtio_blk" "virtio_scsi" "virtio_pci" "sdhci_pci" "mmc_block"
+              "vmd" "sdhci_acpi" "ufshcd_pci" "hv_vmbus" "hv_storvsc" "vmw_pvscsi"
+            ];
+            noInitrd = builtins.filter (e: !(lib.all (m: builtins.elem m e.initrdModules) wantInitrd)) bakedUnique;
+            bios = builtins.filter (e: e.firmware == "bios") bakedUnique;
+            badGrub = builtins.filter (e:
+              e.grubDevices != [ "/dev/standard-boot-disk" ]
+              || !(lib.hasInfix "standard-boot-disk" e.grubPrepare)) bios;
+            floors = builtins.filter (e: e.isFloor) bakedRaw;
+            wl = "quirks/broadcom-wl.nix";
+            floorOf = fw: for: builtins.filter (e: e.firmware == fw && e.floorFor == for && e.locale == "en_US.UTF-8") floors;
+            badFloor = lib.concatMap (fw:
+              let plain = floorOf fw ""; bcm = floorOf fw "broadcomWifi"; in
+              lib.optional (builtins.length plain != 1) "${fw}: ${toString (builtins.length plain)} plain floors"
+              ++ lib.optional (builtins.length bcm != 1) "${fw}: ${toString (builtins.length bcm)} Broadcom floors"
+              ++ lib.optional (lib.any (e: builtins.elem wl e.leaves) plain) "${fw}: the plain floor carries wl"
+              ++ lib.optional (lib.any (e: !(builtins.elem wl e.leaves)) bcm) "${fw}: the Broadcom floor has no wl") bakedFirmwares;
+            one = builtins.head bakedUnique;
+          in
+          if noInitrd != [ ] then
+            throw "baked-reach: an initrd is not asked for every disk controller: ${lib.concatMapStringsSep ", " (e: e.key) noInitrd}"
+          else if badGrub != [ ] then
+            throw "baked-reach: a baked BIOS system puts GRUB on a fixed disk: ${lib.concatMapStringsSep ", " (e: "${e.key} -> ${toString e.grubDevices}") badGrub}"
+          else if badFloor != [ ] then
+            throw "baked-reach: the floors: ${lib.concatStringsSep "; " badFloor}"
+          else pkgs.runCommand "golem-baked-reach" { } ''
+            for m in ${lib.concatStringsSep " " wantInitrd}; do
+              grep -qxF "$m" ${one.initrdList} || { echo "baked-reach: $m is not in the initrd of ${one.key}"; exit 1; }
+            done
+            { echo "ok ${toString (builtins.length bakedUnique)} baked systems"; wc -l < ${one.initrdList}; } > $out
+          '';
 
         setup-vm = import ./system/machine/test/setup-vm.nix {
           pkgs = nixpkgs.legacyPackages.${system};

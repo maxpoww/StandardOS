@@ -6,6 +6,46 @@
 # Values lifted verbatim from configuration.nix's bios branch.
 { pkgs, lib, ... }:
 
+let
+  # THE DISK THIS SYSTEM STARTS FROM, FOUND WHEN THE BOOTLOADER IS INSTALLED
+  # (2026-12-23). A baked system is copied as it is: it cannot know the name of
+  # the disk it lands on, and until this date it said /dev/sda. So a BIOS
+  # install onto any other disk (a virtio disk `vda`: GNOME Boxes, virt-manager;
+  # NVMe; the second of two disks) was refused by golem-install, because GRUB
+  # would have gone to the FIRST disk's boot code, or failed after the wipe.
+  # Now the default device is a name made at that moment: NixOS's GRUB
+  # installer runs `extraPrepareConfig` before it writes any boot code
+  # (install-grub.pl resolves the device only when it calls grub-install), and
+  # this makes /dev/standard-boot-disk point at the whole disk under `/`.
+  # Inside nixos-install's chroot `/` is the target's root partition; on a
+  # running machine it is the machine's own. A machine's own system names its
+  # disk by id (machine.nix, written by golem-install): this default only
+  # matters for the baked first system, also when a later "go back" installs
+  # that system's bootloader again.
+  bootDisk = "/dev/standard-boot-disk";
+  findBootDisk = pkgs.writeShellScript "standard-boot-disk" ''
+    set -u
+    src=$(${pkgs.util-linux}/bin/findmnt -n -v -o SOURCE / 2>/dev/null) || src=""
+    # The device under `/`, then each device it sits on, up to the disk
+    # (a partition → its disk; a volume → its partition → the disk).
+    disk=""
+    if [ -n "$src" ] && [ -b "$src" ]; then
+      disk=$(${pkgs.util-linux}/bin/lsblk -n -r -s -o NAME,TYPE "$src" 2>/dev/null \
+        | ${pkgs.gnused}/bin/sed -n 's/ disk$//p' | ${pkgs.coreutils}/bin/head -n 1)
+    fi
+    if [ -n "$disk" ] && [ -b "/dev/$disk" ]; then
+      ${pkgs.coreutils}/bin/ln -sfn "/dev/$disk" ${bootDisk}
+      echo "standard-boot-disk: / is on /dev/$disk" >&2
+    elif [ -e ${bootDisk} ]; then
+      # Not found now, but the name is there (golem-install makes it for the
+      # disk it was told): keep it.
+      echo "standard-boot-disk: could not find the disk under / (source '$src'); keeping $(${pkgs.coreutils}/bin/readlink -f ${bootDisk})" >&2
+    else
+      echo "standard-boot-disk: could not find the disk under / (source '$src')" >&2
+    fi
+    exit 0
+  '';
+in
 {
   # The Standard grub (quiet + item_align), shared with grub-efi.nix so the
   # two firmware halves cannot drift apart. See #89, #92, #94b.
@@ -15,7 +55,10 @@
   boot.loader.grub = {
     enable = true;
     efiSupport = false;
-    device = lib.mkDefault "/dev/sda";
+    device = lib.mkDefault bootDisk;
+    extraPrepareConfig = ''
+      ${findBootDisk}
+    '';
     configurationLimit = 15;
 
     # THE GOLEM LOOK ON BIOS (#68 — Max, on the hp's stock menu: "grub
