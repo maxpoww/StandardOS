@@ -425,7 +425,11 @@ d=$($real_date +%s); echo $(( -20 * 365 * 86400 )) > "$T/clock-offset"; export G
 echo tls > "$T/net"; : > "$T/ntp-step"
 later 1.5 'echo up > "$T/net"'
 echo ok > "$T/updates"
+# (A wait of whole seconds: 1 s could end after a single tick, before NTP's
+# second answer. A machine waits 60.)
+export GOLEM_SETUP_NTP_WAIT=3
 run_orch
+export GOLEM_SETUP_NTP_WAIT=1
 has "a clock in 2006, NTP answering: NTP sets it, and the wait sees it (not timed with the clock that jumped)" "$(cat "$T/out")" "the clock: set by NTP"
 hasnt "…no HTTP Date after it" "$calls" "date -s @"
 is "…then done" "$(pending) $asked" "gone reboot "
