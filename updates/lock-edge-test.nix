@@ -193,8 +193,18 @@ pkgs.testers.runNixOSTest {
           machine.sleep(3)
           assert len(players()) == 3, ("one player a screen", players())
           assert {"red", "blue"} <= moving("TALL"), "the screen plugged in while locked has no moving film"
+          # The clock is a label hyprlock draws by itself, some frames after
+          # the film already moves: on a loaded machine the fixed 3 s above
+          # were once not enough (2026-12-23, seven VM tests at a time: 0 lit,
+          # and 1541 on the same commit alone). Wait for it, up to 20 s; what
+          # is asked of it stays the same.
           lit, w, h = clock_lit("TALL")
-          print("the turned screen's clock:", lit, "lit at", w, "x", h)
+          waited = 0
+          while lit <= 60 and waited < 20:
+              machine.sleep(1)
+              waited += 1
+              lit, w, h = clock_lit("TALL")
+          print("the turned screen's clock:", lit, "lit at", w, "x", h, "after", waited, "more seconds")
           assert lit > 60, "no clock on the turned screen"
           # Taken out while locked: its player goes, the lock stays.
           hypr("output remove TALL")
