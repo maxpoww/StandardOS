@@ -438,6 +438,14 @@ pkgs.testers.runNixOSTest {
     with subtest("wifi: the network is the owner's at the next start, its password root's alone and never on a command line"):
         machine.start()
         machine.wait_for_unit("multi-user.target", timeout=300)
+        # The programs started while the screen ran (and this start's, until
+        # now) — read first, the log stopped: the checks below put the
+        # password on their own command lines.
+        machine.succeed("systemctl stop golem-test-execsnoop.service")
+        snoop = machine.succeed("cat /var/lib/golem-test/execsnoop.log")
+        assert "nmcli" in snoop, "the exec log saw nothing"
+        leaks = [line for line in snoop.splitlines() if "secreta" in line or " mal" in line]
+        assert not leaks, f"a password was on a command line: {leaks[:5]}"
         files = machine.succeed("grep -l '^ssid=Casa$' /etc/NetworkManager/system-connections/*.nmconnection").split()
         assert len(files) == 1, files
         assert machine.succeed(f"stat -c '%a %U' {files[0]}").strip() == "600 root"
@@ -445,9 +453,6 @@ pkgs.testers.runNixOSTest {
         machine.succeed(f"grep -qx 'id=Casa' {files[0]}")
         machine.fail("grep -l 'psk=mal' /etc/NetworkManager/system-connections/*")
         machine.wait_until_succeeds("nmcli -t -f NAME connection show --active | grep -qx Casa", timeout=120)
-        snoop = machine.succeed("cat /var/lib/golem-test/execsnoop.log")
-        assert "nmcli" in snoop, "execsnoop saw nothing"
-        assert "secreta" not in snoop and " mal" not in snoop, "a password was on a command line"
     '' else if variant == "2gb" then ''
     with subtest("2 GB: a build that runs out of memory: the screen survives, one build at a time, done"):
         new_paths("hog")
