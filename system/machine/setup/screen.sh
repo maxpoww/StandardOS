@@ -233,10 +233,11 @@ read_state() {
   [ "$sig" != "$STATE_SIG" ] || return 1
   STATE_SIG=$sig
   S=()
+  [ -r "$f" ] || return 0
   while IFS= read -r line; do
     k=${line%%=*}; v=${line#*=}
     [ -n "$k" ] && S[$k]=$v
-  done < "$f" 2>/dev/null
+  done < "$f"
   return 0
 }
 st() { printf '%s' "${S[$1]:-}"; }
@@ -247,6 +248,9 @@ read_nets() {
   local line rest ssid sig sec
   NETS=(); NSIG=(); NSEC=()
   [ -n "$DUMP" ] && [ -f "${DUMP%/*}/wifi" ] && f=${DUMP%/*}/wifi || f=$RUN/wifi
+  # (No list — no Wi-Fi card, or none found yet — is no list: nothing on the
+  # journal at every start, as "…/wifi: No such file" was.)
+  [ -r "$f" ] || return 0
   while IFS= read -r line; do
     rest=${line#*:}                       # in-use
     sec=${rest##*:}; rest=${rest%:*}      # security (last)
@@ -257,7 +261,7 @@ read_nets() {
     for s in "${NETS[@]}"; do [ "$s" = "$ssid" ] && dup=yes; done
     [ "$dup" = yes ] && continue
     NETS+=("$ssid"); NSIG+=("${sig:-0}"); NSEC+=("$sec")
-  done < "$f" 2>/dev/null
+  done < "$f"
 }
 
 # ══ THE FRAME ═════════════════════════════════════════════════════════════

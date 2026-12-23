@@ -497,6 +497,9 @@ pkgs.testers.runNixOSTest {
     with subtest("normal-boot: no pending file: the screen is skipped, the desktop at once"):
         desktop_after()
         machine.fail("test -e /run/golem-setup/active")
+        # (The screen's start, the one before this: nothing on its journal
+        # about a file that is not there — no Wi-Fi list on a wired machine.)
+        machine.fail("journalctl -b -1 -u golem-setup --no-pager | grep -i -E 'no existe el fichero|no such file'")
 
     with subtest("inhibitors and gates: on the charger the lid keeps building; the background jobs are held"):
         again()
