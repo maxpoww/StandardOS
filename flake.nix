@@ -808,6 +808,22 @@
           cat log log2 > $out
         '';
 
+        # …and the installer's own build of it, before its one restart
+        # (setup/install-build.sh; Installer/preinstall/install.nix, 5d; U1,
+        # Max 23-Dec): every way it ends — built, the newest version without
+        # published pieces, GitHub down, no internet, too little memory, the
+        # battery, a clock in 2009, out of memory, a full disk, a stall, the
+        # cap, ESC, a stop — with every program stood in for: the pending
+        # file is removed only by a finished build, it always exits 0, and
+        # nothing is left running (setup/test/install-build-test.sh).
+        install-own-build = pkgs.runCommand "golem-install-own-build"
+          { nativeBuildInputs = [ pkgs.jq pkgs.util-linux pkgs.procps pkgs.gawk ]; } ''
+          cp -r ${./system/machine/setup} setup
+          bash setup/test/install-build-test.sh > log 2>&1 || { cat log; exit 1; }
+          tail -n 1 log >&2
+          cp log $out
+        '';
+
         # …and the screen run for real (system/machine/test/setup-vm.nix): a
         # Standard desktop with the screen on and an upstream that is its
         # internet (a slowed binary cache of paths built at test time, HTTPS

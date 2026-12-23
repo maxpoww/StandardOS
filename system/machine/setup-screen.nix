@@ -56,10 +56,10 @@ let
   };
   plymouth = "${config.boot.plymouth.package}/bin/plymouth";
   # The code the screen shares with the installer (setup/clock.sh, net.sh,
-  # wifi.sh): run.sh is in the store as a file of its own, so it is told
-  # where they are.
+  # power.sh, wifi.sh): run.sh is in the store as a file of its own, so it
+  # is told where they are.
   setupLib = pkgs.linkFarm "golem-setup-lib"
-    (map (n: { name = "${n}.sh"; path = ./setup + "/${n}.sh"; }) [ "clock" "net" "wifi" ]);
+    (map (n: { name = "${n}.sh"; path = ./setup + "/${n}.sh"; }) [ "clock" "net" "power" "wifi" ]);
 
   # THE BUILD, ONE ENTRY FOR TWO CALLERS: golem-setup-build.service at the
   # first start, and the installer, which runs it inside the new system

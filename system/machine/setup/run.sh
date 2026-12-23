@@ -72,11 +72,11 @@ built_file=$VAR/first-boot.built
 log=$VAR/setup/nix.log
 
 say_log() { echo "golem-setup: $*" >&2; }
-# The clock, the network and a Wi-Fi network chosen: shared with the
-# installer's build of this machine's own system (setup/clock.sh, net.sh,
-# wifi.sh) — one code, sourced. Next to this file, or where the unit says.
+# The clock, the network, the power and a Wi-Fi network chosen: shared with
+# the installer's build of this machine's own system (setup/clock.sh,
+# net.sh, power.sh, wifi.sh) — one code, sourced. Next to this file, or where the unit says.
 lib=${GOLEM_SETUP_LIB:-${BASH_SOURCE[0]%/*}}
-for lib_f in clock net wifi; do
+for lib_f in clock net power wifi; do
   # shellcheck source=/dev/null
   . "$lib/$lib_f.sh" || { echo "golem-setup: $lib/$lib_f.sh is missing" >&2; exit 1; }
 done
@@ -132,32 +132,7 @@ tui_tick() {
 }
 
 # ── the power: the charger, the battery, the lid ──────────────────────────
-# The same signals the kernel's test battery fakes (updates/battery-test.nix).
-# A charger that does not keep up — online, and the battery still discharging —
-# counts as the battery (2026-12-04, the dev box's USB-C hub).
-ac=1; batt=""; on_battery=0; power_at=0
-read_power() {
-  local d t online=0 any_mains=0 cap="" st=""
-  for d in "$POWER"/*; do
-    [ -r "$d/type" ] || continue
-    t=$(cat "$d/type" 2>/dev/null)
-    case $t in
-      Mains | USB | USB_C | USB_PD | USB_PD_DRP | Wireless)
-        any_mains=1
-        [ "$(cat "$d/online" 2>/dev/null)" = 1 ] && online=1 ;;
-      Battery)
-        [ "$(cat "$d/present" 2>/dev/null || echo 1)" = 1 ] || continue
-        [ -n "$cap" ] && continue
-        cap=$(cat "$d/capacity" 2>/dev/null); st=$(cat "$d/status" 2>/dev/null) ;;
-    esac
-  done
-  batt=$cap
-  if [ -z "$cap" ]; then ac=1; on_battery=0; return 0; fi   # a desktop: no battery at all
-  ac=$online
-  [ "$any_mains" = 1 ] || ac=0
-  on_battery=0
-  if [ "$ac" = 0 ] || [ "$st" = Discharging ]; then on_battery=1; fi
-}
+# The reading: setup/power.sh (read_power: ac, batt, on_battery).
 
 inhibitor=""; inhibit_what=""
 inhibit() {
