@@ -328,8 +328,12 @@
       # along the chosen disk's own device chain, BEFORE any write: a disk
       # the first system could not reach is refused with its driver's name.
       bakedInitrdList = { config, pkgs, ... }: {
+        # (runCommandLocal: built where it is needed, never fetched. Only the
+        # medium's systems have this file, so the update cache has no use for
+        # it — and its room is counted: 990 files a version, 941 used on
+        # 2026-12-23 with these five lists in it.)
         environment.etc."golem/initrd-modules".source =
-          pkgs.runCommand "golem-initrd-modules" { } ''
+          pkgs.runCommandLocal "golem-initrd-modules" { } ''
             find ${config.system.build.modulesClosure}/lib/modules -name '*.ko*' -printf '%f\n' \
               | sed -E 's/\.ko(\..*)?$//; s/-/_/g' | sort -u > $out
             # An empty list would refuse every disk: better no system at all.
