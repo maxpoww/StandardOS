@@ -1600,6 +1600,14 @@ pkgs.writeShellApplication {
     if [[ "$rehearse" != true ]]; then
       # The stage did its job: the machine's files are its folder now.
       rm -rf "$seed"
+      # Two units of the medium's own, whose words would die with its RAM:
+      # the Broadcom rescue (wl-rescue.sh — a Mac has no other door into the
+      # medium) and step 5d's build (the worker, update, nixos-enter's
+      # activation; its last 400 lines). Nothing with a Wi-Fi password: the
+      # password went to NetworkManager's own file, and NetworkManager's
+      # journal stays out. Never a reason to fail the install.
+      journalctl -b -u golem-wl-rescue -o cat --no-pager > "$logdir/wl-rescue.txt" 2>&1 || true
+      { journalctl -b -u golem-install-own --no-pager 2>&1 || true; } | tail -n 400 > "$logdir/own-unit.txt" || true
       { mkdir -p /mnt/var/log/golem-install \
           && cp -a "$logdir"/. /mnt/var/log/golem-install/ \
           && chmod 0700 /mnt/var/log/golem-install; } 2>/dev/null || true
