@@ -77,7 +77,8 @@ def step($e):
   | if $e.action == "start" then
       .types[$id] = $e.type
       | if $e.type == 101 and (.types[($e.parent // 0) | tostring] == 100) then .ft[$id] = [0, 0]
-        elif $e.type == 102 then .realise = true
+        # (A new realise is under way: "done" is the last one's word, not this one's.)
+        elif $e.type == 102 then .realise = true | .realiseDone = false
         elif $e.type == 105 then .building = true
         else . end
     elif $e.action == "result" then
@@ -90,7 +91,13 @@ def step($e):
         elif $e.type == 106 and $t == 102 and ($e.fields[0] == 101) then .dlExp = ($e.fields[1] | num)
         else . end
     elif $e.action == "stop" then
-      (if .types[$id] == 102 then .realiseDone = true else . end)
+      # A REALISE THAT DID NOTHING IS NOT THE BUILD'S END (the candidate ISO's
+      # r2, 2026-12-24, test/nix-r2.log): nixos-rebuild's evaluation realises
+      # first — nothing to download, nothing built — and its stop pinned the
+      # bar at 97 for the whole build that followed (377 derivations, 6 min).
+      # Only a realise that downloaded or built something ends the bar.
+      (if .types[$id] == 102 and (.dlExp > 0 or .ftDone > 0 or ((.builds[0] | num) > 0))
+       then .realiseDone = true else . end)
       | (if .ft | has($id) then
            .ftDone += .ft[$id][0]
            | (if .ft[$id][1] > 0 and .ft[$id][0] >= .ft[$id][1] then .kept += .ft[$id][1] else . end)

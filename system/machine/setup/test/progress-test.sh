@@ -85,5 +85,23 @@ read_log "$t/builds.log" > "$t/builds"
 is "builds only: nothing expected on the wire, the bar still ends at 97" "$(tail -n1 "$t/builds" | cut -d' ' -f1,3,6)" "97 0 done"
 if never_back "$t/builds" 1; then ok "builds only: the bar never goes back"; else bad "builds only: the bar went back"; fi
 
+# ── a whole system, as the first start's r2 builds it ───────────────────────
+# nix-r2.log: the candidate ISO's step 5d (2026-12-24, row u2: BIOS, 4 GB, the
+# floor; `update --as-installed` under nixos-rebuild), its events thinned to
+# what this reader reads (text left out; a result repeated as it was, and the
+# copyPath byte counts it never reads, dropped). nixos-rebuild's evaluation
+# realises FIRST — nothing to download, nothing built — and that stop pinned
+# the bar at 97 "done" for the whole build after it: 28 MB and 377 builds,
+# 6 minutes at 97 %.
+read_log "$here/nix-r2.log" > "$t/r2"
+first_done=$(awk '$6 == "done" { print NR; exit }' "$t/r2")
+is "r2: \"done\" only once the build's own realise ends (the last line)" "$first_done" "$(wc -l < "$t/r2")"
+is "r2: the last line: 97, its 28 MB down, its builds, done" "$(tail -n1 "$t/r2")" "97 28886036 28886036 376 377 done 28886036"
+moves=$(awk '$6 == "download" || $6 == "build" { print $1 }' "$t/r2" | sort -un | wc -l)
+[ "$moves" -ge 50 ] && ok "r2: the bar moves through the download and the builds ($moves steps)" || bad "r2: the bar barely moves ($moves steps)"
+early=$(awk 'NR <= 5 { print $1 }' "$t/r2" | sort -un | tail -n1)
+is "r2: the evaluation's empty realise leaves the bar at its start" "$early" 10
+if never_back "$t/r2" 1; then ok "r2: the bar never goes back"; else bad "r2: the bar went back"; fi
+
 echo "== $pass passed, $fail failed"
 [ "$fail" = 0 ]
