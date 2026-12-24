@@ -41,13 +41,20 @@ hasnt() { if grep -qF -- "$3" <<< "$2"; then bad "$1 — [$3] is in: $(head -c 6
 
 # ── the stand-ins ──────────────────────────────────────────────────────────
 B=$ROOT/bin; mkdir -p "$B"
-# systemd-run: the unit is its command, started in a process group of its own.
+# systemd-run: the unit is its command, started in a process group of its
+# own — with systemd's bare PATH (here: a folder with nothing in it), unless
+# the caller gives it one (--setenv=PATH=…), as the real one does.
 cat > "$B/systemd-run" <<'EOF'
 #!/usr/bin/env bash
 echo "systemd-run $*" >> "$T/calls"
-while [ $# -gt 0 ]; do case $1 in --*) shift ;; *) break ;; esac; done
+path=$T/bare-path; mkdir -p "$path"
+while [ $# -gt 0 ]; do
+  case $1 in --setenv=PATH=*) path=${1#--setenv=PATH=} ;; --*) ;; *) break ;; esac
+  shift
+done
 echo success > "$T/unit.result"
-( cd / && exec setsid "$@" ) </dev/null >> "$T/unit.out" 2>&1 &
+ss=$(command -v setsid)
+( cd / && PATH=$path exec "$ss" "$@" ) </dev/null >> "$T/unit.out" 2>&1 &
 echo $! > "$T/unit.pid"
 exit 0
 EOF
@@ -75,6 +82,12 @@ EOF
 # current-system.
 cat > "$B/nixos-enter" <<'EOF'
 #!/usr/bin/env bash
+# (The real one asks `id -u` whether it is root; without `id` it unshares a
+# user namespace too, and mounting /proc is refused.)
+if ! command -v id >/dev/null 2>&1 || [ "$(id -u)" != "$(cat "$T/uid")" ]; then
+  echo "nixos-enter: line 12: id: command not found" >&2
+  echo "unshare: mount /proc failed: Operation not permitted" >&2; exit 1
+fi
 [ "$1" = --root ] && [ "$3" = -- ] || { echo "nixos-enter: unexpected $*" >&2; exit 2; }
 root=$2; shift 3
 crun=$T/chroot-run; rm -rf "$crun"; mkdir -p "$crun"
@@ -178,7 +191,7 @@ case_setup() {
   export T SETUP=$setup MNTROOT=$M
   mkdir -p "$T"/{run,power/AC,power/BAT0} "$M"/var/lib/golem "$M"/run "$M"/nix/var/nix/profiles \
     "$M"/nix/store/gen1/sw "$M"/nix/store/sw1/bin
-  : > "$M/var/lib/golem/first-boot.pending"; : > "$T/calls"; : > "$T/updates"
+  : > "$M/var/lib/golem/first-boot.pending"; : > "$T/calls"; : > "$T/updates"; id -u > "$T/uid"
   # The copied system (gen-1) as the new system has it: the profile's links
   # are relative, the store's absolute — the new system's own paths.
   ln -sfn /nix/store/gen1 "$M/nix/var/nix/profiles/system-1-link"
@@ -238,6 +251,7 @@ has "built-r1: the newest version, from its published pieces" "$calls" "update -
 has "built-r1: run inside the new system, booted = its copied system, its run folder on the disk" "$calls" "nixos-enter $T/mnt booted=/run/current-system run=/var/lib/golem/setup/run cmd=/run/current-system/sw/bin/golem-setup-build"
 has "built-r1: the unit's memory comes first to go" "$calls" "--property=OOMScoreAdjust=500"
 has "built-r1: an out-of-memory kill stops the unit" "$calls" "--property=OOMPolicy=stop"
+has "built-r1: the unit gets the driver's PATH (systemd's is bare)" "$calls" "--setenv=PATH="
 built=$(cat "$T/mnt/var/lib/golem/first-boot.built" 2>/dev/null)
 has "built-r1: first-boot.built names the copied system as where it came from" "$built" "from=$T/mnt/nix/store/gen1"
 has "built-r1: first-boot.built names the rung" "$built" "rung=r1"

@@ -209,8 +209,14 @@ while :; do
   # activation, which makes it — and that is what first-boot.built's from=
   # must name, for the trial's way back: setup/finished.sh. What nixos-enter
   # and the activation print goes to the unit's journal, never to the
-  # surface's markers.)
+  # surface's markers.) The unit gets THIS program's PATH: systemd's own is
+  # bare, and nixos-enter's re-exec asks `id -u` whether it is root — with no
+  # `id` it took itself for a user, unshared a user namespace too, and the
+  # mount of /proc was refused (max-4c, the candidate ISO 296b744: "id:
+  # command not found", "unshare: mount /proc failed"). Inside the new system
+  # golem-setup-build sets its own PATH whole.
   if ! systemd-run --quiet --unit="$UNIT" --description="Standard: this machine's own system, built by the installer" \
+       --setenv=PATH="$PATH" \
        --property=OOMScoreAdjust=500 --property=OOMPolicy=stop --property=KillMode=control-group \
        --property=TimeoutStopSec=60 \
        "$(command -v nixos-enter)" --root "$MNT" -- \
