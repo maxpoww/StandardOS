@@ -1491,7 +1491,8 @@ pkgs.writeShellApplication {
     # Results go to the LOG; the surface shows only the bar and, at the end, the
     # verdict (§10 — never claim healthy unless it is; "terminada" is the soft
     # tell to read the log). Standard does not race the clock — it double-checks.
-    # /mnt is still mounted here (the script never unmounts).
+    # /mnt is still mounted here: this script unmounts it only at its very end
+    # (below), and 5d left nothing holding it (its unit and reader are gone).
     vlog="$logdir/verify.txt"; : > "$vlog"
     vfail=0
     # The new system's paths are read INSIDE the new disk (/mnt), their links

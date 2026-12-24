@@ -56,7 +56,13 @@ UNIT=${GOLEM_OWN_UNIT:-golem-install-own}
 VAR=$MNT/var/lib/golem
 pending=$VAR/first-boot.pending
 log=$VAR/setup/nix.log
-wrun=$MNT/run/golem-setup                            # the worker's RUN, as the new system sees /run/golem-setup
+# THE WORKER'S RUN FOLDER IS ON THE NEW DISK, the same folder from both sides:
+# inside nixos-enter /run is the chroot's own, not $MNT/run — a rung written
+# to $MNT/run/golem-setup was never read, and the worker's exit code never
+# seen (max-4c, by hand on the candidate medium, 2026-12-23: the worker ran
+# r1 whatever the rung, and "worker.rc.tmp: No such file or directory").
+WRUN_IN=/var/lib/golem/setup/run                     # as the new system sees it
+wrun=$MNT$WRUN_IN                                    # as the medium sees it
 
 say_log() { echo "own-system: $*" >&2; }
 install -d -m 755 "$RUN" || { echo "##own-result later none"; exit 0; }
@@ -199,13 +205,17 @@ while :; do
   say_log "try: $rung"
   systemctl reset-failed "$UNIT.service" >/dev/null 2>&1
   # (The new system's own programs, by its own paths: in its root, /run/
-  # current-system is the copied system, gen-1 — what first-boot.built's
-  # from= must name, for the trial's way back: setup/finished.sh.)
+  # current-system is the copied system, gen-1 — nixos-enter runs its
+  # activation, which makes it — and that is what first-boot.built's from=
+  # must name, for the trial's way back: setup/finished.sh. What nixos-enter
+  # and the activation print goes to the unit's journal, never to the
+  # surface's markers.)
   if ! systemd-run --quiet --unit="$UNIT" --description="Standard: this machine's own system, built by the installer" \
        --property=OOMScoreAdjust=500 --property=OOMPolicy=stop --property=KillMode=control-group \
        --property=TimeoutStopSec=60 \
        "$(command -v nixos-enter)" --root "$MNT" -- \
-       /run/current-system/sw/bin/env GOLEM_SETUP_BOOTED=/run/current-system /run/current-system/sw/bin/golem-setup-build; then
+       /run/current-system/sw/bin/env GOLEM_SETUP_RUN="$WRUN_IN" GOLEM_SETUP_BOOTED=/run/current-system \
+       /run/current-system/sw/bin/golem-setup-build; then
     say_log "the build could not be started"
     result later build
   fi

@@ -68,20 +68,32 @@ case "${args[0]}" in
 esac
 exit 0
 EOF
-# nixos-enter --root R -- env GOLEM_SETUP_BOOTED=… golem-setup-build: the
-# REAL worker.sh, with the new system's places under R.
+# nixos-enter --root R -- env NAME=VALUE… golem-setup-build: the REAL
+# worker.sh, with the new system's places under R — and, as the real one,
+# a /run of the chroot's OWN (not R/run: a file the medium writes to R/run
+# is not there inside), where the copied system's activation makes
+# current-system.
 cat > "$B/nixos-enter" <<'EOF'
 #!/usr/bin/env bash
 [ "$1" = --root ] && [ "$3" = -- ] || { echo "nixos-enter: unexpected $*" >&2; exit 2; }
 root=$2; shift 3
-booted=""; cmd=""
+crun=$T/chroot-run; rm -rf "$crun"; mkdir -p "$crun"
+ln -sfn "$root/nix/store/gen1" "$crun/current-system"
+inside() {   # a path as the chroot sees it → where it is
+  case $1 in /run/*) printf '%s' "$crun/${1#/run/}" ;; /*) printf '%s' "$root$1" ;; *) printf '%s' "$1" ;; esac
+}
+booted=""; wr=/run/golem-setup; cmd=""
 for a in "$@"; do
-  case $a in GOLEM_SETUP_BOOTED=*) booted=${a#*=} ;; */golem-setup-build) cmd=$a ;; esac
+  case $a in
+    GOLEM_SETUP_BOOTED=*) booted=${a#*=} ;;
+    GOLEM_SETUP_RUN=*) wr=${a#*=} ;;
+    */golem-setup-build) cmd=$a ;;
+  esac
 done
-echo "nixos-enter $root booted=$booted cmd=$cmd" >> "$T/calls"
+echo "nixos-enter $root booted=$booted run=$wr cmd=$cmd" >> "$T/calls"
 [ "$cmd" = /run/current-system/sw/bin/golem-setup-build ] || exit 127
-export GOLEM_SETUP_RUN=$root/run/golem-setup GOLEM_SETUP_VAR=$root/var/lib/golem \
-  GOLEM_SETUP_PROFILE=$root/nix/var/nix/profiles/system GOLEM_SETUP_BOOTED=$root$booted
+export GOLEM_SETUP_RUN=$(inside "$wr") GOLEM_SETUP_VAR=$root/var/lib/golem \
+  GOLEM_SETUP_PROFILE=$root/nix/var/nix/profiles/system GOLEM_SETUP_BOOTED=$(inside "$booted")
 exec bash "$SETUP/worker.sh"
 EOF
 # update: the next behaviour of the list $T/updates, one a try.
@@ -213,7 +225,7 @@ always() {   # always <case> <built|later>
   is "$1: no build left running" "$(unit_alive)" gone
   if [ "$2" = built ]; then is "$1: the pending file is gone" "$(pending)" gone
   else is "$1: the pending file stays (the first start's screen finishes it)" "$(pending)" there; fi
-  [ -e "$T/mnt/run/golem-setup" ] && bad "$1: the worker's run folder was left on the new disk" || ok "$1: the worker's run folder is cleaned"
+  [ -e "$T/mnt/var/lib/golem/setup/run" ] && bad "$1: the worker's run folder was left on the new disk" || ok "$1: the worker's run folder is cleaned"
 }
 
 # ── the cases ─────────────────────────────────────────────────────────────
@@ -223,11 +235,11 @@ always built-r1 built
 is "built-r1: the result" "$(last_line)" "##own-result built"
 is "built-r1: one try" "$(tries_of)" 1
 has "built-r1: the newest version, from its published pieces" "$calls" "update --converge NEED_CACHE=published"
-has "built-r1: run inside the new system, booted = its copied system" "$calls" "nixos-enter $T/mnt booted=/run/current-system cmd=/run/current-system/sw/bin/golem-setup-build"
+has "built-r1: run inside the new system, booted = its copied system, its run folder on the disk" "$calls" "nixos-enter $T/mnt booted=/run/current-system run=/var/lib/golem/setup/run cmd=/run/current-system/sw/bin/golem-setup-build"
 has "built-r1: the unit's memory comes first to go" "$calls" "--property=OOMScoreAdjust=500"
 has "built-r1: an out-of-memory kill stops the unit" "$calls" "--property=OOMPolicy=stop"
 built=$(cat "$T/mnt/var/lib/golem/first-boot.built" 2>/dev/null)
-has "built-r1: first-boot.built names the copied system as where it came from" "$built" "from=/nix/store/gen1"
+has "built-r1: first-boot.built names the copied system as where it came from" "$built" "from=$T/mnt/nix/store/gen1"
 has "built-r1: first-boot.built names the rung" "$built" "rung=r1"
 has "built-r1: the bar showed the download" "$out" "download "
 has "built-r1: the bar ends full" "$out" "##own 100/100 done"
