@@ -13,10 +13,10 @@
 #
 #   <pct> <dl_done> <dl_total> <builds_done> <builds_total> <phase> <dl_kept>
 #
-#   pct       the bar's share of this build, 10 → 97 (the orchestrator has
-#             0–10 for the connection and the preparation, 97–100 for the
-#             last files): it NEVER goes back, and never below --argjson floor
-#             (the bar a try before this one reached)
+#   pct       the bar's share of this build, 0 → 97 (97–100 is the
+#             orchestrator's, for the last files): the preparation 0 → 50, the
+#             downloads 50 → 85, the builds 85 → 97. It NEVER goes back, and
+#             never below --argjson floor (the bar a try before this one reached)
 #   dl_*      bytes downloaded and expected, with --argjson carried (what the
 #             tries before this one downloaded): the total stays stable
 #             across a retry, since what is in the store is no longer expected
@@ -42,11 +42,42 @@
 #   101 fileTransfer    a download; under a copyPath it is the path's NAR, and
 #                       its 105 [done, total] are the bytes on the wire
 #   105 build           one derivation being built
+#   0   (unknown)       its text says: "evaluating derivation '…'", "copying
+#                       '«github:…»/pkgs/…' to the store", "unpacking …"
+#
+# THE PREPARATION, BEFORE ANY DOWNLOAD OR BUILD, IS MOST OF THE TIME (the
+# candidate ISO's step 5d, 2026-12-24, max-4c's row h3: test/nix-r2-h3.log.gz):
+# nix fetches the flake's inputs' sources from github (nixpkgs is 55 MB),
+# evaluates nixos-rebuild and realises it, evaluates the system (~1100 files
+# of nixpkgs copied to the store), asks the cache which paths it has, and
+# schedules the realise (13 700 of its events before the first byte): 3–4
+# of the 5 minutes. The bar sat at "10 % — Preparing" through all of it, and nobody
+# should watch a frozen bar for four minutes and reach for ESC or the power
+# key. Nothing in that stretch says how much of it is left, so the bar moves
+# by what nix has done so far — each activity begun, each piece of a source's
+# download, and a little for each other event — on a curve that rises fast
+# and then slower and slower, towards 50 and never quite there: wherever the
+# preparation ends, the first download or build takes the bar to 50.
+#
+# NIXOS-REBUILD'S OWN REALISE IS PREPARATION TOO: nixos-rebuild first
+# evaluates and realises its own new version (`…system.build.nixos-rebuild`),
+# and only then the system. When that realise downloads or builds something
+# (a newer nixpkgs than the one in the store), its end is not the build's: it
+# is told by the evaluation that comes before it, and read as preparation.
 #
 # The ids are large (the process id shifted 32 bits): kept as their literal
 # text (jq 1.7+ keeps a number's literal), never as arithmetic.
 
 def num: if type == "number" then . else 0 end;
+
+# The preparation's share of the bar, which it never quite reaches; the work
+# (in steps, below) at which it is 63 % there; and what an event weighs: an
+# activity begun, or a piece of a download whose bytes the bar does not
+# count (a source's, a narinfo's, nixos-rebuild's own), 1 — any other event,
+# 1/20.
+def prepBand: 50;
+def prepScale: 1200;
+def prepLight: 0.05;
 
 def summary:
   (.ftDone + ([.ft[][0]] | add // 0)) as $got
@@ -67,8 +98,8 @@ def summary:
      elif .realiseDone then 1
      else 0 end) as $b
   | (if .realiseDone then 97
-     elif .realise then (10 + 75 * $dl + 12 * $b | floor)
-     else 0 end) as $raw
+     elif $phase != "prepare" then (prepBand + (85 - prepBand) * $dl + 12 * $b | floor)
+     else (prepBand * (1 - ((0 - .prep / prepScale) | exp)) | floor) end) as $raw
   | ([$raw, .pct, $floor] | max | if . > 97 then 97 else . end) as $pct
   | { pct: $pct, line: "\($pct) \($done) \($total) \($bd) \($bt) \($phase) \(.kept)" };
 
@@ -76,20 +107,30 @@ def step($e):
   ($e.id | tostring) as $id
   | if $e.action == "start" then
       .types[$id] = $e.type
-      | if $e.type == 101 and (.types[($e.parent // 0) | tostring] == 100) then .ft[$id] = [0, 0]
+      | .prep += 1
+      | if $e.type == 0 and (($e.text // "") | startswith("evaluating derivation ")) then
+          .prelude = ($e.text | endswith(".system.build.nixos-rebuild'"))
+        # (nixos-rebuild's own realise, and all that happens in it: preparation.)
+        elif .preId != null then .
+        elif $e.type == 102 and .prelude then .preId = $id
+        elif $e.type == 101 and (.types[($e.parent // 0) | tostring] == 100) then .ft[$id] = [0, 0]
         # (A new realise is under way: "done" is the last one's word, not this one's.)
         elif $e.type == 102 then .realise = true | .realiseDone = false
         elif $e.type == 105 then .building = true
         else . end
     elif $e.action == "result" then
       (.types[$id]) as $t
-      | if $e.type == 105 then
+      | .prep += (if $e.type == 105 and $t == 101 and (.ft | has($id) | not) then 1 else prepLight end)
+      | if .preId != null then .
+        elif $e.type == 105 then
           if $t == 101 and (.ft | has($id)) then .ft[$id] = [($e.fields[0] | num), ($e.fields[1] | num)]
           elif $t == 104 then .builds = $e.fields
           elif $t == 103 then .subs = $e.fields
           else . end
         elif $e.type == 106 and $t == 102 and ($e.fields[0] == 101) then .dlExp = ($e.fields[1] | num)
         else . end
+    elif $e.action == "stop" and $id == .preId then
+      .preId = null | del(.types[$id])
     elif $e.action == "stop" then
       # A REALISE THAT DID NOTHING IS NOT THE BUILD'S END (the candidate ISO's
       # r2, 2026-12-24, test/nix-r2.log): nixos-rebuild's evaluation realises
@@ -112,7 +153,8 @@ foreach (inputs
          | try fromjson catch empty
          | select(type == "object")) as $e
   ( { types: {}, ft: {}, ftDone: 0, kept: 0, dlExp: 0, builds: [0, 0, 0, 0], subs: [0, 0, 0, 0],
-      realise: false, realiseDone: false, building: false, pct: 0, last: "", out: null };
+      realise: false, realiseDone: false, building: false, prep: 0, prelude: false, preId: null,
+      pct: 0, last: "", out: null };
     step($e)
     | summary as $s
     | .pct = $s.pct
