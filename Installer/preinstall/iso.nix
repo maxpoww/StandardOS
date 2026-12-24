@@ -154,6 +154,27 @@ in
   # it distro-wide, and the medium must too.
   hardware.enableAllFirmware = true;
   nixpkgs.config.allowUnfree = true;
+
+  # ── A Broadcom Wi-Fi only `wl` drives: a rescue (U1, 2026-12-23) ──────
+  # The installer builds the owner's own system before its one restart when
+  # it has internet; a Mac whose card only Broadcom's wl drives had none on
+  # the medium. The medium boots the very kernel the Broadcom floor was built
+  # for, and that floor's wl.ko is on the medium already: loaded here only
+  # when the census says such a card is there and no driver gave it an
+  # interface, and everything put back when wl does not either
+  # (wl-rescue.sh; checks.installer-wl-rescue). UNTRIED ON HARDWARE: the lab
+  # MacBook proves it.
+  systemd.services.golem-wl-rescue = {
+    description = "Standard: a Broadcom Wi-Fi only wl drives, as a rescue";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "golem-audit.service" "systemd-udev-settle.service" "systemd-modules-load.service" ];
+    path = [ pkgs.kmod pkgs.jq pkgs.coreutils pkgs.gnugrep ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.bash}/bin/bash ${./wl-rescue.sh}";
+    };
+  };
   # Console only, still on purpose — but the guided surface is HERE now:
   # `golem-setup` on tty1 asks the six questions (language, timezone,
   # keyboard, disk, you) and writes the answers file golem-install

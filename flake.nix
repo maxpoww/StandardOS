@@ -852,6 +852,22 @@
           cp log $out
         '';
 
+        # The medium's Broadcom rescue (Installer/preinstall/wl-rescue.sh): its
+        # decisions with modprobe, insmod, rmmod and the kernel stood in for —
+        # never without the census's broadcomWifi, never a card another driver
+        # drives, the in-tree holders out only then, put back when wl brings
+        # up nothing (test/wl-rescue-test.sh). Untried on hardware.
+        installer-wl-rescue = pkgs.runCommand "golem-installer-wl-rescue"
+          { nativeBuildInputs = [ pkgs.jq ]; } ''
+          mkdir -p Installer/preinstall
+          cp ${./Installer/preinstall/wl-rescue.sh} Installer/preinstall/wl-rescue.sh
+          cp -r ${./Installer/preinstall/test} Installer/preinstall/test
+          chmod -R u+w Installer
+          bash Installer/preinstall/test/wl-rescue-test.sh > log 2>&1 || { cat log; exit 1; }
+          tail -n 1 log >&2
+          cp log $out
+        '';
+
         # …and the screen run for real (system/machine/test/setup-vm.nix): a
         # Standard desktop with the screen on and an upstream that is its
         # internet (a slowed binary cache of paths built at test time, HTTPS
