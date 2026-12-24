@@ -193,13 +193,18 @@ let
         && lib.any (lib.hasInfix "standard-blank-console") u.serviceConfig.ExecStartPre
         && lib.any (lib.hasInfix "quit --retain-splash") u.serviceConfig.ExecStartPre
         && u.environment.GOLEM_SETUP_NOT_BEFORE == "1796465000"))
-    (ex "ON: the build is a unit of its own, started only by the screen; an out-of-memory kill in it ends it as one"
+    # (The program golem-setup-build carries its own PATH, update on it —
+    # the unit's `path` is gone since one-reboot-1223's a0db9ef: the
+    # installer runs the same program inside the new system, step 5d.
+    # That update is on it, the VM rows and checks.install-own-build prove.)
+    (ex "ON: the build is a unit of its own, started only by the screen; an out-of-memory kill in it ends it as one; it runs golem-setup-build, the program the installer finds in the system it installed"
       (let b = s.systemd.services.golem-setup-build; in
         b.wantedBy == [ ] && b.restartIfChanged == false
         && b.unitConfig.ConditionPathExists == "/var/lib/golem/first-boot.pending"
         && b.serviceConfig.OOMPolicy == "stop" && b.serviceConfig.KillMode == "control-group"
         && b.serviceConfig.IOSchedulingClass == "best-effort"
-        && lib.any (p: (p.name or "") == "update") b.path))
+        && b.serviceConfig.ExecStart == "${s.standard.setup.buildCommand}/bin/golem-setup-build"
+        && lib.elem s.standard.setup.buildCommand s.environment.systemPackages))
     (ex "ON: Golem's background jobs are held while it runs, and the first-boot job of today only follows a hand-over (no timer)"
       (lib.all (u: lib.elem "!/run/golem-setup/active" (lib.toList s.systemd.services.${u}.unitConfig.ConditionPathExists))
           [ "golem-autoupdate" "nix-gc" "golem-store-check" "seam-update" ]
