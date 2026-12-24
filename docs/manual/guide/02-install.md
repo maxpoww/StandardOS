@@ -1,6 +1,6 @@
 # Installing StandardOS
 
-All you need to install StandardOS is a USB stick. The installer asks six simple questions, copies the system to your computer without needing the internet, and checks its own work before you restart.
+All you need to install StandardOS is a USB stick. The installer asks six simple questions, copies the system to your computer without needing the internet, and checks its own work before you restart. With the internet, it also builds your computer's own system before that restart: the first start is already yours, and the computer restarts only once.
 
 !!! warning "The whole drive is erased"
     StandardOS installs on a whole drive, and everything on that drive is erased. Copy your files somewhere else first. Installing beside Windows on the same drive is not available yet.
@@ -43,9 +43,10 @@ Use the arrow keys and <kbd>Enter</kbd>. Typing filters a list; <kbd>Esc</kbd> g
 3. **Keyboard.** Suggested from your country; the keyboard switches at once so you can try it.
 4. **Drive.** The drive to install on, with its model and size. The USB stick is never in the list. The last row, **Advanced**, offers to encrypt the drive (see below). On older computers that start with BIOS instead of UEFI, StandardOS can only be installed on the first drive.
 5. **You.** A name for the computer, your user name (small letters and numbers), and your password, typed twice.
+   - **The internet.** Only when the computer has no internet and has Wi-Fi: the list of networks. Choose yours and type its password, or choose the last row, *Continue without internet — it finishes at the first start*. With a network cable, nothing is asked.
 6. **Install StandardOS?** A summary of your answers and of what was found on this computer. <kbd>Enter</kbd> starts the installation.
 
-The installer copies the system (a bar shows the progress), then checks it: the bootloader, the system, the kernel, the disks, StandardOS's own files and your account. When it says the installation is healthy, **remove the USB stick and press <kbd>Enter</kbd>**. The computer restarts into StandardOS.
+The installer copies the system (a bar shows the progress). With the internet, a second bar builds your computer's own system: it usually takes 5 to 30 minutes. <kbd>Esc</kbd> leaves that for the first start instead. Then it checks its work: the bootloader, the system, the kernel, the disks, StandardOS's own files and your account. When it says the installation is healthy, **remove the USB stick and press <kbd>Enter</kbd>**. The computer restarts into StandardOS. If your computer's own system was not built here (no internet, too little memory, the battery, <kbd>Esc</kbd>), a line says so: it finishes installing by itself at the first start.
 
 ## Encrypting the drive
 

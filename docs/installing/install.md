@@ -38,9 +38,11 @@ When this document and the code disagree, the code wins. Fix this document.
    you answer six screens.
 3. Press ENTER on "Install Standard?". The installer erases the drive and copies
    a ready-made Standard system that matches the machine's hardware class.
-   Nothing is compiled and no network is needed. It writes the machine's own
-   files, checks the result and asks you to pull the USB.
-4. First boot: before any desktop, a screen in the installer's look
+   Nothing is compiled and no network is needed for that. It writes the
+   machine's own files. With the internet it then builds the machine's own
+   system there and then (step 5d, the third bar: one restart in all). It
+   checks the result and asks you to pull the USB.
+4. First boot, when 5d did not build it: before any desktop, a screen in the installer's look
    ("Finishing the installation") goes online, builds the machine's own
    system from `/etc/nixos` (`update --converge`: GitHub's `stable`, the
    measured hardware, your answers) and restarts into it by itself. The first
@@ -212,6 +214,7 @@ one line.
 | 3 | Select your Keyboard | A list, starting at the layout of the time zone's country, else the language's. | One name sets the console keymap, the XKB layout, variant, options and model, and a console font if needed. The keymap is loaded at once, so every password after this is typed with it. |
 | 4 | Select your Drive | Disks by model and size, internal ones first. The title warns that everything on the drive will be erased. The last row is **Advanced**. | The target disk. Nothing is erased yet. |
 | 5 | You | Four fields: **Name this Device** (an empty ENTER takes "Standard"), **User Name**, the password, the password again. | Host name, account name, password. The password is masked, and hashed (yescrypt) as soon as it is confirmed; the text never leaves that screen. |
+| 5b | The internet | Only with no internet and a Wi-Fi card (`golem.later` skips it): the networks, a password (masked), "Other network…", and last "Continue without internet — it finishes at the first start". The words are the first start's screen's (`golem-say`). | A NetworkManager keyfile (root, 0600), copied to the new system; the summary shows the network. |
 | 6 | Install Standard? | Read the summary and press ENTER. ESC goes back. | Starts the install. |
 
 What the "You" fields accept:
@@ -257,12 +260,20 @@ The confirm screen shows three things:
 Ctrl+D on the confirm screen opens a "Developer install" note. It only says
 the mode is for experts. It changes nothing today.
 
-### After ENTER: two bars
+### After ENTER: three bars
 
 1. **The copy bar.** Formatting the drive, filesystems, copying Standard, the
    hardware profile, then package names fly by while the system is copied.
    At 100% it says "Installed".
-2. **The verify bar.** Six checks on the new disk: the bootloader, the
+2. **This machine's own system** (step 5d, 23-Dec-2026). With the internet,
+   the first start's own build runs here, inside the new system
+   (`system/machine/setup/install-build.sh`): the connection, the clock, the
+   download in MB, the building. ESC leaves it to the first start. It ends
+   `##own-result built` or `##own-result later <why>` (no internet, memory
+   under 3300 MB, the battery, a stall, 45 minutes, ESC, a failed build…);
+   either way the install goes on, and "later" adds one line under the
+   verdict. Section 4 and `docs/manual/expert/09-install.md` say how.
+3. **The verify bar.** Six checks on the new disk: the bootloader, the
    system profile, the kernel and initrd, a root line in fstab, the seed, a
    loginable account.
 
@@ -420,6 +431,11 @@ Last, the engine gives the whole home to the account, syncs, and unmounts the
 disk cleanly, so the first boot does not have to recover the journal.
 
 ## 4. First boot
+
+With the internet during the install (step 5d), the first start is already
+the machine's own system, on trial, and nothing below runs:
+`first-boot.pending` is gone. Without it — or when 5d ended "later" — the
+first start is as follows.
 
 Rewritten 2026-12-22 for the `/etc/nixos` layout and the "Finishing the
 installation" screen (`system/machine/setup-screen.nix`, `system/machine/setup/`;
@@ -669,7 +685,7 @@ awk '{print $5}' /sys/block/sdX/stat      # writes completed: must not move
 | A failed install | The screen shows the engine's reason (its `golem-install: …` line, in English) and where the whole log is, and waits for ENTER before starting over at the language screen (18-Nov; it used to restart after a moment, the reason only on tty2). |
 | Secure Boot must be off | the medium and the system are not signed |
 | English is the only baked language | Another language installs the English system. The desktop speaks the chosen language from the first session; the system language arrives with the first-boot rebuild, after a restart. |
-| Unknown hardware gets the floor | A machine whose leaf list matches no baked class installs the floor: GPU `auto`, no microcode, the lowest zram tier, no laptop power leaves, Bluetooth off. Its own leaves arrive with the first-boot rebuild. An exact match needs the same list as a lab machine, down to the memory tier, so the floor is what most machines outside the lab install. Where the census saw a Broadcom Wi-Fi (`broadcomWifi`), the floor that also carries the `wl` driver is taken (23-Dec-2026): the first start has to go online, and the plain floor cannot drive that card. `golem-install --floor`, or `golem.floor` on the medium's kernel command line, installs the floor even where a baked class matches: the lab's way to drive this road on its own machines. |
+| Unknown hardware gets the floor | A machine whose leaf list matches no baked class installs the floor: GPU `auto`, no microcode, the lowest zram tier, no laptop power leaves, Bluetooth off. Its own leaves arrive with the first-boot rebuild. An exact match needs the same list as a lab machine, down to the memory tier, so the floor is what most machines outside the lab install. Where the census saw a Broadcom Wi-Fi (`broadcomWifi`), the floor that also carries the `wl` driver is taken (23-Dec-2026): the first start has to go online, and the plain floor cannot drive that card. `golem-install --floor`, or `golem.floor` on the medium's kernel command line, installs the floor even where a baked class matches: the lab's way to drive this road on its own machines. On the medium itself such a card gets `wl` as a rescue (`Installer/preinstall/wl-rescue.sh`, 23-Dec-2026): only with `broadcomWifi` and no wireless interface from the medium's own drivers, everything put back if wl brings none up; so a Mac can take the one-restart road too. Untried on hardware. |
 | First boot needs the internet | Offline, the machine stays on the generic system and tries again at every boot. |
 | The account name | Until the first restart after the first-boot step, the account is the baked one (`max`): its home is `/home/max` and that name shows in paths. |
 | First boot moves to GitHub | The first-boot step stays at the installed revision only when GitHub has that commit. Otherwise it builds the head of `stable`, which can differ from what was installed (an old `stable` can bring back what the medium removed). Build media only from a pushed commit, best one already on `stable`. |

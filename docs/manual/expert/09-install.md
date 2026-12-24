@@ -145,6 +145,14 @@ Logs, in `/var/log/golem-install/`: `plan.txt`, `checks.txt`, `transcript.txt`, 
 
 One encrypted container holds both swap and root, so one passphrase at start also lets the computer resume from hibernation. The ESP stays unencrypted. At start, Plymouth draws the prompt: the word *Password* and one dot per character; the initrd waits as long as it takes.
 
+## The machine's own system, before the one restart
+
+Since 23-Dec-2026 (U1), with the internet, the installer builds what the first start's screen would build, before its restart (`golem-install` step 5d, `system/machine/setup/install-build.sh`). After the copied system is whole and synced, it runs the medium's systems' own `golem-setup-build` (the screen's worker: r1 the newest version from its published pieces, r2 the version as installed) inside the new system through `nixos-enter`, as the transient unit `golem-install-own` (`OOMScoreAdjust=500`, `OOMPolicy=stop`); the worker's run folder is on the disk (`/var/lib/golem/setup/run`), since `nixos-enter` gives the chroot a `/run` of its own. A built system is the boot default with the IN-3 trial armed (back = the copied system), `first-boot.pending` gone and `first-boot.built` naming the copied system as `from=`.
+
+It never fails the install: only a finished build removes `first-boot.pending`, so every other end leaves the disk as before, and the screen below finishes at the first start. It leaves the build to the first start (`##own-result later <why>`; a NOTE in `verify.txt`) with `golem.later` on the medium's kernel command line or `--no-own-build`, under 3300 MB of memory, on the battery under 30 % (or at 7 %), without internet (also no byte for 90 s with the internet gone), when the clock cannot be set (it is set first, the screen's way), on an out-of-memory kill, a full disk, a failed build, after 45 minutes, and on <kbd>Esc</kbd>. Its words in `/var/log/golem-install/own-system.log`; the unit's in `journalctl -u golem-install-own` on the medium.
+
+The installer's Wi-Fi step (after the password, only with no internet and a Wi-Fi card; `golem.later` skips it) is the screen's own (`setup/net.sh`, `setup/wifi.sh`): the network chosen is written by root as a 0600 NetworkManager keyfile, and the installer copies it to the new system. On a Mac whose Broadcom card only `wl` drives, the medium loads the Broadcom floor's `wl.ko` as a rescue when the census says so and no driver gave the card an interface (`Installer/preinstall/wl-rescue.sh`; untried on hardware).
+
 ## The first start
 
 The medium's systems carry the *Finishing the installation* screen (`standard.setup.screen.enable`, `system/machine/setup-screen.nix`); a machine's own systems never do.

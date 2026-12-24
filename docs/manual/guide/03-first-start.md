@@ -1,6 +1,8 @@
 # The first start
 
-The first time StandardOS starts, it finishes installing itself before the desktop opens. A screen like the installer's, white on black, says **Finishing the installation**: StandardOS builds your computer's own system and then restarts by itself. After that restart the lock screen greets you, and the desktop is yours from the first moment: your account's name, the computer's name, your language, your keyboard, your time zone.
+If the computer had the internet during the installation, the installer already built your computer's own system: the first start opens on the lock screen, with your account, your language and your time zone, and an encrypted drive asks its password once.
+
+Otherwise, the first time StandardOS starts, it finishes installing itself before the desktop opens. A screen like the installer's, white on black, says **Finishing the installation**: StandardOS builds your computer's own system and then restarts by itself. After that restart the lock screen greets you, and the desktop is yours from the first moment: your account's name, the computer's name, your language, your keyboard, your time zone.
 
 ## Finishing the installation
 
