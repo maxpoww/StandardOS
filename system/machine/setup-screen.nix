@@ -41,15 +41,23 @@ let
   desktop = config.services.greetd.enable or false;
   owner = config.standard.owner;
   golemSay = pkgs.callPackage ../i18n/golem-say.nix { };
+  # BUILT ON THE MACHINE, NEVER IN THE UPDATE CACHE (max-4c, 2026-12-23: a
+  # version's cache is one GitHub release, ~990 files, and 34c79c7's took
+  # 941). These are the medium's systems' own small scripts: nixpkgs' trivial
+  # builders no longer say allowSubstitutes = false, so the lane counted each
+  # (and the source file each names) as a piece to upload. A script is
+  # written locally in no time; updates/lane/select.py leaves out what is not
+  # substitutable.
+  localOnly = drv: drv.overrideAttrs (_: { allowSubstitutes = false; preferLocalBuild = true; });
   # The owner's language: the settings.json the installer seeded in the
   # account this system has (/etc/golem/owner), as the greeter reads it.
   ownerSettings = "${config.users.users.${owner}.home}/.config/golem/settings.json";
 
-  screen = pkgs.writeShellScript "golem-setup-screen" ''
+  screen = localOnly (pkgs.writeShellScript "golem-setup-screen" ''
     export PATH=${lib.makeBinPath [ golemSay pkgs.bash pkgs.coreutils pkgs.gnused pkgs.util-linux ]}
     export GOLEM_SETTINGS=${lib.escapeShellArg ownerSettings}
     exec ${pkgs.bash}/bin/bash ${./setup/screen.sh}
-  '';
+  '');
   places = {
     GOLEM_SETUP_RUN = run;
     GOLEM_SETUP_VAR = "/var/lib/golem";
@@ -58,19 +66,19 @@ let
   # The code the screen shares with the installer (setup/clock.sh, net.sh,
   # power.sh, wifi.sh): run.sh is in the store as a file of its own, so it
   # is told where they are.
-  setupLib = pkgs.linkFarm "golem-setup-lib"
-    (map (n: { name = "${n}.sh"; path = ./setup + "/${n}.sh"; }) [ "clock" "net" "power" "wifi" ]);
+  setupLib = localOnly (pkgs.linkFarm "golem-setup-lib"
+    (map (n: { name = "${n}.sh"; path = ./setup + "/${n}.sh"; }) [ "clock" "net" "power" "wifi" ]));
 
   # THE BUILD, ONE ENTRY FOR TWO CALLERS: golem-setup-build.service at the
   # first start, and the installer, which runs it inside the new system
   # before its one restart (Installer/preinstall/install.nix, 5d;
   # setup/install-build.sh). The same program and the same PATH either way.
-  buildCommand = pkgs.writeShellScriptBin "golem-setup-build" ''
+  buildCommand = localOnly (pkgs.writeShellScriptBin "golem-setup-build" ''
     # (The unit's PATH as it was: its own entries and what NixOS adds to
     # every unit — findutils, systemd.)
     export PATH=${lib.makeBinPath [ config.standard.machine.updateCommand pkgs.jq pkgs.coreutils pkgs.findutils pkgs.gnugrep pkgs.gnused config.systemd.package ]}
     exec ${pkgs.bash}/bin/bash ${./setup/worker.sh} "$@"
-  '';
+  '');
 
   # R3'S NOTICE (the design's "a diary line and a notice"): the screen handed
   # the machine to the desktop (setup/run.sh later_notice, setup/after.sh);
@@ -79,7 +87,7 @@ let
   # Said once someone is there to show it: the dock's notification server
   # comes up after the session does (greeter.nix's return notice).
   laterNote = "/var/lib/golem-notices/setup-later";
-  laterNotice = pkgs.writeShellScript "golem-setup-later-notice" ''
+  laterNotice = localOnly (pkgs.writeShellScript "golem-setup-later-notice" ''
     [ -f ${laterNote} ] || exit 0
     seen="''${XDG_STATE_HOME:-$HOME/.local/state}/golem/setup-later-seen"
     if [ -f "$seen" ] && [ "$seen" -nt ${laterNote} ]; then exit 0; fi
@@ -91,7 +99,7 @@ let
       "$(${golemSay}/bin/golem-say "It finishes by itself in the background")") || exit 1
     ${pkgs.coreutils}/bin/mkdir -p "''${seen%/*}"
     printf '%s\n' "$id" > "$seen"
-  '';
+  '');
 in
 {
   options.standard.setup = {
