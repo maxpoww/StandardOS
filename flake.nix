@@ -843,7 +843,7 @@
           cp -r ${./system/i18n} system/i18n
           chmod -R u+w .
           export TZDIR=${pkgs.tzdata}/share/zoneinfo BASH_FOR_TEST=${pkgs.bash}/bin/bash HOME=$TMPDIR
-          for c in nocard online wifi without esclist escbuild es; do
+          for c in nocard online later wifi without esclist escbuild es; do
             echo "-- $c" >> log
             python3 Installer/preinstall/mockup/test/network-step-test.py Installer/preinstall/mockup/install-cli $c >> log 2>&1 \
               || { cat log; exit 1; }

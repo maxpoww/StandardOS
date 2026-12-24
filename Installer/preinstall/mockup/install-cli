@@ -3419,6 +3419,9 @@ step_network() {
   # The demo (--fake-disks) has no network of its own to set up: no step.
   # (Its pty test brings stand-ins for nmcli and curl: GOLEM_NET_TEST=1.)
   if [ "$FAKE_DISKS" = yes ] && [ "${GOLEM_NET_TEST:-0}" != 1 ]; then return 0; fi
+  # golem.later on the medium's command line (the boot menu): the first
+  # start's road on purpose — its build, and its own Wi-Fi step with it.
+  grep -qw 'golem\.later' "${GOLEM_INSTALL_CMDLINE:-/proc/cmdline}" 2>/dev/null && return 0
   RUN=$NET_RUN
   NMDIR=${GOLEM_INSTALL_NM_DIR:-/etc/NetworkManager/system-connections}
   CACHE_URL=https://cache.nixos.org; CACHE_HTTP=http://cache.nixos.org; GITHUB_URL=https://github.com

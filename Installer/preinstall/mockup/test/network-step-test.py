@@ -10,6 +10,8 @@ catalogues.
 
   nocard    no Wi-Fi card, no internet: no step (the first start finishes it)
   online    a card and internet already: no step
+  later     golem.later on the medium's command line: no step (the first
+            start's road on purpose, its own Wi-Fi step with it)
   wifi      a card, no internet: the list, its rows, a wrong password asked
             again (masked, never on a command line), the right one: the
             network is the summary's and its file the new system's; the third
@@ -86,10 +88,11 @@ if case == 'nocard':
 else:
     put('devices', 'ethernet:unavailable:\nwifi:disconnected:\n')
 put('wifi', ' :Casa:80:WPA2\n :Cafe:40:\n')
+put('cmdline', 'BOOT_IMAGE=/boot/bzImage quiet golem.later\n' if case == 'later' else 'BOOT_IMAGE=/boot/bzImage quiet\n')
 
 env = dict(os.environ, TERM='xterm-256color', LANG='C.UTF-8', LC_ALL='C.UTF-8',
            T=work, NMDIR=NM, GOLEM_INSTALL_NM_DIR=NM, GOLEM_INSTALL_RUN=NET, GOLEM_OWN_RUN=OWN,
-           GOLEM_NET_TEST='1', GOLEM_FAKE_DISKS='one',
+           GOLEM_NET_TEST='1', GOLEM_FAKE_DISKS='one', GOLEM_INSTALL_CMDLINE=os.path.join(work, 'cmdline'),
            PATH=B + ':' + os.environ.get('PATH', ''))
 env.pop('GOLEM_SETUP_LIB', None)
 if case == 'without':
@@ -178,7 +181,7 @@ typed('pw', 2.5)
 
 TITLE = 'No internet. Connect a network cable or choose a Wi-Fi network:'
 CONTINUE = 'Continue without internet — it finishes at the first start'
-if case in ('nocard', 'online'):
+if case in ('nocard', 'online', 'later'):
     expect(T['go'])
     check(TITLE not in screen() and 'Wi-Fi' not in screen().split(T['go'].replace('\\', ''))[0].split('\n')[-1],
           f'{case}: no Wi-Fi step, straight to the summary')
