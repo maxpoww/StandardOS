@@ -37,12 +37,12 @@
 let
   pending = "/var/lib/golem/first-boot.pending";
   golemWaitOnline = import ../Modular/base/wait-online.nix pkgs;
-  # (Built on the machine, never in the update cache: a trivial script —
-  # machine/setup-screen.nix says why.)
-  finished = (pkgs.writeShellScriptBin "golem-setup-finished" ''
+  # (Built on the machine, never in the update cache: a trivial script, its
+  # copy by runCommandLocal — machine/setup-screen.nix, localOnly, says why.)
+  finished = let script = pkgs.writeShellScriptBin "golem-setup-finished" ''
     export PATH=${lib.makeBinPath ([ pkgs.coreutils pkgs.gnused ] ++ lib.optional (config.standard ? diary) config.standard.diary.command)}:$PATH
     exec ${pkgs.bash}/bin/bash ${./setup/finished.sh} "$@"
-  '').overrideAttrs (_: { allowSubstitutes = false; preferLocalBuild = true; });
+  ''; in pkgs.runCommandLocal "golem-setup-finished" { } "cp -r ${script} $out";
 in
 {
   # THE START THAT KNOWS (setup/finished.sh): the build after an install is

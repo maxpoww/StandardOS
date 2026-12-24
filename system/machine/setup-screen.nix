@@ -43,12 +43,16 @@ let
   golemSay = pkgs.callPackage ../i18n/golem-say.nix { };
   # BUILT ON THE MACHINE, NEVER IN THE UPDATE CACHE (max-4c, 2026-12-23: a
   # version's cache is one GitHub release, ~990 files, and 34c79c7's took
-  # 941). These are the medium's systems' own small scripts: nixpkgs' trivial
-  # builders no longer say allowSubstitutes = false, so the lane counted each
-  # (and the source file each names) as a piece to upload. A script is
-  # written locally in no time; updates/lane/select.py leaves out what is not
-  # substitutable.
-  localOnly = drv: drv.overrideAttrs (_: { allowSubstitutes = false; preferLocalBuild = true; });
+  # 941). These are the medium's systems' own small scripts. writeShellScript
+  # and its kin do say allowSubstitutes = false, but they are structured-
+  # attribute derivations now, and nix 2.34's `derivation show` puts those
+  # attributes beside `env`, where updates/lane/select.py (the INSTALLED
+  # lane's copy) does not look: it counted each script, and the source file
+  # each names, as a piece to upload (measured with cache-count.sh). So the
+  # script is copied once more by runCommandLocal, whose allowSubstitutes is
+  # in `env`: the copy is what the system carries, the original only a build
+  # input. A script is written locally in no time.
+  localOnly = drv: pkgs.runCommandLocal drv.name { } "cp -r ${drv} $out";
   # The owner's language: the settings.json the installer seeded in the
   # account this system has (/etc/golem/owner), as the greeter reads it.
   ownerSettings = "${config.users.users.${owner}.home}/.config/golem/settings.json";
